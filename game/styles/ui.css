@@ -1,0 +1,4 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; color: #fff;
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; }
+#world-view, #world-view canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud-root { position: fixed; inset: 0; pointer-events: none; }

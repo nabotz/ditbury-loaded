@@ -1,0 +1,2 @@
+three.module.min.js and three.core.min.js are three.js r187, unmodified minified builds.
+three.js is MIT licensed, Copyright 2010-2026 Three.js Authors (see the @license header in each file).
