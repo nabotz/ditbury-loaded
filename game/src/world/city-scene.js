@@ -1,0 +1,53 @@
+// Assembles Ditbury in a three.js scene from one seed: the plan, its collision grid, the sky,
+// and every mesh layer. Returns what the game updates each frame (signals, sea, Ferris wheel,
+// night glow) and what the simulation needs (the plan and the collision grid).
+import { generateCity } from './city-generator.js';
+import { createCollisionGrid } from './collision-grid.js';
+import { buildBuildingMeshes } from './buildings-mesh.js';
+import { buildStreetMeshes } from './streets-mesh.js';
+import { buildStreetProps } from './street-props.js';
+import { buildBayAndHills } from './bay-and-hills.js';
+import { buildBillboards } from './billboards.js';
+import { buildLandmarks } from './landmarks.js';
+import { createDayNight } from '../render/day-night.js';
+
+export function buildCityScene(scene, renderer, seed) {
+  const city = generateCity(seed);
+  const collision = createCollisionGrid(city);
+  const sky = createDayNight(scene, renderer);
+  sky.update(17.5, { x: 0, z: 0 });
+  const layers = {
+    buildings: buildBuildingMeshes(city),
+    streets: { group: buildStreetMeshes(city) },
+    props: buildStreetProps(city),
+    bay: buildBayAndHills(city),
+    billboards: buildBillboards(city),
+    landmarks: buildLandmarks(city),
+  };
+  for (const layer of Object.values(layers)) scene.add(layer.group);
+  let lastSignalUpdate = -1;
+  let lastGlow = -1;
+
+  return {
+    city,
+    collision,
+    sky,
+    // Per rendered frame: light for the hour, animated water and wheel, signal lamps at 5 Hz.
+    update(simTime, hour, focus) {
+      sky.update(hour, focus);
+      layers.bay.update(simTime);
+      layers.landmarks.update(simTime);
+      if (Math.abs(simTime - lastSignalUpdate) > 0.2) {
+        lastSignalUpdate = simTime;
+        layers.props.updateSignals(simTime);
+      }
+      if (Math.abs(sky.glow - lastGlow) > 0.01) {
+        lastGlow = sky.glow;
+        layers.buildings.setNightGlow(sky.glow);
+        layers.props.setNightGlow(sky.glow);
+        layers.billboards.setNightGlow(sky.glow);
+        layers.landmarks.setNightGlow(sky.glow);
+      }
+    },
+  };
+}
