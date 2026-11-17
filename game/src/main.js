@@ -1,11 +1,16 @@
-// Boot (P2): build Ditbury from the seed and fly the camera over it.
+// Ditbury Loaded: boot the renderer, build the city from the seed, put Andrei on the street and
+// run the fixed-step simulation. Each system lives in its own module; this file wires them.
 import * as THREE from 'three';
 import { startFixedStepLoop, SIM_DT } from './core/fixed-step-loop.js';
+import { createInput } from './core/input.js';
+import { createGameState, CLOCK_RATE } from './core/game-state.js';
 import { buildCityScene } from './world/city-scene.js';
+import { createAndreiBody, syncAndreiBody } from './player/andrei.js';
+import { stepOnFoot } from './player/on-foot.js';
+import { createChaseCamera } from './render/chase-camera.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);
-const hour = Number(params.get('hour') ?? 17.4);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
@@ -16,22 +21,35 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.getElementById('world-view').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.3, 4000);
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 4000);
 const world = buildCityScene(scene, renderer, seed);
-world.sky.fogScale = Number(params.get('fog') ?? 2.5);
+const home = world.city.landmarks.safehouse;
+const state = createGameState(seed, { x: home.x, z: home.z, heading: Math.PI });
+state.phase = 'play';
+const input = createInput(renderer.domElement);
+const cam = createChaseCamera(camera);
+cam.yaw = Math.PI;
+const andrei = createAndreiBody(scene);
 
-let simTime = 0;
-function step(dt) { simTime += dt; }
-const view = {
-  x: Number(params.get('cx') ?? 0), y: Number(params.get('cy') ?? 0), z: Number(params.get('cz') ?? 0),
-  yaw: Number(params.get('yaw') ?? 0.6), pitch: Number(params.get('pitch') ?? 0.55), dist: Number(params.get('dist') ?? 900),
-};
+function step(dt) {
+  if (state.phase !== 'play') return;
+  state.time += dt;
+  state.hour = (state.hour + CLOCK_RATE * dt) % 24;
+  const p = state.player;
+  if (p.mode === 'foot') stepOnFoot(p, input, cam.yaw, world, dt);
+  input.endStep();
+  state.events.length = 0;
+}
+
+let lastFrame = performance.now();
 function render() {
-  const yaw = view.yaw + simTime * 0.02;
-  camera.position.set(view.x + Math.sin(yaw) * Math.cos(view.pitch) * view.dist, view.y + Math.sin(view.pitch) * view.dist,
-    view.z + Math.cos(yaw) * Math.cos(view.pitch) * view.dist);
-  camera.lookAt(view.x, view.y, view.z);
-  world.update(simTime, hour, { x: view.x, z: view.z });
+  const now = performance.now();
+  const frameDt = api.fixedFrames ? SIM_DT : Math.min(0.1, (now - lastFrame) / 1000);
+  lastFrame = now;
+  const p = state.player;
+  cam.update({ x: p.x, y: p.y, z: p.z, heading: p.heading, speed: p.speed }, p.mode === 'car', input.takeMouse(), input.held('lookBack'), world.collision, frameDt);
+  syncAndreiBody(andrei, p, state.time);
+  world.update(state.time, state.hour, p);
   renderer.render(scene, camera);
 }
 
@@ -41,12 +59,20 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 
-const api = { ready: true, shotReady: false, world, steps: (n) => { for (let i = 0; i < n; i++) step(SIM_DT); render(); } };
+// A small handle for screenshot mode and headless play-tests.
+const api = {
+  ready: true, shotReady: false, fixedFrames: false, state, world, input, cam,
+  steps(n, everyFrame = true) {
+    for (let i = 0; i < n; i++) {
+      step(SIM_DT);
+      if (everyFrame) render();
+    }
+    render();
+  },
+};
 window.__ditbury = api;
-if (params.has('shot')) {
-  api.steps(1);
-  api.steps(1);
-  api.shotReady = true;
+if (params.has('test')) {
+  api.fixedFrames = true;
 } else {
   startFixedStepLoop({ step, render });
 }

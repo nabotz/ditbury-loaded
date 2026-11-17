@@ -1,0 +1,73 @@
+// The third-person camera: on foot it orbits Andrei's shoulder under the mouse; in a car it swings
+// in behind the bonnet, pulls back and widens with speed, looks back on C, and returns behind the
+// car a moment after the mouse goes still. It never sinks into a wall: a ray to the camera pulls
+// it in front of any building.
+import * as THREE from 'three';
+
+export const CAMERA_TUNING = {
+  footDist: 4.4, footHeight: 1.55, shoulder: 0.45, pitchMin: -0.5, pitchMax: 1.2,
+  carDist: 7.2, carHeight: 2.4, carSpeedPull: 0.07, recentreAfter: 1.4, fovBase: 62, fovSpeed: 0.28, fovMax: 80,
+};
+
+export function createChaseCamera(camera) {
+  const cam = {
+    yaw: 0, pitch: 0.18, sensitivity: 0.0026, invertY: false, idle: 9,
+    shake: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), ready: false,
+  };
+  const desired = new THREE.Vector3();
+  const lookAt = new THREE.Vector3();
+
+  cam.addShake = (amount) => { cam.shake = Math.min(1.2, cam.shake + amount); };
+
+  // `target` is {x, y, z, heading, speed}; `inCar` picks the rig; mouse deltas are in pixels.
+  cam.update = (target, inCar, mouse, lookBack, collision, dt) => {
+    const moved = Math.abs(mouse[0]) + Math.abs(mouse[1]) > 0;
+    cam.yaw -= mouse[0] * cam.sensitivity;
+    cam.pitch += mouse[1] * cam.sensitivity * (cam.invertY ? -1 : 1);
+    cam.pitch = Math.max(CAMERA_TUNING.pitchMin, Math.min(CAMERA_TUNING.pitchMax, cam.pitch));
+    cam.idle = moved ? 0 : cam.idle + dt;
+    const T = CAMERA_TUNING;
+    let dist;
+    let height;
+    let side = 0;
+    if (inCar) {
+      if (cam.idle > T.recentreAfter) {
+        // swing back behind the car, along its travel when it slides
+        const behind = target.heading + (lookBack ? Math.PI : 0);
+        let d = behind - cam.yaw;
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        cam.yaw += d * Math.min(1, dt * (lookBack ? 20 : 3.2));
+        cam.pitch += (0.16 - cam.pitch) * Math.min(1, dt * 2);
+      }
+      dist = T.carDist + Math.min(6, Math.abs(target.speed) * T.carSpeedPull);
+      height = T.carHeight;
+    } else {
+      dist = T.footDist;
+      height = T.footHeight;
+      side = T.shoulder;
+    }
+    const fx = Math.sin(cam.yaw);
+    const fz = Math.cos(cam.yaw);
+    const cp = Math.cos(cam.pitch);
+    lookAt.set(target.x - fz * side, target.y + height, target.z + fx * side);
+    desired.set(lookAt.x - fx * dist * cp, lookAt.y + Math.sin(cam.pitch) * dist + (inCar ? 0.6 : 0), lookAt.z - fz * dist * cp);
+    // pull in front of walls between the target and the camera
+    const t = collision.raycast(lookAt.x, lookAt.z, desired.x, desired.z, desired.y);
+    if (t < 1) desired.lerpVectors(lookAt, desired, Math.max(0.15, t - 0.06));
+    desired.y = Math.max(desired.y, target.y + 0.5);
+    const k = cam.ready ? 1 - Math.exp(-dt * (inCar ? 10 : 18)) : 1;
+    cam.pos.lerp(desired, k);
+    cam.look.lerp(lookAt, cam.ready ? 1 - Math.exp(-dt * 20) : 1);
+    cam.ready = true;
+    cam.shake *= Math.exp(-dt * 5);
+    const s = cam.shake * 0.25;
+    camera.position.set(cam.pos.x + (Math.random() - 0.5) * s, cam.pos.y + (Math.random() - 0.5) * s, cam.pos.z + (Math.random() - 0.5) * s);
+    camera.lookAt(cam.look);
+    const fov = inCar ? Math.min(T.fovMax, T.fovBase + Math.abs(target.speed) * T.fovSpeed) : T.fovBase;
+    if (Math.abs(camera.fov - fov) > 0.05) {
+      camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
+      camera.updateProjectionMatrix();
+    }
+  };
+  return cam;
+}

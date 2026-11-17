@@ -59,12 +59,12 @@ function makeAdders(city, rng) {
     building(x, z, w, d, h, style, color, opts = {}) {
       const y = opts.y ?? CURB_HEIGHT;
       city.boxes.push({ x, z, w, d, y, h, style, color, roof: opts.roof ?? shade(color, 0.82), u0: Math.floor(rng.next() * 8) });
-      if (opts.collide !== false && y < 3) add.collider(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
+      if (opts.collide !== false && y < 3) add.collider(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y + h);
     },
     roofBox(x, y, z, w, h, d, color) { city.roofBoxes.push({ x, y, z, w, h, d, color }); },
     solid(x, y, z, w, h, d, color) {
       city.roofBoxes.push({ x, y, z, w, h, d, color });
-      add.collider(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
+      add.collider(x - w / 2, z - d / 2, x + w / 2, z + d / 2, y + h / 2);
     },
     flat(x, z, w, d, color, y = CURB_HEIGHT + 0.01) { city.flats.push({ x, z, w, d, color, y }); },
     neon(x, y, z, w, h, d, color) { city.neon.push({ x, y, z, w, h, d, color }); },
@@ -72,7 +72,7 @@ function makeAdders(city, rng) {
       city.palms.push({ x, z, y, scale, lean: rng.range(-0.25, 0.25), turn: rng.range(0, Math.PI * 2) });
       city.circles.push({ x, z, r: 0.45 * scale });
     },
-    collider(minX, minZ, maxX, maxZ) { city.colliders.push({ minX, minZ, maxX, maxZ }); },
+    collider(minX, minZ, maxX, maxZ, top = 999) { city.colliders.push({ minX, minZ, maxX, maxZ, top }); },
     parking(x, z, heading, type) { city.parking.push({ x, z, heading, type }); },
   };
   return add;
