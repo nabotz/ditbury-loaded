@@ -1,6 +1,7 @@
 // Every car in the city: spawning with a mesh, one physics step for all of them (each with the
 // controls its driver set: the player, traffic, the police, or nobody), crashes into the city and
-// into each other, and keeping meshes in place. Parked cars sleep until something touches them.
+// into each other, and keeping meshes in place. Parked cars sleep until something touches them,
+// and a car shot or crashed down to zero health is a wreck that only rolls.
 // The meshes come from car-models.js, handed in as { build, sync } so the rules never load art.
 import { CAR_CATALOG } from './car-catalog.js';
 import { createCar, stepCarPhysics, collideCarWithCity, collideCars, NO_CONTROLS } from './car-physics.js';
@@ -26,7 +27,8 @@ export function createFleet(scene, meshes) {
     },
     step(state, world, dt) {
       for (const car of cars) {
-        const c = car.driver ? car.controls : NO_CONTROLS;
+        // a wrecked car (health 0) has a dead engine: it only rolls
+        const c = car.driver && car.health > 0 ? car.controls : NO_CONTROLS;
         const moving = Math.abs(car.vx) + Math.abs(car.vz) + Math.abs(car.yawRate) > 0.02;
         car.asleep = !car.driver && !moving;
         if (car.asleep) continue;

@@ -1,6 +1,7 @@
 // Procedural body animation for every person in Ditbury: idle breathing, a walk and a run cycle
-// driven by distance travelled (so feet do not slide), jumps, hands up, a punch, and being
-// knocked flat by a car. Pure pose maths on the humanoid rig, no keyframes.
+// driven by distance travelled (so feet do not slide), jumps, hands up, a punch, a gun raised in
+// one or both hands, a crouch behind cover, a flinch when hit, and being knocked flat. Pure pose
+// maths on the humanoid rig, no keyframes.
 
 export function poseBody(body, a) {
   const r = body.rig;
@@ -48,6 +49,34 @@ export function poseBody(body, a) {
     r.shinL.rotation.x = r.shinR.rotation.x = 1.45;
     r.upperArmL.rotation.x = r.upperArmR.rotation.x = -0.9;
     r.lowerArmL.rotation.x = r.lowerArmR.rotation.x = -0.5;
+  }
+  if (a.crouch > 0) {
+    const c = a.crouch;
+    r.hips.position.y -= 0.42 * c;
+    r.thighL.rotation.x = lerp(r.thighL.rotation.x, -1.5, c);
+    r.thighR.rotation.x = lerp(r.thighR.rotation.x, -0.9, c);
+    r.shinL.rotation.x = lerp(r.shinL.rotation.x, 1.9, c);
+    r.shinR.rotation.x = lerp(r.shinR.rotation.x, 1.6, c);
+    r.spine.rotation.x = lerp(r.spine.rotation.x, 0.35, c);
+  }
+  if (a.flinch > 0) {
+    const f = Math.min(1, a.flinch / 0.22);
+    r.spine.rotation.x -= 0.3 * f;
+    r.head.rotation.x -= 0.25 * f;
+  }
+  if (a.aim > 0) {
+    // gun hand straight out from the shoulder whatever the spine is doing (the arms hang from
+    // it), so the gun stays level through a flinch; two-handed guns bring the left hand under it
+    const k = a.aim;
+    const lean = r.spine.rotation.x;
+    r.upperArmR.rotation.x = lerp(r.upperArmR.rotation.x, -1.5 - lean, k);
+    r.upperArmR.rotation.z = lerp(r.upperArmR.rotation.z, 0.12, k);
+    r.lowerArmR.rotation.x = lerp(r.lowerArmR.rotation.x, -0.05, k);
+    if (a.twoHanded) {
+      r.upperArmL.rotation.x = lerp(r.upperArmL.rotation.x, -1.2 - lean, k);
+      r.upperArmL.rotation.z = lerp(r.upperArmL.rotation.z, -0.6, k);
+      r.lowerArmL.rotation.x = lerp(r.lowerArmL.rotation.x, -0.55, k);
+    }
   }
   // knocked down: the whole body tips onto its back; `down` runs 0 (standing) to 1 (flat)
   const d = a.down ?? 0;

@@ -1,9 +1,11 @@
 // The heads-up display, sized to stay legible when the screen is shrunk: wanted stars with the
 // police response in words, cash, the clock, the current objective, the event feed, the radar with
-// health and armour, the district name and the speedometer of whatever Andrei is driving.
+// health and armour, the district name, the speedometer of whatever Andrei is driving, and on foot
+// the weapon panel with its crosshair.
 import { createMinimap } from './minimap.js';
 import { createNotificationFeed } from './notifications.js';
 import { createDistrictBanner } from './district-banner.js';
+import { createWeaponHud } from './weapon-hud.js';
 import { kmh } from '../vehicles/car-catalog.js';
 
 const HUD_HTML = `
@@ -41,6 +43,7 @@ export function createHud(root, cityMap) {
   const minimap = createMinimap($('#hud-minimap'), cityMap);
   const feed = createNotificationFeed($('#hud-feed'));
   const banner = createDistrictBanner($('#hud-banner'));
+  const weapon = createWeaponHud(root);
   const last = {};
   const set = (key, node, value, prop = 'textContent') => {
     if (last[key] === value) return;
@@ -82,6 +85,7 @@ export function createHud(root, cityMap) {
       set('subtitleShow', el.subtitle.style, view.subtitle ? '1' : '0', 'opacity');
       feed.update(state.time);
       minimap.draw(view.radar);
+      weapon.update(view.weapon);
     },
   };
 }

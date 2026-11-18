@@ -21,9 +21,11 @@ export function hasSave() {
 
 export function saveGame(state, where) {
   const p = state.player;
+  const a = p.arsenal;
   const snapshot = {
     version: 1, where, time: state.time, hour: state.hour, money: state.money,
-    player: { x: p.x, z: p.z, heading: p.heading, health: p.health, armor: p.armor },
+    player: { x: p.x, z: p.z, heading: p.heading, health: p.health, armor: p.armor, driveDistance: p.driveDistance ?? 0 },
+    arsenal: { current: a.current, owned: a.owned, clip: a.clip, spare: a.spare },
     stats: state.stats, story: state.story ?? {},
   };
   return store.write(SAVE_KEY, snapshot);
@@ -36,6 +38,7 @@ export function loadGame(state) {
   state.hour = s.hour;
   state.money = s.money;
   Object.assign(state.player, s.player, { mode: 'foot', car: null, vx: 0, vz: 0 });
+  if (s.arsenal) Object.assign(state.player.arsenal, s.arsenal, { cooldown: 0, reloading: 0, bloom: 0 });
   Object.assign(state.stats, s.stats);
   state.story = s.story;
   return s.where;

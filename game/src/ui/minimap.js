@@ -48,11 +48,12 @@ export function paintCityMap(city) {
   return canvas;
 }
 
-const BLIP_STYLE = {
-  safehouse: { colour: '#3ddc84', label: 'H' },
-  yard: { colour: '#ffb02e', label: 'C' },
-  mission: { colour: '#ffe14d', label: '!' },
-  target: { colour: '#ff4fd8', label: '' },
+export const BLIP_STYLE = {
+  safehouse: { colour: '#3ddc84', label: 'H', r: 9 },
+  yard: { colour: '#ffb02e', label: 'C', r: 9 },
+  mission: { colour: '#ffe14d', label: '!', r: 9 },
+  target: { colour: '#ff4fd8', label: '', r: 9 },
+  pickup: { colour: '#fff1b8', label: '', r: 5 },
 };
 
 export function createMinimap(canvas, cityMap) {
@@ -98,13 +99,14 @@ export function createMinimap(canvas, cityMap) {
         return [R + bx, R + bz, clamped];
       };
       for (const b of view.blips) {
-        const [x, y] = place(b.x, b.z);
+        const [x, y, clamped] = place(b.x, b.z);
         const st = BLIP_STYLE[b.kind];
+        if (clamped && b.kind === 'pickup') continue; // only the ones in radar range
         g.fillStyle = st.colour;
         g.strokeStyle = '#111';
         g.lineWidth = 2;
         g.beginPath();
-        g.arc(x, y, 9, 0, Math.PI * 2);
+        g.arc(x, y, st.r, 0, Math.PI * 2);
         g.fill();
         g.stroke();
         g.fillStyle = '#111';

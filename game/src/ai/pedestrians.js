@@ -243,6 +243,6 @@ export function syncCrowd(crowd, time, focus) {
     if (!show) continue;
     ped.body.root.position.set(ped.x, ped.y, ped.z);
     ped.body.root.rotation.y = ped.heading;
-    poseBody(ped.body, { phase: ped.phase, gait: ped.gait, time, down: ped.down, airborne: ped.mode === 'knocked' && ped.y > 0.5, handsUp: ped.handsUp ?? 0 });
+    poseBody(ped.body, { phase: ped.phase, gait: ped.gait, time, down: ped.down, airborne: ped.mode === 'knocked' && ped.y > 0.5, handsUp: ped.handsUp ?? 0, flinch: ped.flinch ?? 0 });
   }
 }

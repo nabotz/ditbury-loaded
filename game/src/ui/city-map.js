@@ -1,6 +1,6 @@
 // The full-screen city map (M): the painted plan of Ditbury with its five districts named, the
 // safehouse, Charles's yard, police units, the search zone and Andrei, plus a legend.
-import { toMap, MAP_EXTENT } from './minimap.js';
+import { toMap, MAP_EXTENT, BLIP_STYLE } from './minimap.js';
 import { DISTRICT_LIST } from '../world/districts.js';
 import { blockCentre } from '../world/road-network.js';
 
@@ -8,6 +8,7 @@ const LEGEND = [
   ['#ffffff', 'You (Andrei)'],
   ['#3ddc84', "H · Andrei's flat (save)"],
   ['#ffb02e', "C · Charles's Tow & Salvage"],
+  ['#fff1b8', 'Guns, rounds and vests'],
   ['#ff2a3a', 'DPD units'],
 ];
 
@@ -57,7 +58,10 @@ export function createCityMap(root, cityMap) {
         g.stroke();
         if (label) { g.fillStyle = '#111'; g.font = 'bold 14px "Trebuchet MS", sans-serif'; g.fillText(label, px, py + 5); }
       };
-      for (const b of view.blips) dot(b.x, b.z, b.kind === 'safehouse' ? '#3ddc84' : b.kind === 'yard' ? '#ffb02e' : '#ffe14d', b.kind === 'safehouse' ? 'H' : b.kind === 'yard' ? 'C' : '!');
+      for (const b of view.blips) {
+        const st = BLIP_STYLE[b.kind];
+        dot(b.x, b.z, st.colour, st.label, st.r + 2);
+      }
       for (const c of view.police) dot(c.x, c.z, '#ff2a3a', '', 6);
       const [px, py] = pos(view.player.x, view.player.z);
       g.save();

@@ -1,6 +1,6 @@
 [
   { "name": "1-chase.jpg", "query": "?shot=chase&seed=1" },
   { "name": "2-on-foot.jpg", "query": "?shot=foot&seed=1" },
-  { "name": "3-driving.jpg", "query": "?shot=drive&seed=1" },
+  { "name": "3-gunfight.jpg", "query": "?shot=gunfight&seed=1" },
   { "name": "4-title.jpg", "query": "?shot=title&seed=1" }
 ]

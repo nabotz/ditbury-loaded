@@ -21,7 +21,7 @@ export const HEAT = {
 };
 
 export function createWanted() {
-  return { stars: 0, seen: false, lastSeen: { x: 0, z: 0 }, unseen: 0, search: null, evade: 0, escalate: 0, chase: 0, tracked: 0, calls: [], charges: [] };
+  return { stars: 0, seen: false, lastSeen: { x: 0, z: 0 }, unseen: 0, search: null, evade: 0, escalate: 0, chase: 0, tracked: 0, calls: [], charges: [], lastCrime: {} };
 }
 
 export function addWantedStar(state, count, reason, x, z, minStars = 0) {

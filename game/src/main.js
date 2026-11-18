@@ -19,6 +19,8 @@ import { createChaseCamera, CAMERA_TUNING } from './render/chase-camera.js';
 import { flyoverCamera } from './render/flyover-camera.js';
 import { createMarkers } from './render/markers.js';
 import { syncScene } from './render/scene-sync.js';
+import { createWeaponProps } from './render/weapon-models.js';
+import { createCombatEffects } from './render/combat-effects.js';
 import { createAndreiBody } from './player/andrei.js';
 import { startFixedStepLoop, SIM_DT } from './core/fixed-step-loop.js';
 import { createInput } from './core/input.js';
@@ -45,12 +47,19 @@ const sim = createSimulation(scene, world, seed, { build: buildCarMesh, sync: sy
 const { state } = sim;
 const input = createInput(renderer.domElement);
 const cam = createChaseCamera(camera);
-const andrei = createAndreiBody(scene);
+const art = { andrei: createAndreiBody(scene), weapons: createWeaponProps(scene), effects: createCombatEffects(scene) };
 const cityMap = paintCityMap(world.city);
 const hud = createHud(document.getElementById('hud-root'), cityMap);
 const resultCard = createResultCard(document.body);
 const { safehouse, towYard, hyperflop } = world.city.landmarks;
-const blips = [{ ...safehouse, kind: 'safehouse' }, { ...towYard, kind: 'yard' }];
+const fixedBlips = [{ ...safehouse, kind: 'safehouse' }, { ...towYard, kind: 'yard' }];
+const blips = [];
+// the radar's blips this frame: the fixed places plus every pick-up still lying there
+function refreshBlips() {
+  blips.length = 0;
+  blips.push(...fixedBlips);
+  for (const it of sim.pickups.items) if (!it.taken) blips.push({ x: it.x, z: it.z, kind: 'pickup' });
+}
 const markers = createMarkers(scene);
 markers.add(safehouse.x, 0.18, safehouse.z, '#3ddc84');
 let outcome = null;
@@ -128,6 +137,7 @@ function openMap() {
   if (state.phase === 'play') state.phase = 'paused';
   pause.hide();
   const police = sim.police.units.map((c) => ({ x: c.x, z: c.z }));
+  refreshBlips();
   mapUi.open({ player: state.player, police, search: state.wanted.search, blips });
   document.exitPointerLock?.();
 }
@@ -165,7 +175,7 @@ function onSaved(kind) {
 function step(dt) {
   if (state.phase === 'play' || state.phase === 'title') {
     if (state.phase === 'title') input.script = {};
-    sim.step(input, cam.yaw, dt);
+    sim.step(input, cam.yaw, dt, cam.ray);
     if (state.phase === 'title') input.script = null;
     if (state.phase === 'play') {
       feedForEvents(hud.feed, state.events, state.time);
@@ -190,21 +200,31 @@ function step(dt) {
 let lastFrame = performance.now();
 const api = { ready: false, shotReady: false, fixedFrames: false, sim, state, world, input, cam, hud, camera, renderer, scene, title, pause, mapUi, newGame, openMap, pauseGame };
 
+// The camera follows Andrei (or flies over the city on the title screen); its centre ray is the
+// crosshair the next simulation step aims along.
+function updateCamera(frameDt) {
+  const p = state.player;
+  if (state.phase === 'title') flyoverCamera(camera, state.time, hyperflop);
+  else if (!api.cameraOverride) {
+    const gun = p.mode === 'foot' && p.arsenal.current !== 'fists';
+    cam.update({ x: p.x, y: p.y, z: p.z, heading: p.heading, speed: p.speed, gun, aiming: p.aim.raised }, p.mode === 'car', input.takeMouse(), input.held('lookBack'), world.collision, frameDt);
+  }
+}
+
 function render() {
   const now = performance.now();
   const frameDt = api.fixedFrames ? SIM_DT : Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
-  const p = state.player;
   world.sky.fogScale = state.phase === 'title' ? 2.4 : 1;
-  if (state.phase === 'title') flyoverCamera(camera, state.time, hyperflop);
-  else if (!api.cameraOverride) {
-    cam.update({ x: p.x, y: p.y, z: p.z, heading: p.heading, speed: p.speed }, p.mode === 'car', input.takeMouse(), input.held('lookBack'), world.collision, frameDt);
-  }
-  syncScene(sim, andrei);
-  andrei.root.visible &&= state.phase !== 'title';
+  updateCamera(frameDt);
+  syncScene(sim, art);
+  art.andrei.root.visible &&= state.phase !== 'title';
   markers.update(state.time);
   renderer.render(scene, camera);
-  if (state.phase !== 'title') hud.update(buildHudView(sim, cam, blips, api.objective));
+  if (state.phase !== 'title') {
+    refreshBlips();
+    hud.update(buildHudView(sim, cam, blips, api.objective, camera.fov));
+  }
 }
 
 window.addEventListener('resize', () => {
@@ -213,11 +233,13 @@ window.addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 
-// A small handle for screenshot mode and headless play-tests.
+// A small handle for screenshot mode and headless play-tests. Without a render per step the
+// camera still follows, so aiming works the same.
 api.steps = (n, everyFrame = true) => {
   for (let i = 0; i < n; i++) {
     step(SIM_DT);
     if (everyFrame) render();
+    else updateCamera(SIM_DT);
   }
   render();
 };

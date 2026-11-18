@@ -1,15 +1,19 @@
 // After each simulation step, the scene catches up with the state: Andrei's body, every car,
-// the crowd, police officers, signals, sky and water. Nothing here changes the simulation.
+// the crowd, police officers, guns in hands and on the ground, tracers, signals, sky and water.
+// Nothing here changes the simulation.
 import { syncAndreiBody } from '../player/andrei.js';
 import { syncCrowd } from '../ai/pedestrians.js';
 import { syncPolice } from '../ai/police.js';
 
-export function syncScene(sim, andrei) {
+// `art` holds the scene-side pieces: { andrei, weapons, effects }.
+export function syncScene(sim, art) {
   const { state, fleet, crowd, police, world } = sim;
   const p = state.player;
-  syncAndreiBody(andrei, p, state.time);
+  syncAndreiBody(art.andrei, p, state.time);
   fleet.sync(state.time, p);
   syncCrowd(crowd, state.time, p);
   syncPolice(police, state.time);
+  art.weapons.sync(sim, art.andrei, state.time);
+  art.effects.update(state);
   world.update(state.time, state.hour, p);
 }

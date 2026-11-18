@@ -56,7 +56,27 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .veh-speed span { font: bold 22px var(--text); margin-left: 6px; text-shadow: var(--outline); }
 .veh-name { font: bold 22px var(--text); color: #ffd27a; text-shadow: var(--outline); margin: 2px 0 6px; }
 
-.hud-banner { position: absolute; right: 30px; bottom: 170px; text-align: right; opacity: 0; }
+/* weapon panel, crosshair, hit marker, hurt edge */
+.wpn-panel { position: absolute; right: 26px; bottom: 22px; text-align: right; min-width: 300px; opacity: 0; transition: opacity 0.25s; }
+.wpn-name { font: 34px var(--title); letter-spacing: 2px; color: #ffd27a; text-shadow: var(--outline); }
+.wpn-ammo b { font: 64px var(--title); text-shadow: var(--outline); }
+.wpn-ammo span { font: bold 30px var(--text); margin-left: 6px; text-shadow: var(--outline); color: #e8eef5; }
+.wpn-mode { font: bold 22px var(--text); color: #cfe9ff; text-shadow: var(--outline); margin-top: 2px; }
+.wpn-mode.warn { color: #ff9a6b; }
+.wpn-slots { font: bold 16px var(--text); color: rgba(255, 255, 255, 0.82); text-shadow: var(--outline); margin-top: 6px; white-space: nowrap; }
+.crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
+.crosshair i { position: absolute; left: 0; top: 0; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85); }
+.crosshair .ch-t, .crosshair .ch-b { width: 3px; height: 12px; }
+.crosshair .ch-l, .crosshair .ch-r { width: 12px; height: 3px; }
+.crosshair.locked i { background: #ff4d5e; }
+.ch-lock { position: absolute; left: 22px; top: 18px; white-space: nowrap; font: bold 18px var(--text); color: #ff8a95; text-shadow: var(--outline); }
+.hitmarker { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; opacity: 0; }
+.hm-x { font: bold 30px var(--text); color: #fff; text-shadow: var(--outline); }
+.hm-text { position: absolute; left: 50%; top: -52px; transform: translateX(-50%); font: 30px var(--title); letter-spacing: 2px; color: #fff; text-shadow: var(--outline); white-space: nowrap; }
+.hitmarker.head .hm-x, .hitmarker.head .hm-text { color: #ff4d5e; }
+.hurt-edge { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 90px 6px rgba(255, 30, 50, 0.7); }
+
+.hud-banner { position: absolute; right: 30px; bottom: 210px; text-align: right; opacity: 0; }
 .banner-name { font: 58px var(--title); letter-spacing: 2px; color: #fff; text-shadow: var(--outline), 0 0 24px rgba(255, 140, 60, 0.7); }
 .banner-tag { font: italic bold 22px var(--text); color: #ffe2b8; text-shadow: var(--outline); }
 .hud-subtitle { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); max-width: 760px; text-align: center;

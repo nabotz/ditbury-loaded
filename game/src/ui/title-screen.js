@@ -6,6 +6,8 @@ export const CONTROLS = [
   ['Mouse', 'look around'],
   ['Shift', 'sprint'],
   ['F', 'get in, carjack, get out'],
+  ['Left / right click', 'punch or shoot / aim'],
+  ['1-4, Q, R', 'weapons, reload'],
   ['Space', 'jump, handbrake'],
   ['C', 'look back'],
   ['M', 'city map'],

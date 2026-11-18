@@ -16,6 +16,14 @@ const BINDINGS = {
   lookBack: ['KeyC'],
   pause: ['Escape', 'KeyP'],
   map: ['KeyM'],
+  fire: ['Mouse0'],
+  aim: ['Mouse2'],
+  reload: ['KeyR'],
+  nextWeapon: ['KeyQ'],
+  slot1: ['Digit1'],
+  slot2: ['Digit2'],
+  slot3: ['Digit3'],
+  slot4: ['Digit4'],
 };
 
 export function createInput(target) {
@@ -41,7 +49,7 @@ export function createInput(target) {
     },
     axisX() { return (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0); },
     axisY() { return (input.held('forward') ? 1 : 0) - (input.held('back') ? 1 : 0); },
-    endStep() { pressed.clear(); },
+    endStep() { pressed.clear(); input.wheel = 0; },
     takeMouse() {
       const d = [input.mouseDX, input.mouseDY];
       input.mouseDX = 0;
@@ -58,11 +66,18 @@ export function createInput(target) {
   });
   window.addEventListener('keyup', (e) => down.delete(e.code));
   window.addEventListener('blur', () => down.clear());
-  target.addEventListener('mousedown', () => {
+  // mouse buttons are keys too ('Mouse0' left, 'Mouse2' right), so fire and aim bind like keys
+  target.addEventListener('mousedown', (e) => {
     input.mouseDown = true;
+    down.add(`Mouse${e.button}`);
+    pressed.add(`Mouse${e.button}`);
     if (!input.locked && target.requestPointerLock) target.requestPointerLock()?.catch?.(() => {});
   });
-  window.addEventListener('mouseup', () => { input.mouseDown = false; });
+  window.addEventListener('mouseup', (e) => {
+    input.mouseDown = false;
+    down.delete(`Mouse${e.button}`);
+  });
+  target.addEventListener('contextmenu', (e) => e.preventDefault());
   document.addEventListener('pointerlockchange', () => {
     input.locked = document.pointerLockElement === target;
   });

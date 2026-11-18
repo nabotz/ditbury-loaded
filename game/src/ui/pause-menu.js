@@ -28,6 +28,8 @@ export function createPauseMenu(root, { onResume, onMap, onSettings, onQuit }) {
         ['Cash', `$${Math.floor(state.money).toLocaleString('en-US')}`],
         ['Cars stolen', s.carsStolen],
         ['Longest chase', `${Math.round(s.bestChaseSeconds)} s`],
+        ['Officers downed', s.officersDowned],
+        ['Headshots', s.headshots],
         ['Times booked', s.timesBooked],
         ['Times flatlined', s.timesFlatlined],
         ['Distance driven', `${((state.player.driveDistance ?? 0) / 1000).toFixed(1)} km`],

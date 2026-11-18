@@ -1,8 +1,10 @@
 // The Ditbury Police Department. The wanted level sets how many cruisers are out; each one routes
 // through the street grid towards Andrei with its siren on, switches to a direct chase (and rams)
 // once it has eyes on him, backs out when it gets stuck, and drops two officers when he stops.
-// Officers run him down and cuff him if he stays put: that is a BOOKED card.
+// Officers run him down and cuff him if he stays put: that is a BOOKED card. When they are
+// allowed to shoot (combat/police-gunfire.js) they stop further out and fight from cover.
 import { placeOnLane, steerTowards, speedControl, pursuitPoint } from './traffic.js';
+import { officersOpenFire } from '../combat/police-gunfire.js';
 import { nearestNode, nodePos, exitsFrom, laneRun, turnPath } from '../world/road-network.js';
 import { buildHumanoid, COP_LOOK } from '../actors/humanoid-model.js';
 import { poseBody } from '../actors/body-animation.js';
@@ -12,9 +14,10 @@ import { emit } from '../core/game-state.js';
 
 export const POLICE = {
   carsPerStar: [0, 2, 3, 4, 5, 6], spawnMin: 75, spawnMax: 150, cruise: 26, turnSpeed: 10,
-  chaseRange: 65, sightCar: 80, sightOfficer: 45, closeSight: 16, deployDist: 15,
-  officerRun: 6.2, arrestReach: 1.7, arrestTime: 1.8, giveUp: 340,
+  chaseRange: 65, sightCar: 80, sightOfficer: 45, closeSight: 16, deployDist: 15, gunfightDeploy: 26,
+  officerRun: 6.2, arrestReach: 1.7, arrestTime: 1.8, giveUp: 340, officerHealth: 60,
 };
+const DOWNED = new Set(['knocked', 'down', 'out']);
 
 export function createPolice(scene, rng) {
   return { scene, rng, units: [], officers: [], dispatch: 0, arrest: 0, sawCrime: false };
@@ -102,7 +105,9 @@ function driveUnit(police, car, state, world, dt) {
     const tz = p.z + p.vz * lead;
     c.steer = steerTowards(car, tx, tz, Math.max(6, dist));
     const playerSpeed = Math.hypot(p.vx, p.vz);
-    const stopHere = dist < POLICE.deployDist && playerSpeed < 3;
+    // a shooting war starts at pistol range; an arrest needs them right beside him
+    const gunfight = p.mode === 'foot' && officersOpenFire(state);
+    const stopHere = gunfight ? dist < POLICE.gunfightDeploy && playerSpeed < 8 : dist < POLICE.deployDist && playerSpeed < 3;
     speedControl(car, stopHere ? 0 : Math.min(car.spec.top, playerSpeed + dist * 0.55 + 5));
     ai.offRoute = true;
     if (stopHere && Math.abs(car.forward) < 1.2 && !ai.deployed) deployOfficers(police, car);
@@ -130,20 +135,23 @@ function deployOfficers(police, car) {
     const body = buildHumanoid(COP_LOOK);
     police.scene.add(body.root);
     police.officers.push({
-      body, car, x: d.x, z: d.z, y: groundHeight(d.x, d.z), heading: car.heading, mode: 'chase',
+      body, car, side, x: d.x, z: d.z, y: groundHeight(d.x, d.z), heading: car.heading, mode: 'chase',
       phase: side, gait: 0, down: 0, vx: 0, vy: 0, vz: 0, timer: 0,
+      health: POLICE.officerHealth, flinch: 0, crouch: 0, out: false,
     });
   }
 }
 
 function stepOfficer(police, o, state, world, fleet, dt) {
   const p = state.player;
+  if (o.mode === 'out') return; // shot down: stays on the ground until the DPD leaves
   if (o.mode === 'knocked' || o.mode === 'down') {
     o.vy -= 18 * dt;
     o.x += o.vx * dt; o.z += o.vz * dt; o.y += o.vy * dt;
     o.down = Math.min(1, o.down + dt * 4);
     const floor = groundHeight(o.x, o.z);
-    if (o.y <= floor) { o.y = floor; o.vx *= 0.5; o.vz *= 0.5; o.vy = 0; o.mode = 'down'; }
+    if (o.y <= floor) { o.y = floor; o.vx *= 0.5; o.vz *= 0.5; o.vy = 0; o.mode = o.out ? 'out' : 'down'; }
+    if (o.mode === 'out') emit(state, 'officerDown', { x: o.x, z: o.z });
     o.timer -= dt;
     if (o.mode === 'down' && o.timer < 0) { o.mode = 'chase'; o.down = 0; }
     return;
@@ -156,6 +164,7 @@ function stepOfficer(police, o, state, world, fleet, dt) {
     emit(state, 'officerHit', { byPlayer: car.driver === 'player', x: o.x, z: o.z });
     return;
   }
+  if (o.mode === 'gunfight') return; // moved and fired by combat/police-gunfire.js
   const back = o.mode === 'return' || state.wanted.stars === 0;
   const goal = back && o.car ? doorPoint(o.car) : p;
   const dx = goal.x - o.x;
@@ -205,6 +214,14 @@ export function stepPolice(police, state, world, fleet, dt) {
       if (!police.officers.some((o) => o.car === car)) { fleet.remove(car); police.units.splice(i, 1); continue; }
     }
     if (car.ai.deployed && police.officers.every((o) => o.car !== car)) car.ai.deployed = false;
+    if (car.ai.deployed && police.officers.every((o) => o.car !== car || o.mode === 'out')) {
+      // both officers down: the cruiser is left empty in the street (and anyone can take it)
+      car.driver = null;
+      car.siren = false;
+      car.ai = null;
+      police.units.splice(i, 1);
+      continue;
+    }
     if (car.ai.deployed) { speedControl(car, 0); car.controls.steer = 0; car.ai.dist = Math.hypot(car.x - p.x, car.z - p.z); continue; }
     driveUnit(police, car, state, world, dt);
   }
@@ -228,6 +245,7 @@ export function stepPolice(police, state, world, fleet, dt) {
   }
   if (!seen) {
     for (const o of police.officers) {
+      if (DOWNED.has(o.mode)) continue;
       const d = Math.hypot(o.x - p.x, o.z - p.z);
       if (d < POLICE.closeSight || (d < POLICE.sightOfficer && world.collision.raycast(o.x, o.z, p.x, p.z, 1.6) >= 0.999)) { seen = true; break; }
     }
@@ -241,7 +259,7 @@ export function policeWitness(police, world, x, z) {
     const d = Math.hypot(car.x - x, car.z - z);
     if (d < 25 || (d < 70 && world.collision.raycast(car.x, car.z, x, z, 1.4) >= 0.999)) return true;
   }
-  return police.officers.some((o) => Math.hypot(o.x - x, o.z - z) < 40);
+  return police.officers.some((o) => !DOWNED.has(o.mode) && Math.hypot(o.x - x, o.z - z) < 40);
 }
 
 export function dismissPolice(police, fleet) {
@@ -256,6 +274,7 @@ export function syncPolice(police, time) {
   for (const o of police.officers) {
     o.body.root.position.set(o.x, o.y, o.z);
     o.body.root.rotation.y = o.heading;
-    poseBody(o.body, { phase: o.phase, gait: o.gait, time, down: o.down, handsUp: 0 });
+    const aiming = o.mode === 'gunfight' && !(o.duck > 0) ? 1 : 0;
+    poseBody(o.body, { phase: o.phase, gait: o.gait, time, down: o.down, handsUp: 0, aim: aiming, crouch: o.crouch ?? 0, flinch: o.flinch ?? 0 });
   }
 }
