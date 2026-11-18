@@ -1,0 +1,77 @@
+// Every car in the city: spawning with a mesh, one physics step for all of them (each with the
+// controls its driver set: the player, traffic, the police, or nobody), crashes into the city and
+// into each other, and keeping meshes in place. Parked cars sleep until something touches them.
+import { CAR_CATALOG } from './car-catalog.js';
+import { buildCarMesh, syncCarMesh } from './car-models.js';
+import { createCar, stepCarPhysics, collideCarWithCity, collideCars, NO_CONTROLS } from './car-physics.js';
+import { emit } from '../core/game-state.js';
+
+export function createFleet(scene) {
+  const cars = [];
+  let nextId = 1;
+  const fleet = {
+    cars,
+    spawn(type, x, z, heading, paint) {
+      const spec = CAR_CATALOG[type];
+      const car = createCar(nextId++, type, spec, x, z, heading, paint ?? spec.paints[0]);
+      car.mesh = buildCarMesh(type, car.paint);
+      scene.add(car.mesh.group);
+      cars.push(car);
+      return car;
+    },
+    remove(car) {
+      const i = cars.indexOf(car);
+      if (i >= 0) cars.splice(i, 1);
+      scene.remove(car.mesh.group);
+    },
+    step(state, world, dt) {
+      for (const car of cars) {
+        const c = car.driver ? car.controls : NO_CONTROLS;
+        const moving = Math.abs(car.vx) + Math.abs(car.vz) + Math.abs(car.yawRate) > 0.02;
+        car.asleep = !car.driver && !moving;
+        if (car.asleep) continue;
+        stepCarPhysics(car, c, dt);
+        const impact = collideCarWithCity(car, world.collision);
+        if (impact > 3) hit(state, car, null, impact);
+      }
+      for (let i = 0; i < cars.length; i++) {
+        const a = cars[i];
+        for (let j = i + 1; j < cars.length; j++) {
+          const b = cars[j];
+          if (a.asleep && b.asleep) continue;
+          const reach = (a.spec.length + b.spec.length) / 2 + 0.5;
+          if (Math.abs(a.x - b.x) > reach || Math.abs(a.z - b.z) > reach) continue;
+          const impact = collideCars(a, b);
+          if (impact > 2) hit(state, a, b, impact);
+        }
+      }
+    },
+    sync(time, focus) {
+      for (const car of cars) {
+        const far = Math.abs(car.x - focus.x) > 420 || Math.abs(car.z - focus.z) > 420;
+        car.mesh.group.visible = !far;
+        if (!far) syncCarMesh(car, time);
+      }
+    },
+    nearest(x, z, maxDist, filter = () => true) {
+      let best = null;
+      let bestD = maxDist;
+      for (const car of cars) {
+        const d = Math.hypot(car.x - x, car.z - z);
+        if (d < bestD && filter(car)) { best = car; bestD = d; }
+      }
+      return best;
+    },
+  };
+  return fleet;
+}
+
+function hit(state, a, b, impact) {
+  const damage = impact * 1.6;
+  a.health = Math.max(0, a.health - damage);
+  if (b) b.health = Math.max(0, b.health - damage);
+  if (state.time - a.lastHit > 0.4) {
+    a.lastHit = state.time;
+    emit(state, 'crash', { car: a, other: b, impact, x: a.x, z: a.z });
+  }
+}

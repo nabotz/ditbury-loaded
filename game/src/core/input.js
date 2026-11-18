@@ -33,6 +33,10 @@ export function createInput(target) {
       return BINDINGS[action].some((code) => down.has(code));
     },
     tapped(action) {
+      if (input.script && input.script['tap:' + action]) {
+        delete input.script['tap:' + action]; // a scripted tap fires once
+        return true;
+      }
       return BINDINGS[action].some((code) => pressed.has(code));
     },
     axisX() { return (input.held('right') ? 1 : 0) - (input.held('left') ? 1 : 0); },

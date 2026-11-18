@@ -402,7 +402,7 @@ function tallestNear(city, x, z) {
 
 // Invisible walls: the hills to the north, east and west, and the open bay to the south.
 function addCityBounds(city) {
-  const E = CITY_HALF + 70;
+  const E = CITY_HALF + 32;
   city.colliders.push({ minX: -E - 40, minZ: -E - 40, maxX: E + 40, maxZ: -E });
   city.colliders.push({ minX: -E - 40, minZ: -E, maxX: -E, maxZ: 700 });
   city.colliders.push({ minX: E, minZ: -E, maxX: E + 40, maxZ: 700 });

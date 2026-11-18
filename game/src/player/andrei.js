@@ -11,7 +11,7 @@ export function createAndreiBody(scene) {
 }
 
 export function syncAndreiBody(body, p, time) {
-  body.root.visible = p.mode === 'foot';
+  body.root.visible = p.mode === 'foot' || p.mode === 'entering';
   if (!body.root.visible) return;
   body.root.position.set(p.x, p.y, p.z);
   body.root.rotation.y = p.heading;
