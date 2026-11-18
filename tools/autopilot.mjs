@@ -132,6 +132,8 @@ export function driveTo(g, mods, target, arrive = 6, maxSteps = 4000, opts = {})
   let stuck = 0;
   let reverse = 0;
   let straightBack = false;
+  let blocked = 0;
+  let overtake = 0;
   let replan = 0;
   let steps = 0;
   const trace = opts.trace ? [] : null;
@@ -156,17 +158,19 @@ export function driveTo(g, mods, target, arrive = 6, maxSteps = 4000, opts = {})
         for (const u of sim.police.units) { const d = Math.hypot(u.x - p.x, u.z - p.z); if (d < nd) { nd = d; near = u; } }
         // run down a long straight street away from the nearest cruiser: corners are where a
         // chase is lost, straights are where it is won
-        const ax = near ? p.x - near.x : Math.sin(car.heading);
-        const az = near ? p.z - near.z : Math.cos(car.heading);
-        const alongX = Math.abs(ax) > Math.abs(az);
-        const room = (v, s) => (s > 0 ? 430 - v : v + 430);
-        let gx = p.x;
-        let gz = p.z;
-        if (alongX && room(p.x, Math.sign(ax)) > 150) gx = Math.sign(ax) * 430;
-        else if (!alongX && room(p.z, Math.sign(az)) > 150) gz = Math.sign(az) * 430;
-        else if (alongX) gz = p.z > 0 ? -430 : 430;
-        else gx = p.x > 0 ? -430 : 430;
-        goal = { x: gx, z: gz };
+        // score the four compass directions: room to run, away from the cruiser, and not a
+        // U-turn from the way the car is already going
+        const hx = Math.sin(car.heading);
+        const hz = Math.cos(car.heading);
+        let pick = [1, 0];
+        let bestScore = -Infinity;
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const room = dx ? (dx > 0 ? 430 - p.x : p.x + 430) : (dz > 0 ? 430 - p.z : p.z + 430);
+          const away = near ? (dx * (p.x - near.x) + dz * (p.z - near.z)) / Math.max(1, nd) : 0;
+          const score = room + away * 150 + (dx * hx + dz * hz) * 160;
+          if (score > bestScore) { bestScore = score; pick = [dx, dz]; }
+        }
+        goal = { x: pick[0] ? pick[0] * 430 : p.x, z: pick[1] ? pick[1] * 430 : p.z };
         route = plan(car, goal);
         replan = 480;
       }
@@ -187,7 +191,8 @@ export function driveTo(g, mods, target, arrive = 6, maxSteps = 4000, opts = {})
     const speed = car.forward;
     const look = 5 + Math.abs(speed) * 0.45;
     const aim = traffic.pursuitPoint(car, route, look);
-    const wantSteer = traffic.steerTowards(car, aim.x, aim.z, look);
+    const pass = overtake > 0 ? 3.6 : 0; // overtaking: aim one lane to the right
+    const wantSteer = traffic.steerTowards(car, aim.x - fz * pass, aim.z + fx * pass, look);
     // speed: cruise, slow into turns, red lights, cars and people ahead, the goal
     let want = fleeing ? (opts.fleeTop ?? Math.max(34, opts.top ?? 0)) : (opts.top ?? 17);
     const stopIdx = route.findIndex((w) => w.stop);
@@ -206,13 +211,21 @@ export function driveTo(g, mods, target, arrive = 6, maxSteps = 4000, opts = {})
       const ox = x - p.x;
       const oz = z - p.z;
       const fwd = ox * fx + oz * fz;
-      return fwd > 1.5 && fwd < 20 && Math.abs(ox * -fz + oz * fx) < half ? fwd : null;
+      return fwd > 1.5 && fwd < (fleeing ? 38 : 20) && Math.abs(ox * -fz + oz * fx) < half ? fwd : null;
     };
+    const scan = fleeing ? 40 : 22;
+    let stalledAhead = false;
     for (const other of sim.fleet.cars) {
-      if (other === car || Math.abs(other.x - p.x) > 22 || Math.abs(other.z - p.z) > 22) continue;
+      if (other === car || overtake > 0 || Math.abs(other.x - p.x) > scan || Math.abs(other.z - p.z) > scan) continue;
       const f = blockedBy(other.x, other.z, 2.4);
-      if (f !== null && !fleeing) want = Math.min(want, Math.max(0, (f - 6.5) * 0.7));
+      if (f === null || other.driver === 'police') continue;
+      want = Math.min(want, Math.max(0, (f - (fleeing ? 5 : 6.5)) * (fleeing ? 1.1 : 0.7)));
+      if (f < 12 && Math.hypot(other.vx, other.vz) < 0.5) stalledAhead = true;
     }
+    // stuck behind a car that is not going anywhere (abandoned, wrecked): go round it
+    blocked = stalledAhead && Math.abs(speed) < 0.5 ? blocked + 1 : 0;
+    if (blocked > 240) { overtake = 150; blocked = 0; }
+    if (overtake > 0) overtake--;
     for (const ped of sim.crowd.peds) {
       if (ped.mode === 'gone' || Math.abs(ped.x - p.x) > 22 || Math.abs(ped.z - p.z) > 22) continue;
       const f = blockedBy(ped.x, ped.z, 1.9);
@@ -251,7 +264,9 @@ export function driveTo(g, mods, target, arrive = 6, maxSteps = 4000, opts = {})
     }
     if (trace && steps % opts.trace === 0) {
       const w = route[0];
-      trace.push(`${steps}: at ${p.x.toFixed(1)},${p.z.toFixed(1)} v${speed.toFixed(1)} want${want.toFixed(1)} hp${Math.round(car.health)} steer${wantSteer.toFixed(2)} wp ${w.x.toFixed(1)},${w.z.toFixed(1)}${w.turn ? ' turn' : ''}${w.last ? ' last' : ''} left${route.length}${reverse ? ' REV' : ''}`);
+      const wl = g.state.wanted;
+      const cops = sim.police.units.map((u) => `${Math.round(u.ai.dist ?? 0)}${u.ai.los ? 'L' : ''}`).join('/');
+      trace.push(`${steps}: at ${p.x.toFixed(1)},${p.z.toFixed(1)} v${speed.toFixed(1)} want${want.toFixed(1)} hp${Math.round(car.health)} wp ${w.x.toFixed(0)},${w.z.toFixed(0)}${w.turn ? ' turn' : ''}${w.last ? ' last' : ''} left${route.length}${reverse ? ' REV' : ''} | ★${wl.stars}${wl.seen ? ' seen' : ''} unseen${wl.unseen.toFixed(1)} evade${wl.evade.toFixed(1)}${wl.search ? ' zone' + Math.round(Math.hypot(p.x - wl.search.x, p.z - wl.search.z)) + '/' + Math.round(wl.search.r) : ''} cops ${cops}`);
     }
     g.input.script = s;
     g.tick();

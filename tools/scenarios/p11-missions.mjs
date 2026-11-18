@@ -60,8 +60,8 @@ async function paintJob(t, st) {
   t.log('Velora taken', await st());
   await t.shot('p11-impound.jpg');
   const outOfLot = await t.eval(`(() => { const pr = __ditbury.world.city.landmarks.precinct; return [{ x: pr.gate.x + 4, z: pr.gate.z - 18 }, { x: pr.gate.x, z: pr.gate.z - 8 }, { x: pr.gate.x, z: pr.gate.z + 2 }, { x: pr.gate.x, z: pr.gate.z + 10 }]; })()`);
-  t.log('out of the lot', await t.eval(pilot(`driveTo(g, null, 4, 3000, { path: ${JSON.stringify(outOfLot)}, top: 7 })`)));
-  t.log('shake the DPD', await t.eval(pilot(`driveTo(g, null, 0, 12000, { flee: true, top: 24 })`)), await st());
+  t.log('out of the lot', await t.eval(pilot(`driveTo(g, null, 4, 3000, { path: ${JSON.stringify(outOfLot)}, top: 8 })`)));
+  t.log('shake the DPD', await t.eval(pilot(`driveTo(g, null, 0, 14000, { flee: true })`)), await st());
   // SprayDay: the forecourt is off the street, so the last few metres are a straight drive in
   const shop = await t.eval(`(() => { const p = __ditbury.state.player; const s = __ditbury.world.city.landmarks.sprayShops.slice().sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return { street: { x: s.x, z: s.z - 41 }, inside: [{ x: s.x, z: s.z - 34 }, { x: s.x, z: s.z - 20 }, { x: s.x, z: s.z }] }; })()`);
   t.log('to SprayDay', await t.eval(pilot(`driveTo(g, ${JSON.stringify(shop.street)}, 6, 12000)`)));

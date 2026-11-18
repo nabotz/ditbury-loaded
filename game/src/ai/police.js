@@ -113,8 +113,10 @@ function driveUnit(police, car, state, world, dt) {
     if (stopHere && Math.abs(car.forward) < 1.2 && !ai.deployed) deployOfficers(police, car);
   } else {
     car.siren = true;
+    // with eyes on him (any unit, or dispatch's fix after a fresh crime) they drive at him;
+    // without, they go where he was last seen and search from there
     const w = state.wanted;
-    const goal = w.seen || !w.search ? p : w.search;
+    const goal = w.seen ? p : (w.search ?? w.lastSeen);
     routeTowards(car, ai, goal.x, goal.z, POLICE.cruise);
   }
   // wedged against something: reverse out, wheel turned the other way
@@ -129,10 +131,10 @@ function driveUnit(police, car, state, world, dt) {
 }
 
 // How hard a cruiser pushes in a chase. At one or two stars the DPD follows a car without
-// touching it: it holds a gap, never uses more than 55% of its top speed, and sees only 50 m,
+// touching it: it holds a gap, never uses more than half its top speed, and sees only 50 m,
 // so a fast car can get away. From three stars the lead cruiser closes in and rams; the rest
 // hold back and box him in at 75%, and every car looks 80 m out.
-export const PURSUIT = { tail: [0, 25, 25, 14, 14, 14], topShare: [0, 0.55, 0.55, 0.75, 0.75, 0.75], sight: [80, 50, 50, 80, 80, 80] };
+export const PURSUIT = { tail: [0, 25, 25, 14, 14, 14], topShare: [0, 0.5, 0.5, 0.75, 0.75, 0.75], sight: [80, 50, 50, 80, 80, 80] };
 
 function pursuitSpeed(police, car, state, dist, playerSpeed) {
   const stars = state.wanted.stars;

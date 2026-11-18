@@ -50,12 +50,14 @@ export const PAINT_JOB = {
       update: (ctx) => ctx.near(ctx.vars.car, 25) || ctx.driving(ctx.vars.car),
     },
     {
+      // the gate camera reads the plate on the way out: that is when the DPD knows
       goal: 'Get in the lime Velora (F) and drive it out of the impound gate',
-      marker: (ctx) => ctx.vars.car,
+      marker: (ctx) => (ctx.driving(ctx.vars.car) ? ctx.city.landmarks.precinct.gate : ctx.vars.car),
       update(ctx) {
         if (!ctx.driving(ctx.vars.car)) return false;
         ctx.vars.taken = true;
         const car = ctx.vars.car;
+        if (car.z < ctx.city.landmarks.precinct.gate.z + 1) return false;
         addWantedStar(ctx.state, 2, 'Impound theft at Precinct 4', car.x, car.z);
         ctx.say([['DPD', 'Unit 4 to all units: a lime Velora just left our own impound lot. Pursue.'], ['ANDREI', 'Collecting a car.']]);
         return true;
