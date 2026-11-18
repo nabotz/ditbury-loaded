@@ -108,7 +108,7 @@ function driveUnit(police, car, state, world, dt) {
     // a shooting war starts at pistol range; an arrest needs them right beside him
     const gunfight = p.mode === 'foot' && officersOpenFire(state);
     const stopHere = gunfight ? dist < POLICE.gunfightDeploy && playerSpeed < 8 : dist < POLICE.deployDist && playerSpeed < 3;
-    speedControl(car, stopHere ? 0 : Math.min(car.spec.top, playerSpeed + dist * 0.55 + 5));
+    speedControl(car, stopHere ? 0 : pursuitSpeed(police, car, state, dist, playerSpeed));
     ai.offRoute = true;
     if (stopHere && Math.abs(car.forward) < 1.2 && !ai.deployed) deployOfficers(police, car);
   } else {
@@ -126,6 +126,20 @@ function driveUnit(police, car, state, world, dt) {
     ai.reverseSteer = police.rng.next() < 0.5 ? -1 : 1;
     ai.offRoute = true;
   }
+}
+
+// How hard a cruiser pushes in a chase. At one or two stars the DPD follows a car without
+// touching it: it holds a gap and never uses more than 60% of its top speed. From three stars
+// the lead cruiser closes in and rams; the rest hold back and box him in at 75%.
+export const PURSUIT = { tail: [0, 25, 25, 14, 14, 14], topShare: [0, 0.6, 0.6, 0.75, 0.75, 0.75] };
+
+function pursuitSpeed(police, car, state, dist, playerSpeed) {
+  const stars = state.wanted.stars;
+  const flatOut = Math.min(car.spec.top, playerSpeed + dist * 0.55 + 5);
+  if (state.player.mode !== 'car' || (stars >= 3 && police.lead === car)) return flatOut;
+  const tail = PURSUIT.tail[stars];
+  const want = dist < tail ? playerSpeed * (dist / tail) : playerSpeed + (dist - tail) * 0.5 + 3;
+  return Math.min(car.spec.top * PURSUIT.topShare[stars], want);
 }
 
 function deployOfficers(police, car) {
@@ -198,6 +212,12 @@ export function stepPolice(police, state, world, fleet, dt) {
   const p = state.player;
   police.dispatch -= dt;
   const active = police.units.filter((u) => u.ai.mode === 'pursuit').length;
+  // the lead: the pursuing cruiser nearest Andrei, the only one allowed to ram
+  police.lead = null;
+  let leadDist = Infinity;
+  for (const u of police.units) {
+    if (u.ai.mode === 'pursuit' && u.ai.los && u.ai.dist < leadDist) { leadDist = u.ai.dist; police.lead = u; }
+  }
   if (police.dispatch <= 0) {
     police.dispatch = 0.8;
     if (active < POLICE.carsPerStar[w.stars]) spawnPoliceUnit(police, fleet, p);

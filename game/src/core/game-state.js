@@ -2,6 +2,13 @@
 // is a slice of it and screenshot mode can set up any scene by filling it in.
 import { createArsenal } from '../combat/weapons.js';
 import { createAim } from '../combat/aiming.js';
+import { createDialogue } from '../story/dialogue.js';
+import { createPhone } from '../story/phone.js';
+
+// The story so far: jobs passed, the job in progress, a failed job's retry window, the last card.
+export function createStory() {
+  return { done: [], active: null, retry: null, card: null, ringArmed: true };
+}
 
 export const START_HOUR = 17.2; // golden hour over the bay
 export const CLOCK_RATE = 1 / 60; // in-game hours per real second: a day lasts 24 minutes
@@ -24,6 +31,9 @@ export function createGameState(seed, spawn) {
       carsStolen: 0, distanceDriven: 0, peopleKnocked: 0, timesBooked: 0, timesFlatlined: 0, bestChaseSeconds: 0,
       shotsFired: 0, headshots: 0, officersDowned: 0,
     },
+    story: createStory(),
+    dialogue: createDialogue(),
+    phone: createPhone(),
     shots: [],  // recent bullets, for tracers and impact puffs (see combat/ballistics.js)
     events: [], // what happened this step, read by sound, HUD and crime systems, then cleared
   };

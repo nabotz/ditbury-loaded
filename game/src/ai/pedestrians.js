@@ -66,6 +66,13 @@ export function addPersonAt(crowd, x, z, heading, mode, look) {
   return ped;
 }
 
+// Takes a person out of the city for good (a mission's passenger getting into a car, say).
+export function removePerson(crowd, ped) {
+  const i = crowd.peds.indexOf(ped);
+  if (i >= 0) crowd.peds.splice(i, 1);
+  crowd.scene.remove(ped.body.root);
+}
+
 // At a corner: walk on round the block, or cross the street to the neighbouring block.
 function nextTarget(ped, rng) {
   if (rng.next() < 0.3) {
@@ -216,7 +223,7 @@ export function stepCrowd(crowd, state, world, fleet, dt) {
   for (const ped of crowd.peds) {
     if (ped.mode === 'gone') continue;
     alive++;
-    if (Math.hypot(ped.x - focus.x, ped.z - focus.z) > CROWD.despawn) {
+    if (!ped.mission && Math.hypot(ped.x - focus.x, ped.z - focus.z) > CROWD.despawn) {
       if (!placePed(ped, rng, focus)) ped.mode = 'gone';
     }
   }

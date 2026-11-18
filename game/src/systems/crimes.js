@@ -7,6 +7,8 @@ import { addWantedStar } from './wanted.js';
 export const CRIMES = {
   hitPedestrian: { stars: 1, label: 'Hit and run', witnessCall: 0.85, cap: 2, every: 4 },
   carjack: { stars: 1, label: 'Vehicle theft', witnessCall: 0.55, cap: 2 },
+  hijackRobotaxi: { stars: 1, minStars: 1, label: 'Hijacked a robotaxi (it called it in)', cap: 2 },
+  plateMatch: { stars: 1, label: 'Plate match: filmed by a Glide robotaxi', cap: 2, every: 20 },
   stealPoliceCar: { stars: 1, minStars: 2, label: 'Stole a DPD cruiser' },
   ramPolice: { stars: 1, minStars: 1, label: 'Ramming a patrol car' },
   hitOfficer: { stars: 1, minStars: 2, label: 'Assaulting an officer', every: 6 },

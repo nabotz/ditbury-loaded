@@ -1,7 +1,14 @@
-// Turns the simulation into what the HUD shows this frame: the wanted view and objective, radar
-// blips, the weapon panel, and the feed lines for this step's events, all in the game's own voice.
+// Turns the simulation into what the HUD shows this frame: the objective (the job in progress
+// first, then the heat, then the next job), the wanted view, radar blips, the weapon panel, the
+// subtitle and its speaker, the phone, the job card, and the feed lines for this step's events,
+// all in the game's own voice.
 import { wantedView } from '../systems/wanted.js';
 import { WEAPONS, WEAPON_ORDER } from '../combat/weapons.js';
+import { SPEAKERS } from '../story/dialogue.js';
+import { phoneView } from '../story/phone.js';
+import { rideView } from '../ai/robotaxis.js';
+import { plateFlagged, HOT } from '../systems/hot-cars.js';
+import { RESPRAY } from '../systems/respray.js';
 
 const TARGET_NAMES = { officer: 'DPD OFFICER', ped: 'BYSTANDER', drone: 'DITBURYOS DRONE' };
 
@@ -42,6 +49,33 @@ export function feedForEvents(feed, events, time) {
         break;
       case 'carWrecked':
         if (e.car.driver === 'player') feed.push('WRECKED', 'The engine has left the chat. Find another ride.', 'crime', time);
+        break;
+      case 'spraying':
+        feed.push('SPRAYDAY AUTO PAINT', 'Hold still. The crew is on it.', 'info', time);
+        break;
+      case 'resprayed':
+        feed.push('RESPRAYED', `${e.colour} · new plates · -$${RESPRAY.price} · heat cleared`, 'good', time);
+        break;
+      case 'resprayRefused':
+        feed.push('SPRAYDAY: DOOR STAYS SHUT', e.reason === 'seen' ? 'Not with the DPD watching. Lose them first.' : `Cash only: $${RESPRAY.price}.`, 'crime', time);
+        break;
+      case 'plateMatch':
+        feed.push('PLATE MATCH', 'A Glide robotaxi filmed your stolen plates and told the DPD.', 'crime', time);
+        break;
+      case 'hijack':
+        feed.push('ROBOTAXI HIJACKED', `${e.car.spec.name} · it reported itself`, 'crime', time);
+        break;
+      case 'rideHailed':
+        feed.push('GLIDE ROBOTAXI HAILED', 'Pulling over. Please stand by the kerb.', 'info', time);
+        break;
+      case 'rideStart':
+        feed.push('GLIDE RIDE', `To ${e.dest}. F to get out early.`, 'info', time);
+        break;
+      case 'rideEnd':
+        feed.push(e.arrived ? 'YOU HAVE ARRIVED' : 'RIDE ENDED', `Fare $${e.fare.toFixed(2)}. Please rate your robot.`, 'good', time);
+        break;
+      case 'droneDown':
+        feed.push('DRONE DOWN', 'DitburyOS has filed a complaint with itself.', 'crime', time);
         break;
       default:
         break;
@@ -90,23 +124,54 @@ export function weaponView(state, fov) {
   };
 }
 
-export function buildHudView(sim, cam, blips, objective, fov) {
+// The objective box: a job in progress speaks for itself (its stages say when to lose the heat);
+// otherwise the heat comes first, then the way to the next job, then free roam.
+function pickObjective(story, wanted, p) {
+  if (story.job) return story.objective;
+  return wanted.objective ?? story.objective ?? freeRoamObjective(p);
+}
+
+function subtitleFor(state, police) {
+  if (police.arrest > 0.15) return { who: 'DPD', colour: SPEAKERS.DPD, text: `BEING CUFFED ${Math.round((police.arrest / 1.8) * 100)}% - MOVE!` };
+  const line = state.dialogue.line;
+  return line ? { who: line.who, colour: SPEAKERS[line.who] ?? '#fff', text: line.text } : null;
+}
+
+// The line under the speedometer: the car's name, whether its plates are hot, or a ride's meter.
+function vehicleLine(sim) {
+  const { state } = sim;
+  const p = state.player;
+  if (p.mode === 'passenger') return rideView(sim.robotaxis)?.line ?? '';
+  if (p.mode !== 'car') return '';
+  const car = p.car;
+  const name = car.spec.name.toUpperCase();
+  if (!car.hot) return name;
+  if (plateFlagged(car, state.time)) return `${name} · HOT: PLATES FLAGGED`;
+  return `${name} · HOT IN ${Math.ceil(HOT.grace - (state.time - car.hotSince))} S`;
+}
+
+// `story` is storyView() from the mission runner: objective, marker, blip, job.
+export function buildHudView(sim, cam, blips, story, fov) {
   const { state, police } = sim;
   const p = state.player;
   const w = wantedView(state.wanted);
   const cops = [];
   for (const car of police.units) cops.push({ x: car.x, z: car.z, id: car.id });
   for (const o of police.officers) if (o.mode !== 'out') cops.push({ x: o.x, z: o.z, id: 0 });
+  const drones = sim.drones.list.filter((d) => d.mode === 'hunt');
+  if (drones.length) w.view.response = `${'★'.repeat(w.view.stars)} ${drones.length} DitburyOS drone${drones.length > 1 ? 's' : ''} overhead`;
   if (w.view.stars && police.officers.some((o) => o.mode === 'gunfight')) w.view.response += ' · SHOTS FIRED';
-  const arrest = police.arrest > 0.15 ? `BEING CUFFED ${Math.round((police.arrest / 1.8) * 100)}% - MOVE!` : null;
   return {
     state,
     wanted: w.view,
-    objective: w.objective ?? objective ?? freeRoamObjective(p),
-    subtitle: arrest,
+    objective: pickObjective(story, w, p),
+    subtitle: subtitleFor(state, police),
+    phone: phoneView(state.phone, state.time),
+    card: state.story.card,
     weapon: weaponView(state, fov),
+    vehicleLine: vehicleLine(sim),
     radar: {
-      x: p.x, z: p.z, yaw: cam.yaw, heading: p.heading, police: cops, time: state.time,
+      x: p.x, z: p.z, yaw: cam.yaw, heading: p.heading, police: cops, drones, time: state.time,
       search: state.wanted.search, flash: state.wanted.seen, blips,
     },
   };

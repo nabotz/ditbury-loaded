@@ -38,9 +38,21 @@ export const CAR_CATALOG = {
     accel: 9.8, top: 57, brake: 17, reverse: 12, grip: 10.5, driftGrip: 1.5, steer: 0.55, drag: 0.0008,
     paints: ['#16213e'],
   },
+  // Glide's driverless cabs: a spinning lidar on the roof and a sign that says what it is thinking
+  robotaxi: {
+    name: 'Glide Robotaxi', length: 4.7, width: 1.9, height: 1.5, wheelbase: 2.8, wheelR: 0.34, mass: 1700,
+    accel: 6.4, top: 40, brake: 16, reverse: 9, grip: 9, driftGrip: 1.3, steer: 0.56, drag: 0.001,
+    paints: ['#f4f7f8'], robot: true,
+  },
+  // HYPERFLOP's prototype, "GHOST": quick, quiet, and built with more sensors than bodywork
+  ghost: {
+    name: 'HYPERFLOP Ghost', length: 4.6, width: 2.0, height: 1.3, wheelbase: 2.75, wheelR: 0.36, mass: 1500,
+    accel: 10.5, top: 60, brake: 18, reverse: 11, grip: 11, driftGrip: 1.6, steer: 0.54, drag: 0.0008,
+    paints: ['#e9edf2'], robot: true, toughness: 0.35,
+  },
 };
 
 // How often each kind appears in ordinary traffic.
-export const TRAFFIC_MIX = [['sedan', 30], ['hatch', 18], ['taxi', 10], ['van', 10], ['truck', 8], ['sports', 6]];
+export const TRAFFIC_MIX = [['sedan', 28], ['hatch', 16], ['robotaxi', 12], ['taxi', 8], ['van', 10], ['truck', 8], ['sports', 6]];
 
 export const kmh = (ms) => Math.round(Math.abs(ms) * 3.6);

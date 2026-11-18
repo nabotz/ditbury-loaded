@@ -26,7 +26,8 @@ export function saveGame(state, where) {
     version: 1, where, time: state.time, hour: state.hour, money: state.money,
     player: { x: p.x, z: p.z, heading: p.heading, health: p.health, armor: p.armor, driveDistance: p.driveDistance ?? 0 },
     arsenal: { current: a.current, owned: a.owned, clip: a.clip, spare: a.spare },
-    stats: state.stats, story: state.story ?? {},
+    stats: state.stats,
+    story: { done: state.story.done }, // a job in progress is not saved: it restarts from its ring
   };
   return store.write(SAVE_KEY, snapshot);
 }
@@ -40,7 +41,7 @@ export function loadGame(state) {
   Object.assign(state.player, s.player, { mode: 'foot', car: null, vx: 0, vz: 0 });
   if (s.arsenal) Object.assign(state.player.arsenal, s.arsenal, { cooldown: 0, reloading: 0, bloom: 0 });
   Object.assign(state.stats, s.stats);
-  state.story = s.story;
+  state.story.done = [...(s.story?.done ?? [])];
   return s.where;
 }
 

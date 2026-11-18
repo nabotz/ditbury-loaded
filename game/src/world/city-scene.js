@@ -9,6 +9,7 @@ import { buildStreetProps } from './street-props.js';
 import { buildBayAndHills } from './bay-and-hills.js';
 import { buildBillboards } from './billboards.js';
 import { buildLandmarks } from './landmarks.js';
+import { buildShopSigns } from './shop-signs.js';
 import { createDayNight } from '../render/day-night.js';
 
 export function buildCityScene(scene, renderer, seed) {
@@ -23,6 +24,7 @@ export function buildCityScene(scene, renderer, seed) {
     bay: buildBayAndHills(city),
     billboards: buildBillboards(city),
     landmarks: buildLandmarks(city),
+    signs: buildShopSigns(city),
   };
   for (const layer of Object.values(layers)) scene.add(layer.group);
   let lastSignalUpdate = -1;
@@ -47,6 +49,7 @@ export function buildCityScene(scene, renderer, seed) {
         layers.props.setNightGlow(sky.glow);
         layers.billboards.setNightGlow(sky.glow);
         layers.landmarks.setNightGlow(sky.glow);
+        layers.signs.setNightGlow(sky.glow);
       }
     },
   };

@@ -1,7 +1,9 @@
-// One simulation step of Ditbury, systems in a fixed order: Andrei (on foot, getting in, or at
-// the wheel) and his fists or gun, traffic drivers, the police and their gunfire, every car's
-// physics, the crowd, hit reactions, pick-ups, the wanted level, then the consequences of what
-// happened this step (crimes reported, people scared, officers down, arrests, FLATLINED).
+// One simulation step of Ditbury, systems in a fixed order: Andrei (on foot, getting in, at the
+// wheel or in the back of a robotaxi) and his fists or gun, traffic drivers and Glide robotaxis,
+// the police with their gunfire and DitburyOS drones, SprayDay's paint booth, every car's
+// physics, hot plates, the crowd, hit reactions, pick-ups, the wanted level, the consequences of
+// what happened this step (crimes reported, people scared, officers and drones down, arrests,
+// FLATLINED), and last the story: the job in progress, its dialogue and Andrei's phone.
 import { createWanted, stepWanted } from '../systems/wanted.js';
 import { reportCrime } from '../systems/crimes.js';
 import { createPolice, stepPolice, policeWitness } from '../ai/police.js';
@@ -17,7 +19,14 @@ import { stepPoliceGunfire } from '../combat/police-gunfire.js';
 import { stepReactions } from '../combat/hit-reactions.js';
 import { createTargets } from '../combat/targets.js';
 import { createPickups, stepPickups, dropRounds } from '../combat/weapon-pickups.js';
-import { createGameState, CLOCK_RATE } from '../core/game-state.js';
+import { stepStory, storyView } from '../missions/mission-runner.js';
+import { stepDialogue, say } from '../story/dialogue.js';
+import { stepPhone } from '../story/phone.js';
+import { createRobotaxis, stepRobotaxis } from '../ai/robotaxis.js';
+import { createDrones, stepDrones, downDrone } from '../ai/drones.js';
+import { createRespray, stepRespray } from '../systems/respray.js';
+import { markHot, stepHotCars } from '../systems/hot-cars.js';
+import { createGameState, CLOCK_RATE, emit } from '../core/game-state.js';
 import { createRng } from '../core/seeded-rng.js';
 
 export function createSimulation(scene, world, seed, carMeshes) {
@@ -30,8 +39,17 @@ export function createSimulation(scene, world, seed, carMeshes) {
   const crowd = createCrowd(scene, createRng(seed * 17 + 3));
   const police = createPolice(scene, createRng(seed * 23 + 11));
   const sim = { state, world, fleet, traffic, crowd, police, rng: createRng(seed * 29 + 7), lastRam: -9 };
-  sim.shootables = createTargets(state, crowd, police);
+  sim.drones = createDrones(createRng(seed * 31 + 19));
+  sim.robotaxis = createRobotaxis(createRng(seed * 37 + 23));
+  sim.respray = createRespray(world.city.landmarks.sprayShops);
+  sim.shootables = createTargets(state, crowd, police, sim.drones);
   sim.pickups = createPickups(world.city.landmarks);
+  // where a hailed robotaxi drives Andrei: the job's marker, or home
+  sim.rideDestination = () => {
+    const story = storyView(sim);
+    if (story.marker) return { x: story.marker.x, z: story.marker.z, name: story.job ?? story.blip?.label ?? 'the next job' };
+    return { x: home.x, z: home.z, name: "Andrei's flat" };
+  };
   sim.populate = (minCar = 18, minPed = 6) => {
     for (let i = traffic.drivers.length; i < TRAFFIC.count; i++) spawnTrafficCar(traffic, fleet, state.player, minCar);
     for (let i = crowd.peds.length; i < CROWD.count; i++) spawnPedestrian(crowd, state.player, minPed);
@@ -59,19 +77,26 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
   }
   stepPlayerCombat(sim, input, aimRay, dt);
   stepTraffic(traffic, state, world, fleet, crowd.peds, dt);
-  const seen = stepPolice(police, state, world, fleet, dt);
+  stepRobotaxis(sim, input, dt);
+  const copsSee = stepPolice(police, state, world, fleet, dt);
+  const dronesSee = stepDrones(sim, dt);
   stepPoliceGunfire(sim, dt);
   if (p.mode === 'car') {
     if (p.dying > 0) Object.assign(p.car.controls, { throttle: 0, brake: 1, steer: 0 });
     else playerCarControls(input, p.car, dt);
   }
+  stepRespray(sim, dt);
   fleet.step(state, world, dt);
   if (p.mode === 'car') rideAlong(p, p.car, dt);
+  stepHotCars(sim);
   stepCrowd(crowd, state, world, fleet, dt);
   stepReactions(sim, dt);
   stepPickups(sim.pickups, state, dt);
-  stepWanted(state, seen, dt);
+  stepWanted(state, copsSee || dronesSee, dt);
   handleConsequences(sim);
+  stepStory(sim, input, dt);
+  stepDialogue(state.dialogue, dt);
+  stepPhone(state.phone, input, state.time);
 }
 
 // Is anyone (a bystander or the DPD) close enough to hear a shot at (x, z)?
@@ -88,6 +113,13 @@ function handleConsequences(sim) {
       case 'enterCar':
         if (e.jacked) finishCarjack(state, e.car, crowd);
         if (e.car.type === 'police') reportCrime(state, 'stealPoliceCar', e.car.x, e.car.z, true, sim.rng);
+        markHot(e.car, state.time);
+        break;
+      case 'hijack':
+        reportCrime(state, 'hijackRobotaxi', e.x, e.z, true, sim.rng);
+        break;
+      case 'droneSpeech':
+        say(state.dialogue, [['DITBURYOS', e.text]]);
         break;
       case 'carjack':
         e.report = reportCrime(state, 'carjack', e.x, e.z, witness(e.x, e.z), sim.rng);
@@ -110,6 +142,11 @@ function handleConsequences(sim) {
         else if (e.kind === 'officer') reportCrime(state, e.how === 'punch' ? 'hitOfficer' : e.killed ? 'downOfficer' : 'shootOfficer', e.x, e.z, true, sim.rng);
         if (e.killed && e.kind === 'officer') state.stats.officersDowned++;
         if (e.killed && e.kind === 'ped') state.stats.peopleKnocked++;
+        if (e.killed && e.kind === 'drone') {
+          downDrone(e.who);
+          state.stats.dronesDowned = (state.stats.dronesDowned ?? 0) + 1;
+          emit(state, 'droneDown', { x: e.x, z: e.z });
+        }
         break;
       case 'officerDown':
         dropRounds(sim.pickups, e.x + 0.7, e.z + 0.3, 'pistol', 12);

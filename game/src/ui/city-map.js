@@ -8,6 +8,9 @@ const LEGEND = [
   ['#ffffff', 'You (Andrei)'],
   ['#3ddc84', "H · Andrei's flat (save)"],
   ['#ffb02e', "C · Charles's Tow & Salvage"],
+  ['#ffe14d', '! · Next job (start ring)'],
+  ['#ff4fd8', '★ · Where the job needs you'],
+  ['#ff5fa2', 'S · SprayDay Auto Paint ($150 respray)'],
   ['#fff1b8', 'Guns, rounds and vests'],
   ['#ff2a3a', 'DPD units'],
 ];
@@ -61,6 +64,15 @@ export function createCityMap(root, cityMap) {
       for (const b of view.blips) {
         const st = BLIP_STYLE[b.kind];
         dot(b.x, b.z, st.colour, st.label, st.r + 2);
+        if (!b.label) continue;
+        // a job's blip carries its title, e.g. "! COLD START"
+        const [lx, ly] = pos(b.x, b.z);
+        g.font = 'bold 20px Impact, sans-serif';
+        g.lineWidth = 5;
+        g.strokeStyle = 'rgba(0,0,0,0.85)';
+        g.strokeText(b.label, lx, ly - 18);
+        g.fillStyle = st.colour;
+        g.fillText(b.label, lx, ly - 18);
       }
       for (const c of view.police) dot(c.x, c.z, '#ff2a3a', '', 6);
       const [px, py] = pos(view.player.x, view.player.z);

@@ -52,8 +52,9 @@ export const BLIP_STYLE = {
   safehouse: { colour: '#3ddc84', label: 'H', r: 9 },
   yard: { colour: '#ffb02e', label: 'C', r: 9 },
   mission: { colour: '#ffe14d', label: '!', r: 9 },
-  target: { colour: '#ff4fd8', label: '', r: 9 },
+  target: { colour: '#ff4fd8', label: '★', r: 9 },
   pickup: { colour: '#fff1b8', label: '', r: 5 },
+  spray: { colour: '#ff5fa2', label: 'S', r: 9 },
 };
 
 export function createMinimap(canvas, cityMap) {
@@ -121,6 +122,18 @@ export function createMinimap(canvas, cityMap) {
         g.lineWidth = 1.5;
         g.beginPath();
         g.arc(x, y, 6, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+      }
+      // DitburyOS drones: magenta diamonds
+      for (const d of view.drones) {
+        const [x, y] = place(d.x, d.z);
+        g.fillStyle = '#ff4fd8';
+        g.strokeStyle = '#fff';
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(x, y - 8); g.lineTo(x + 7, y); g.lineTo(x, y + 8); g.lineTo(x - 7, y);
+        g.closePath();
         g.fill();
         g.stroke();
       }

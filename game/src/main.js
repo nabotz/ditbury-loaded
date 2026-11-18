@@ -3,6 +3,7 @@
 // the game between its phases: title, play, paused (menu, map, settings) and result cards.
 import * as THREE from 'three';
 import { createSimulation } from './game/simulation.js';
+import { storyView, endStory } from './missions/mission-runner.js';
 import { clearWanted } from './systems/wanted.js';
 import { dismissPolice } from './ai/police.js';
 import { settleOutcome } from './game/respawn.js';
@@ -21,11 +22,13 @@ import { createMarkers } from './render/markers.js';
 import { syncScene } from './render/scene-sync.js';
 import { createWeaponProps } from './render/weapon-models.js';
 import { createCombatEffects } from './render/combat-effects.js';
+import { createDroneArt } from './render/drone-models.js';
+import { dismissDrones } from './ai/drones.js';
 import { createAndreiBody } from './player/andrei.js';
 import { startFixedStepLoop, SIM_DT } from './core/fixed-step-loop.js';
 import { createInput } from './core/input.js';
 import { createGameState } from './core/game-state.js';
-import { buildCarMesh, syncCarMesh } from './vehicles/car-models.js';
+import { buildCarMesh, syncCarMesh, repaintCarMesh } from './vehicles/car-models.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);
@@ -43,26 +46,39 @@ const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerH
 // the city's meshes are set dressing, loaded after the rules of the game
 const { buildCityScene } = await import('./world/city-scene.js');
 const world = buildCityScene(scene, renderer, seed);
-const sim = createSimulation(scene, world, seed, { build: buildCarMesh, sync: syncCarMesh });
+const sim = createSimulation(scene, world, seed, { build: buildCarMesh, sync: syncCarMesh, repaint: repaintCarMesh });
 const { state } = sim;
 const input = createInput(renderer.domElement);
 const cam = createChaseCamera(camera);
-const art = { andrei: createAndreiBody(scene), weapons: createWeaponProps(scene), effects: createCombatEffects(scene) };
+const art = { andrei: createAndreiBody(scene), weapons: createWeaponProps(scene), effects: createCombatEffects(scene), drones: createDroneArt(scene) };
 const cityMap = paintCityMap(world.city);
 const hud = createHud(document.getElementById('hud-root'), cityMap);
 const resultCard = createResultCard(document.body);
 const { safehouse, towYard, hyperflop } = world.city.landmarks;
-const fixedBlips = [{ ...safehouse, kind: 'safehouse' }, { ...towYard, kind: 'yard' }];
+const fixedBlips = [
+  { ...safehouse, kind: 'safehouse' }, { ...towYard, kind: 'yard' },
+  ...world.city.landmarks.sprayShops.map((s) => ({ x: s.x, z: s.z, kind: 'spray' })),
+];
 const blips = [];
-// the radar's blips this frame: the fixed places plus every pick-up still lying there
-function refreshBlips() {
+// the radar's blips this frame: the fixed places, every pick-up still lying there, and the
+// story's '!' (next job) or '★' (the current objective), drawn last so it sits on top
+function refreshBlips(story) {
   blips.length = 0;
   blips.push(...fixedBlips);
   for (const it of sim.pickups.items) if (!it.taken) blips.push({ x: it.x, z: it.z, kind: 'pickup' });
+  if (story.blip) blips.push(story.blip);
 }
 const markers = createMarkers(scene);
 markers.add(safehouse.x, 0.18, safehouse.z, '#3ddc84');
+const jobMarker = markers.add(0, 0.18, 0, '#ffe14d');
 let outcome = null;
+
+// The yellow ring and light column on the street: the next job's start, or where to go now.
+function placeJobMarker(story) {
+  const m = story.marker;
+  jobMarker.group.visible = !!m && state.phase !== 'title';
+  if (m) jobMarker.group.position.set(m.x, 0.23, m.z);
+}
 
 const settings = loadSettings();
 function applySettings(s) {
@@ -97,14 +113,19 @@ function startPlaying() {
 
 function resetRun() {
   const fresh = createGameState(seed, { x: safehouse.x, z: safehouse.z, heading: Math.PI });
-  if (state.player.car) state.player.car.driver = null;
+  if (state.player.mode === 'car') state.player.car.driver = null;
   clearWanted(state, false);
   dismissPolice(sim.police, sim.fleet);
+  dismissDrones(sim.drones);
+  sim.robotaxis.ride = null;
   Object.assign(state.player, fresh.player);
   state.money = fresh.money;
   state.atSafehouse = true; // starting on the doorstep is not a reason to save
   Object.assign(state.stats, fresh.stats);
-  state.story = {};
+  endStory(sim);
+  state.story = fresh.story;
+  state.dialogue = fresh.dialogue;
+  state.phone = fresh.phone;
 }
 
 function newGame() {
@@ -137,7 +158,7 @@ function openMap() {
   if (state.phase === 'play') state.phase = 'paused';
   pause.hide();
   const police = sim.police.units.map((c) => ({ x: c.x, z: c.z }));
-  refreshBlips();
+  refreshBlips(storyView(sim));
   mapUi.open({ player: state.player, police, search: state.wanted.search, blips });
   document.exitPointerLock?.();
 }
@@ -207,7 +228,8 @@ function updateCamera(frameDt) {
   if (state.phase === 'title') flyoverCamera(camera, state.time, hyperflop);
   else if (!api.cameraOverride) {
     const gun = p.mode === 'foot' && p.arsenal.current !== 'fists';
-    cam.update({ x: p.x, y: p.y, z: p.z, heading: p.heading, speed: p.speed, gun, aiming: p.aim.raised }, p.mode === 'car', input.takeMouse(), input.held('lookBack'), world.collision, frameDt);
+    const seated = p.mode === 'car' || p.mode === 'passenger';
+    cam.update({ x: p.x, y: p.y, z: p.z, heading: p.heading, speed: p.speed, gun, aiming: p.aim.raised }, seated, input.takeMouse(), input.held('lookBack'), world.collision, frameDt);
   }
 }
 
@@ -219,11 +241,13 @@ function render() {
   updateCamera(frameDt);
   syncScene(sim, art);
   art.andrei.root.visible &&= state.phase !== 'title';
+  const story = storyView(sim);
+  placeJobMarker(story);
   markers.update(state.time);
   renderer.render(scene, camera);
   if (state.phase !== 'title') {
-    refreshBlips();
-    hud.update(buildHudView(sim, cam, blips, api.objective, camera.fov));
+    refreshBlips(story);
+    hud.update(buildHudView(sim, cam, blips, story, camera.fov));
   }
 }
 
@@ -242,6 +266,11 @@ api.steps = (n, everyFrame = true) => {
     else updateCamera(SIM_DT);
   }
   render();
+};
+// one simulation step and the camera, without drawing: play-tests drive many of these per frame
+api.tick = () => {
+  step(SIM_DT);
+  updateCamera(SIM_DT);
 };
 api.render = render;
 api.save = () => saveGame(state, 'safehouse');

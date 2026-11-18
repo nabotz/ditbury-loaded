@@ -79,8 +79,36 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .hud-banner { position: absolute; right: 30px; bottom: 210px; text-align: right; opacity: 0; }
 .banner-name { font: 58px var(--title); letter-spacing: 2px; color: #fff; text-shadow: var(--outline), 0 0 24px rgba(255, 140, 60, 0.7); }
 .banner-tag { font: italic bold 22px var(--text); color: #ffe2b8; text-shadow: var(--outline); }
-.hud-subtitle { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); max-width: 760px; text-align: center;
-  font: bold 26px var(--text); background: rgba(0, 0, 0, 0.55); padding: 6px 16px; border-radius: 4px; opacity: 0; }
+.hud-subtitle { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); width: max-content; max-width: 680px; text-align: center;
+  font: bold 26px var(--text); background: rgba(0, 0, 0, 0.62); padding: 6px 16px; border-radius: 4px; opacity: 0; }
+.sub-who { font: 26px var(--title); letter-spacing: 1px; }
+
+/* the phone, right-hand side under the cash */
+.phone { position: absolute; right: 26px; top: 196px; width: 290px; background: #0d1117; border: 4px solid #2a2f38; border-radius: 26px;
+  padding: 10px 12px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); transform: translateX(340px); transition: transform 0.3s; }
+.phone.show { transform: none; }
+.shot-mode .phone { transition: none; }
+.phone-top { display: flex; justify-content: space-between; font: bold 14px var(--text); color: #9fb0c0; padding: 0 6px 8px; }
+.phone-body { background: linear-gradient(#18202c, #101620); border-radius: 14px; min-height: 120px; padding: 10px; }
+.phone-title { font: 20px var(--title); letter-spacing: 2px; color: #cfe9ff; margin-bottom: 6px; }
+.text-bubble { background: #233041; border-radius: 10px; padding: 7px 10px; margin-top: 7px; }
+.text-bubble b { display: block; font: 17px var(--title); letter-spacing: 1px; }
+.text-bubble span { font: bold 16px var(--text); color: #e8eef5; line-height: 1.25; }
+.call-avatar { width: 74px; height: 74px; border-radius: 50%; margin: 6px auto 8px; font: 44px var(--title); color: #1a0b2e; text-align: center; line-height: 74px; }
+.call-name { font: 30px var(--title); letter-spacing: 2px; text-align: center; }
+.call-tag { font: bold 16px var(--text); color: #9fb0c0; text-align: center; }
+.call-time { font: bold 18px var(--text); color: var(--cash); text-align: center; margin-top: 10px; }
+.phone-hint { font: bold 12px var(--text); color: #6c7a88; text-align: center; margin-top: 6px; }
+
+/* job cards: start, passed, failed */
+.mission-card { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); text-align: center; opacity: 0; width: 900px; }
+.mc-label { font: bold 26px var(--text); letter-spacing: 4px; color: #ffe7a3; text-shadow: var(--outline); }
+.mc-title { font: 92px var(--title); letter-spacing: 6px; color: #ffd23f; text-shadow: 0 5px 0 #000, 0 0 24px rgba(0, 0, 0, 0.8); line-height: 1.05; }
+.mc-lines div { font: bold 28px var(--text); color: #fff; text-shadow: var(--outline); margin-top: 4px; }
+.mission-card.passed .mc-label { color: var(--cash); font-size: 34px; }
+.mission-card.passed .mc-lines div:first-child { font: 64px var(--title); color: var(--cash); }
+.mission-card.failed .mc-label { color: #ff6b7a; font-size: 34px; }
+.mission-card.failed .mc-title { color: #ff9aa4; }
 
 .result-card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.82)); opacity: 0; pointer-events: none; transition: opacity 0.4s; }

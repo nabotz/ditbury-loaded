@@ -1,5 +1,12 @@
 // The pause menu: resume, the city map, settings, back to the title; beside it Andrei's record
-// so far (cash, cars stolen, longest chase, nights in a cell).
+// so far (story progress and the current job, cash, cars stolen, longest chase, nights in a cell).
+import { STORY_LENGTH, missionById, nextMission } from '../missions/index.js';
+
+function jobLine(story) {
+  if (story.active) return `${missionById(story.active.id).title} (in progress)`;
+  const next = nextMission(story);
+  return next ? `${next.title} (next)` : 'None. Ditbury is yours.';
+}
 
 export function createPauseMenu(root, { onResume, onMap, onSettings, onQuit }) {
   const el = document.createElement('div');
@@ -25,6 +32,8 @@ export function createPauseMenu(root, { onResume, onMap, onSettings, onQuit }) {
     show(state, saveLine) {
       const s = state.stats;
       const rows = [
+        ['Story', `${state.story.done.length}/${STORY_LENGTH} jobs`],
+        ['Current job', jobLine(state.story)],
         ['Cash', `$${Math.floor(state.money).toLocaleString('en-US')}`],
         ['Cars stolen', s.carsStolen],
         ['Longest chase', `${Math.round(s.bestChaseSeconds)} s`],

@@ -16,6 +16,7 @@ const BINDINGS = {
   lookBack: ['KeyC'],
   pause: ['Escape', 'KeyP'],
   map: ['KeyM'],
+  phone: ['KeyT'],
   fire: ['Mouse0'],
   aim: ['Mouse2'],
   reload: ['KeyR'],

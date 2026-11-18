@@ -9,6 +9,8 @@ export const SPEAKERS = {
   PASSENGER: '#f7e08b',
   OWNER: '#ff8fb1',
   DPD: '#6fa8ff',
+  DITBURYOS: '#ff4fd8',
+  GHOST: '#22e3ff',
 };
 
 export function createDialogue() {

@@ -42,7 +42,7 @@ export function placeOnLane(rng, fleet, focus, car, minDist = TRAFFIC.spawnMin, 
   return null;
 }
 
-function attachDriver(car, spot, rng) {
+export function attachDriver(car, spot, rng) {
   car.driver = 'ai';
   car.ai = {
     kind: 'traffic', dir: spot.dir, lane: spot.lane, node: spot.run.next,
@@ -59,18 +59,18 @@ function attachDriver(car, spot, rng) {
   car.health = 100;
 }
 
-export function spawnTrafficCar(traffic, fleet, focus, minDist) {
+export function spawnTrafficCar(traffic, fleet, focus, minDist, type = weightedPick(traffic.rng, TRAFFIC_MIX)) {
   const rng = traffic.rng;
   const spot = placeOnLane(rng, fleet, focus, null, minDist);
   if (!spot) return null;
-  const type = weightedPick(rng, TRAFFIC_MIX);
   const car = fleet.spawn(type, spot.x, spot.z, spot.heading, rng.pick(CAR_CATALOG[type].paints));
   attachDriver(car, spot, rng);
   traffic.drivers.push(car);
   return car;
 }
 
-// At the end of a lane run: pick straight, left or right (never a U-turn) and queue the path.
+// At the end of a lane run: pick straight, left or right (never a U-turn) and queue the path. A
+// driver with a turn rule (the Ghost's laps) takes the turn the rule says instead.
 function planNextManeuver(car, rng) {
   const ai = car.ai;
   const { k, m } = ai.node;
@@ -79,6 +79,7 @@ function planNextManeuver(car, rng) {
   let r = rng.next() * weights.reduce((a, b) => a + b, 0);
   let out = options[0];
   for (let i = 0; i < options.length; i++) if ((r -= weights[i]) <= 0) { out = options[i]; break; }
+  if (ai.chooseExit) out = ai.chooseExit(k, m, ai.dir);
   for (const p of turnPath(k, m, ai.dir, out, ai.lane)) ai.route.push({ x: p.x, z: p.z, turn: out !== ai.dir });
   const run = laneRun(k, m, out, ai.lane);
   ai.route.push({ x: run.to.x, z: run.to.z, stop: true, k: run.next.k, m: run.next.m, axis: out.axis });
@@ -159,12 +160,13 @@ function driveTraffic(car, state, fleet, peds, rng, dt) {
   const fz = Math.cos(car.heading);
   while (ai.route.length) {
     const w = ai.route[0];
+    if (w.last) break; // a destination stays on the route until the ride is over
     const d = Math.hypot(w.x - car.x, w.z - car.z);
     const behind = (w.x - car.x) * fx + (w.z - car.z) * fz < 0;
     if (w.stop ? d < 1 || (behind && d < 6) : d < 3.2 || (behind && d < 8)) ai.route.shift();
     else break;
   }
-  if (ai.route.length < 3) planNextManeuver(car, rng);
+  if (ai.route.length < 3 && !ai.goal) planNextManeuver(car, rng);
   const stopIdx = ai.route.findIndex((w) => w.stop);
   const stop = ai.route[stopIdx];
   const distStop = stop ? Math.hypot(stop.x - car.x, stop.z - car.z) : Infinity;
@@ -180,6 +182,15 @@ function driveTraffic(car, state, fleet, peds, rng, dt) {
       target = Math.min(target, Math.sqrt(2 * TRAFFIC.brakeDecel * Math.max(0, room)));
     }
   }
+  // a driver with a destination (a robotaxi fare) eases to a stop beside it
+  const end = ai.goal ? ai.route[ai.route.length - 1] : null;
+  if (end) {
+    const left = Math.hypot(end.x - car.x, end.z - car.z);
+    target = Math.min(target, 1.5 + left * 0.3);
+    ai.arrived = ai.route.length === 1 && left < 4;
+    if (ai.arrived) target = 0;
+  }
+  if (ai.hold > 0) { ai.hold -= dt; target = 0; } // told to wait (the Ghost, polite to pedestrians)
   const ahead = clearAhead(car, fleet, state, peds);
   if (ahead.gap < Infinity) target = Math.min(target, Math.max(0, (ahead.gap - TRAFFIC.gap) * 0.9));
   if (ahead.person && ahead.gap < 10) {
@@ -206,6 +217,7 @@ export function stepTraffic(traffic, state, world, fleet, peds, dt) {
   if (traffic.clock < 0.5) return;
   traffic.clock = 0;
   for (const car of traffic.drivers) {
+    if (car.ai.keep) continue; // a mission's driver stays where the mission put it
     const far = Math.hypot(car.x - focus.x, car.z - focus.z) > TRAFFIC.despawn;
     if (far || car.ai.stuck > 12 || car.health <= 0) {
       const spot = placeOnLane(traffic.rng, fleet, focus, car);

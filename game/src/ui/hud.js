@@ -1,11 +1,13 @@
 // The heads-up display, sized to stay legible when the screen is shrunk: wanted stars with the
 // police response in words, cash, the clock, the current objective, the event feed, the radar with
-// health and armour, the district name, the speedometer of whatever Andrei is driving, and on foot
-// the weapon panel with its crosshair.
+// health and armour, the district name, the speedometer of whatever Andrei is driving, on foot the
+// weapon panel with its crosshair, subtitles with the speaker's name, the phone and job cards.
 import { createMinimap } from './minimap.js';
 import { createNotificationFeed } from './notifications.js';
 import { createDistrictBanner } from './district-banner.js';
 import { createWeaponHud } from './weapon-hud.js';
+import { createPhoneScreen } from './phone-screen.js';
+import { createMissionCard } from './mission-card.js';
 import { kmh } from '../vehicles/car-catalog.js';
 
 const HUD_HTML = `
@@ -24,7 +26,7 @@ const HUD_HTML = `
 </div>
 <div class="hud-vehicle" id="hud-vehicle"><div class="veh-speed"><b>0</b><span>KM/H</span></div><div class="veh-name"></div><div class="bar bar-damage"><i></i></div></div>
 <div class="hud-banner" id="hud-banner"><div class="banner-name"></div><div class="banner-tag"></div></div>
-<div class="hud-subtitle" id="hud-subtitle"></div>`;
+<div class="hud-subtitle" id="hud-subtitle"><b class="sub-who"></b><span class="sub-text"></span></div>`;
 
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
@@ -37,6 +39,7 @@ export function createHud(root, cityMap) {
     objTitle: $('.obj-title'), objText: $('.obj-text'), objective: $('#hud-objective'), district: $('#hud-district'),
     health: $('.bar-health i'), armor: $('.bar-armor i'), vehicle: $('#hud-vehicle'), speed: $('.veh-speed b'),
     carName: $('.veh-name'), damage: $('.bar-damage i'), subtitle: $('#hud-subtitle'),
+    subWho: $('.sub-who'), subText: $('.sub-text'),
   };
   for (let i = 0; i < 5; i++) el.stars.insertAdjacentHTML('beforeend', '<span class="star">★</span>');
   const starEls = [...el.stars.children];
@@ -44,6 +47,8 @@ export function createHud(root, cityMap) {
   const feed = createNotificationFeed($('#hud-feed'));
   const banner = createDistrictBanner($('#hud-banner'));
   const weapon = createWeaponHud(root);
+  const phone = createPhoneScreen(root);
+  const card = createMissionCard(root);
   const last = {};
   const set = (key, node, value, prop = 'textContent') => {
     if (last[key] === value) return;
@@ -67,25 +72,32 @@ export function createHud(root, cityMap) {
       set('money', el.money, `$${Math.floor(state.money).toLocaleString('en-US')}`);
       const h = Math.floor(state.hour);
       const m = Math.floor((state.hour - h) * 60);
-      set('clock', el.clock, `${DAYS[Math.floor(state.time / 1440 + 4) % 7]} ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
+      const hhmm = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      set('clock', el.clock, `${DAYS[Math.floor(state.time / 1440 + 4) % 7]} ${hhmm}`);
       set('objTitle', el.objTitle, view.objective.title);
       set('objText', el.objText, view.objective.text);
       const d = banner.update(p.x, p.z, state.time);
       set('district', el.district, d.name.toUpperCase());
       set('health', el.health.style, `${Math.max(0, p.health)}%`, 'width');
       set('armor', el.armor.style, `${Math.max(0, p.armor)}%`, 'width');
-      const car = p.mode === 'car' ? p.car : null;
+      const car = p.mode === 'car' || p.mode === 'passenger' ? p.car : null;
       set('vehicle', el.vehicle.style, car ? '1' : '0', 'opacity');
       if (car) {
         set('speed', el.speed, String(kmh(car.forward)));
-        set('carName', el.carName, car.spec.name.toUpperCase());
+        set('carName', el.carName, view.vehicleLine);
         set('damage', el.damage.style, `${Math.round(car.health)}%`, 'width');
       }
-      set('subtitle', el.subtitle, view.subtitle ?? '');
-      set('subtitleShow', el.subtitle.style, view.subtitle ? '1' : '0', 'opacity');
+      // subtitle: { who, colour, text }, the speaker's name in their colour
+      const sub = view.subtitle;
+      set('subWho', el.subWho, sub?.who ? `${sub.who}: ` : '');
+      set('subColour', el.subWho.style, sub?.colour ?? '#fff', 'color');
+      set('subText', el.subText, sub?.text ?? '');
+      set('subtitleShow', el.subtitle.style, sub ? '1' : '0', 'opacity');
       feed.update(state.time);
       minimap.draw(view.radar);
       weapon.update(view.weapon);
+      phone.update(view.phone, hhmm);
+      card.update(view.card, state);
     },
   };
 }

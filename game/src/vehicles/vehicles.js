@@ -25,6 +25,10 @@ export function createFleet(scene, meshes) {
       if (i >= 0) cars.splice(i, 1);
       scene.remove(car.mesh.group);
     },
+    repaint(car, paint) {
+      car.paint = paint;
+      meshes.repaint(car.mesh, paint);
+    },
     step(state, world, dt) {
       for (const car of cars) {
         // a wrecked car (health 0) has a dead engine: it only rolls
@@ -68,10 +72,16 @@ export function createFleet(scene, meshes) {
   return fleet;
 }
 
+// Crash damage. Andrei's own car is built a little tougher, and a DPD ram hurts it less still
+// (arcade rules: a chase should end in a getaway or an arrest, not at the first lamp post).
+function crashDamage(car, impact, other) {
+  const mine = car.driver === 'player' ? (other?.driver === 'police' ? 0.4 : 0.55) : 1;
+  return impact * 1.6 * mine * (car.spec.toughness ?? 1);
+}
+
 function hit(state, a, b, impact) {
-  const damage = impact * 1.6;
-  a.health = Math.max(0, a.health - damage);
-  if (b) b.health = Math.max(0, b.health - damage);
+  a.health = Math.max(0, a.health - crashDamage(a, impact, b));
+  if (b) b.health = Math.max(0, b.health - crashDamage(b, impact, a));
   if (state.time - a.lastHit > 0.4) {
     a.lastHit = state.time;
     emit(state, 'crash', { car: a, other: b, impact, x: a.x, z: a.z });

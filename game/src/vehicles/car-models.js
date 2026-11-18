@@ -36,6 +36,16 @@ PROFILES.police = {
   cabin: PROFILES.sedan.cabin.map(([x, y]) => [x * 1.05, y]),
   roof: [-1.05, 0.1, 1.42],
 };
+// a tall, rounded people-mover with a glass bubble: Glide's robotaxi
+PROFILES.robotaxi = {
+  lower: [[-2.33, 0.32], [2.33, 0.32], [2.36, 0.62], [2.12, 0.86], [1.15, 0.98], [-1.85, 1.0], [-2.3, 0.92], [-2.36, 0.64]],
+  cabin: [[1.15, 0.98], [0.55, 1.5], [-1.35, 1.52], [-1.88, 1.0]], roof: [-1.35, 0.55, 1.52],
+};
+// a low wedge with a black canopy: HYPERFLOP's Ghost prototype
+PROFILES.ghost = {
+  lower: [[-2.28, 0.28], [2.28, 0.28], [2.32, 0.42], [1.9, 0.62], [0.4, 0.82], [-2.0, 0.86], [-2.3, 0.78], [-2.32, 0.5]],
+  cabin: [[1.2, 0.68], [0.1, 1.22], [-1.2, 1.24], [-2.05, 0.86]],
+};
 
 function extrudeSide(points, width) {
   const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
@@ -114,9 +124,39 @@ function decalTextures() {
       ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = '#ffc312'; ctx.font = 'bold 44px Impact, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('DitCab', w / 2, 48);
     }, { repeat: false }),
+    // the robotaxi's roof sign: its normal state and its favourite one
+    glide: roofSign('GLIDE', '#13c6c6'),
+    recalculating: roofSign('RECALCULATING', '#ffb02e'),
+    glideSide: canvasTexture(512, 96, (ctx, w, h) => {
+      ctx.fillStyle = '#13c6c6'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#05232b'; ctx.font = 'bold 60px Impact, sans-serif'; ctx.fillText('GLIDE', 18, 70);
+      ctx.font = 'bold 24px "Trebuchet MS", sans-serif'; ctx.fillText('no driver, no small talk', 200, 58);
+    }, { repeat: false }),
+    ghostSide: canvasTexture(512, 96, (ctx, w, h) => {
+      ctx.fillStyle = '#e9edf2'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#0b0f14'; ctx.font = 'bold 54px Impact, sans-serif'; ctx.fillText('HYPERFLOP', 14, 66);
+      ctx.fillStyle = '#22e3ff'; ctx.fillText('GHOST', 320, 66);
+    }, { repeat: false }),
   };
   return decals;
 }
+
+function roofSign(text, colour) {
+  return canvasTexture(512, 96, (ctx, w, h) => {
+    ctx.fillStyle = '#0b0f14'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = colour; ctx.font = 'bold 66px Impact, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(text, w / 2, 72, w - 24);
+  }, { repeat: false });
+}
+
+const sideDecals = (body, spec, map, y, length) => {
+  for (const s of [-1, 1]) {
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(length, length * 0.19), new THREE.MeshStandardMaterial({ map, roughness: 0.4 }));
+    decal.position.set(s * (spec.width / 2 + 0.005), y, 0);
+    decal.rotation.y = s * Math.PI / 2;
+    body.add(decal);
+  }
+};
 
 export function buildCarMesh(type, paint) {
   const parts = modelParts(type);
@@ -160,7 +200,30 @@ export function buildCarMesh(type, paint) {
     sign.position.set(0, 1.6, -0.45);
     body.add(sign);
   }
-  return { group, body, wheels, extras, paint };
+  if (type === 'robotaxi') {
+    const d = decalTextures();
+    sideDecals(body, spec, d.glideSide, 0.62, 2.6);
+    // the spinning lidar puck, and the sign that says GLIDE until it says RECALCULATING
+    extras.lidar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.24, 12), new THREE.MeshStandardMaterial({ color: '#20262e', metalness: 0.6, roughness: 0.3 }));
+    extras.lidar.position.set(0, 1.68, -0.35);
+    extras.signMat = new THREE.MeshBasicMaterial({ map: d.glide, toneMapped: false });
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.24, 0.06), extras.signMat);
+    sign.position.set(0, 1.66, 0.25);
+    body.add(extras.lidar, sign);
+  }
+  if (type === 'ghost') {
+    sideDecals(body, spec, decalTextures().ghostSide, 0.5, 2.4);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.07, 0.2), new THREE.MeshBasicMaterial({ color: '#22e3ff', toneMapped: false }));
+    bar.position.set(0, 1.27, -0.3);
+    body.add(bar);
+  }
+  return { group, body, wheels, extras, paint, paintMesh };
+}
+
+// A fresh coat from SprayDay: the body takes the new colour's shared material.
+export function repaintCarMesh(mesh, paint) {
+  mesh.paintMesh.material = paintMaterial(paint);
+  mesh.paint = paint;
 }
 
 const RED = new THREE.Color('#ff1a1a');
@@ -182,5 +245,11 @@ export function syncCarMesh(car, time) {
     const on = car.siren && Math.floor(time * 6) % 2 === 0;
     m.extras.red.color.copy(car.siren ? (on ? RED : DIM) : DIM);
     m.extras.blue.color.copy(car.siren ? (on ? DIMB : BLUE) : DIMB);
+  }
+  if (m.extras.lidar) {
+    m.extras.lidar.rotation.y = time * 9;
+    const d = decalTextures();
+    const map = car.glide?.glitch > 0 ? d.recalculating : d.glide;
+    if (m.extras.signMat.map !== map) m.extras.signMat.map = map;
   }
 }

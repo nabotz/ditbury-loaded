@@ -14,6 +14,9 @@ export const LANDMARK_BLOCKS = {
   plazaTamarind: [2, 1],  // park, Old Ditbury
   foundersGreen: [4, 5],  // park, Downtown
   coconutPark: [7, 2],    // park, Palm Heights
+  precinct: [3, 3],       // DPD Precinct 4 and its impound lot
+  sprayOld: [3, 1],       // SprayDay Auto Paint, Old Ditbury
+  spraySun: [6, 8],       // SprayDay Auto Paint, Sunpier Beach
 };
 
 const PALETTES = {
@@ -32,8 +35,8 @@ export const BILLBOARD_ADS = ['maddox-os', 'ditcoin', 'hyperflop', 'glide', 'pod
 export function generateCity(seed) {
   const rng = createRng(seed * 7919 + 17);
   const city = {
-    seed, blocks: [], boxes: [], roofBoxes: [], flats: [], neon: [], palms: [], billboards: [],
-    colliders: [], circles: [], landmarks: {}, parking: [], pools: [],
+    seed, blocks: [], boxes: [], roofBoxes: [], flats: [], neon: [], palms: [], billboards: [], signs: [],
+    colliders: [], circles: [], landmarks: { sprayShops: [] }, parking: [], pools: [],
   };
   const add = makeAdders(city, rng);
 
@@ -343,6 +346,50 @@ function buildLandmarkBlock(name, b, rng, add, city) {
   } else if (name === 'plazaTamarind') parkBlock(b, rng, add, 'Plaza Tamarind');
   else if (name === 'foundersGreen') parkBlock(b, rng, add, 'Founders Green');
   else if (name === 'coconutPark') parkBlock(b, rng, add, 'Coconut Hill Park');
+  else if (name === 'precinct') precinctBlock(b, rng, add, city);
+  else if (name === 'sprayOld') sprayDayBlock(b, rng, add, city, 'SprayDay Old Ditbury', '#2ec4b6', PALETTES.lowrise);
+  else if (name === 'spraySun') sprayDayBlock(b, rng, add, city, 'SprayDay Sunpier', '#ff5fa2', PALETTES.neon);
+}
+
+// DPD Precinct 4: the station house on the north half, the impound lot on the south half behind
+// a fence, its gate on the street where BOOKED prisoners walk out.
+function precinctBlock(b, rng, add, city) {
+  b.name = 'DPD Precinct 4';
+  add.building(b.cx, b.cz - 18, 66, 34, 12, 'towers', '#5f7d99', { roof: '#4a5d70' });
+  add.flat(b.cx, b.cz + 19, 70, 36, '#6b6d70');
+  const fence = '#8f979e';
+  const y = CURB_HEIGHT + 1.25;
+  add.solid(b.cx - 35, y, b.cz + 19, 0.3, 2.5, 36, fence);
+  add.solid(b.cx + 35, y, b.cz + 19, 0.3, 2.5, 36, fence);
+  add.solid(b.cx - 21, y, b.cz + 37, 28, 2.5, 0.3, fence);
+  add.solid(b.cx + 21, y, b.cz + 37, 28, 2.5, 0.3, fence);
+  for (const s of [-1, 1]) add.solid(b.cx + s * 7.2, CURB_HEIGHT + 2.4, b.cz + 37, 0.5, 4.8, 0.5, '#3a4250');
+  // impounded cars in two rows; one bay by the gate is kept free for the next unlucky one
+  for (const [z, heading] of [[b.cz + 12, 0], [b.cz + 26, Math.PI]]) {
+    for (let x = -27; x <= 27; x += 7) {
+      if (Math.abs(x) < 5 || (z === b.cz + 12 && x === 13)) continue;
+      add.parking(b.cx + x, z, heading, rng.pick(['sedan', 'hatch', 'van', 'sedan', 'sports']));
+    }
+  }
+  city.signs.push({ x: b.cx, y: CURB_HEIGHT + 4.3, z: b.cz + 37.3, w: 13.6, h: 2.2, face: 0, text: 'DPD IMPOUND', sub: 'Precinct 4 · no refunds, no exceptions', colour: '#6fa8ff', bg: '#0e1626' });
+  city.signs.push({ x: b.cx, y: CURB_HEIGHT + 9, z: b.cz - 0.8, w: 18, h: 2.6, face: 0, text: 'DPD PRECINCT 4', sub: 'To serve, protect and upsell', colour: '#ffffff', bg: '#16213e' });
+  city.landmarks.precinct = { x: b.cx, z: b.cz + 39, gate: { x: b.cx, z: b.cz + 37 }, bay: { x: b.cx + 13, z: b.cz + 12, heading: 0 }, name: 'DPD Precinct 4' };
+}
+
+// SprayDay Auto Paint: the paint shop at the back of an open forecourt that faces the north
+// street, low neighbours on either side, and a sign you can read from the next crossing.
+function sprayDayBlock(b, rng, add, city, name, colour, palette) {
+  b.name = name;
+  add.flat(b.cx, b.cz - 18, 30, 38, '#55585f');
+  add.building(b.cx, b.cz + 10, 30, 18, 6.5, 'industrial', '#e9e6df', { roof: '#7d8186' });
+  add.roofBox(b.cx, CURB_HEIGHT + 2.5, b.cz + 0.9, 11, 4.6, 0.12, '#24272c');
+  add.roofBox(b.cx, CURB_HEIGHT + 5.6, b.cz + 0.95, 30, 0.5, 0.14, colour);
+  for (const s of [-1, 1]) {
+    add.building(b.cx + s * 27, b.cz - 20, 16, 24, rng.range(6, 9), 'lowrise', rng.pick(palette));
+    add.building(b.cx + s * 26, b.cz + 22, 18, 26, rng.range(7, 11), 'lowrise', rng.pick(palette));
+  }
+  city.signs.push({ x: b.cx, y: CURB_HEIGHT + 8.2, z: b.cz + 0.8, w: 17, h: 2.8, face: Math.PI, text: 'SPRAYDAY AUTO PAINT', sub: 'New colour in 9 minutes or it is free*', colour, bg: '#14141c' });
+  city.landmarks.sprayShops.push({ name, x: b.cx, z: b.cz - 6 });
 }
 
 // The bay shore south of the ring road: Harborside's docks to the west, Sunpier's boardwalk,
