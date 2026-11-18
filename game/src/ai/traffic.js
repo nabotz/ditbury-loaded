@@ -1,0 +1,226 @@
+// Ditbury's traffic: drivers who keep to their lane, stop at red lights and behind the car in
+// front, slow for turns, choose a new direction at every crossing, honk at people in the road,
+// and floor it when a chase comes through. Cars are recycled around the player so the streets
+// stay busy wherever Andrei goes.
+import { BLOCKS, exitsFrom, laneRun, turnPath, signalState } from '../world/road-network.js';
+import { CAR_CATALOG, TRAFFIC_MIX } from '../vehicles/car-catalog.js';
+import { emit } from '../core/game-state.js';
+
+export const TRAFFIC = {
+  count: 40, spawnMin: 70, spawnMax: 190, despawn: 290, cruise: 13.5, turnSpeed: 6.5,
+  brakeDecel: 5, gap: 2.4, panicCruise: 21,
+};
+
+export function createTraffic(rng) {
+  return { rng, drivers: [], clock: 0 };
+}
+
+const weightedPick = (rng, table) => {
+  const total = table.reduce((s, [, w]) => s + w, 0);
+  let r = rng.next() * total;
+  for (const [item, w] of table) if ((r -= w) <= 0) return item;
+  return table[0][0];
+};
+
+// Puts a car on a random lane run between spawnMin and spawnMax from `focus`, clear of other cars.
+function placeOnLane(rng, fleet, focus, car, minDist = TRAFFIC.spawnMin) {
+  for (let tries = 0; tries < 24; tries++) {
+    const k = rng.int(0, BLOCKS);
+    const m = rng.int(0, BLOCKS);
+    const dirs = exitsFrom(k, m);
+    const dir = rng.pick(dirs);
+    const lane = rng.next() < 0.6 ? 1 : 0;
+    const run = laneRun(k, m, dir, lane);
+    const t = rng.range(0.1, 0.75);
+    const x = run.from.x + (run.to.x - run.from.x) * t;
+    const z = run.from.z + (run.to.z - run.from.z) * t;
+    const d = Math.hypot(x - focus.x, z - focus.z);
+    if (d < minDist || d > TRAFFIC.spawnMax) continue;
+    if (fleet.nearest(x, z, 14, (c) => c !== car)) continue;
+    return { x, z, heading: Math.atan2(dir.x, dir.z), dir, lane, run };
+  }
+  return null;
+}
+
+function attachDriver(car, spot, rng) {
+  car.driver = 'ai';
+  car.ai = {
+    kind: 'traffic', dir: spot.dir, lane: spot.lane, node: spot.run.next,
+    route: [{ x: spot.run.to.x, z: spot.run.to.z, stop: true, k: spot.run.next.k, m: spot.run.next.m, axis: spot.dir.axis }],
+    cruise: TRAFFIC.cruise * rng.range(0.85, 1.15), stuck: 0, honk: 0, panic: 0, turning: false,
+  };
+  car.x = spot.x;
+  car.z = spot.z;
+  car.heading = spot.heading;
+  const v = car.ai.cruise * 0.7;
+  car.vx = Math.sin(spot.heading) * v;
+  car.vz = Math.cos(spot.heading) * v;
+  car.yawRate = 0;
+  car.health = 100;
+}
+
+export function spawnTrafficCar(traffic, fleet, focus, minDist) {
+  const rng = traffic.rng;
+  const spot = placeOnLane(rng, fleet, focus, null, minDist);
+  if (!spot) return null;
+  const type = weightedPick(rng, TRAFFIC_MIX);
+  const car = fleet.spawn(type, spot.x, spot.z, spot.heading, rng.pick(CAR_CATALOG[type].paints));
+  attachDriver(car, spot, rng);
+  traffic.drivers.push(car);
+  return car;
+}
+
+// At the end of a lane run: pick straight, left or right (never a U-turn) and queue the path.
+function planNextManeuver(car, rng) {
+  const ai = car.ai;
+  const { k, m } = ai.node;
+  const options = exitsFrom(k, m).filter((d) => !(d.x === -ai.dir.x && d.z === -ai.dir.z));
+  const weights = options.map((d) => (d === ai.dir ? 5 : d.x === -ai.dir.z && d.z === ai.dir.x ? 2.4 : 2));
+  let r = rng.next() * weights.reduce((a, b) => a + b, 0);
+  let out = options[0];
+  for (let i = 0; i < options.length; i++) if ((r -= weights[i]) <= 0) { out = options[i]; break; }
+  for (const p of turnPath(k, m, ai.dir, out, ai.lane)) ai.route.push({ x: p.x, z: p.z, turn: out !== ai.dir });
+  const run = laneRun(k, m, out, ai.lane);
+  ai.route.push({ x: run.to.x, z: run.to.z, stop: true, k: run.next.k, m: run.next.m, axis: out.axis });
+  ai.dir = out;
+  ai.node = run.next;
+}
+
+// Pure pursuit: aim at the point `look` metres ahead along the remaining route.
+export function pursuitPoint(car, route, look) {
+  let px = car.x;
+  let pz = car.z;
+  let left = look;
+  for (const wp of route) {
+    const seg = Math.hypot(wp.x - px, wp.z - pz);
+    if (seg >= left) return { x: px + ((wp.x - px) * left) / seg, z: pz + ((wp.z - pz) * left) / seg };
+    left -= seg;
+    px = wp.x;
+    pz = wp.z;
+  }
+  return { x: px, z: pz };
+}
+
+export function steerTowards(car, tx, tz, look) {
+  const fx = Math.sin(car.heading);
+  const fz = Math.cos(car.heading);
+  const dx = tx - car.x;
+  const dz = tz - car.z;
+  const lx = dx * -fz + dz * fx; // positive: target to the right
+  const lz = dx * fx + dz * fz;
+  const alpha = Math.atan2(lx, lz);
+  const delta = Math.atan((2 * car.spec.wheelbase * Math.sin(alpha)) / Math.max(4, look));
+  const maxSteer = car.spec.steer / (1 + Math.abs(car.forward) / 20);
+  return Math.max(-1, Math.min(1, delta / maxSteer));
+}
+
+export function speedControl(car, target) {
+  const c = car.controls;
+  const err = target - car.forward;
+  if (target < 0.3 && car.forward < 0.6) { c.throttle = 0; c.brake = 0; c.handbrake = true; return; }
+  c.handbrake = false;
+  if (err > 0) { c.throttle = Math.min(1, Math.max(0.2, err * 0.35)); c.brake = 0; } else { c.throttle = 0; c.brake = Math.min(1, -err * 0.35); }
+}
+
+// Distance to the nearest thing in this car's lane ahead: cars, Andrei, pedestrians.
+function clearAhead(car, fleet, state, peds) {
+  const fx = Math.sin(car.heading);
+  const fz = Math.cos(car.heading);
+  let gap = Infinity;
+  let person = false;
+  const test = (x, z, halfLen, halfWidth) => {
+    const dx = x - car.x;
+    const dz = z - car.z;
+    const ahead = dx * fx + dz * fz;
+    if (ahead <= 0 || ahead > 34) return false;
+    const side = Math.abs(dx * -fz + dz * fx);
+    if (side > halfWidth + 1.05) return false;
+    const g = ahead - car.spec.length / 2 - halfLen;
+    if (g < gap) { gap = g; return true; }
+    return false;
+  };
+  for (const other of fleet.cars) {
+    if (other === car || Math.abs(other.x - car.x) > 36 || Math.abs(other.z - car.z) > 36) continue;
+    test(other.x, other.z, other.spec.length / 2, other.spec.width / 2);
+  }
+  const p = state.player;
+  if (p.mode === 'foot' && test(p.x, p.z, 0.3, 0.3)) person = true;
+  for (const ped of peds) {
+    if (Math.abs(ped.x - car.x) > 30 || Math.abs(ped.z - car.z) > 30 || ped.mode === 'gone') continue;
+    if (test(ped.x, ped.z, 0.3, 0.3)) person = true;
+  }
+  return { gap, person };
+}
+
+function driveTraffic(car, state, fleet, peds, rng, dt) {
+  const ai = car.ai;
+  // drop waypoints already reached; a stop line only once the car is over it
+  const fx = Math.sin(car.heading);
+  const fz = Math.cos(car.heading);
+  while (ai.route.length) {
+    const w = ai.route[0];
+    const d = Math.hypot(w.x - car.x, w.z - car.z);
+    const behind = (w.x - car.x) * fx + (w.z - car.z) * fz < 0;
+    if (w.stop ? d < 1 || (behind && d < 6) : d < 3.2 || (behind && d < 8)) ai.route.shift();
+    else break;
+  }
+  if (ai.route.length < 3) planNextManeuver(car, rng);
+  const stopIdx = ai.route.findIndex((w) => w.stop);
+  const stop = ai.route[stopIdx];
+  const distStop = stop ? Math.hypot(stop.x - car.x, stop.z - car.z) : Infinity;
+  const panicking = ai.panic > 0;
+  let target = panicking ? TRAFFIC.panicCruise : ai.cruise;
+  const turnNext = ai.route[stopIdx + 1]?.turn;
+  if (turnNext && distStop < 34) target = Math.min(target, TRAFFIC.turnSpeed + distStop * 0.25);
+  if (ai.route[0]?.turn) target = Math.min(target, TRAFFIC.turnSpeed + 1);
+  if (stop && stopIdx === 0 && !panicking) {
+    const light = signalState(stop.k, stop.m, stop.axis, state.time);
+    const room = distStop - car.spec.length / 2 - 0.4;
+    if (light === 'red' || (light === 'amber' && room > 9)) {
+      target = Math.min(target, Math.sqrt(2 * TRAFFIC.brakeDecel * Math.max(0, room)));
+    }
+  }
+  const ahead = clearAhead(car, fleet, state, peds);
+  if (ahead.gap < Infinity) target = Math.min(target, Math.max(0, (ahead.gap - TRAFFIC.gap) * 0.9));
+  if (ahead.person && ahead.gap < 10) {
+    ai.honk -= dt;
+    if (ai.honk <= 0) { ai.honk = 2.5; emit(state, 'honk', { car, x: car.x, z: car.z }); }
+  }
+  const look = 5 + Math.abs(car.forward) * 0.45;
+  const aim = pursuitPoint(car, ai.route, look);
+  car.controls.steer = steerTowards(car, aim.x, aim.z, look);
+  speedControl(car, target);
+  ai.stuck = target > 2 && Math.abs(car.forward) < 0.5 ? ai.stuck + dt : 0;
+  ai.panic = Math.max(0, ai.panic - dt);
+}
+
+// Traffic for one step: drive every AI car, recycle the ones left far behind, top the city up.
+export function stepTraffic(traffic, state, world, fleet, peds, dt) {
+  const focus = state.player;
+  for (let i = traffic.drivers.length - 1; i >= 0; i--) {
+    const car = traffic.drivers[i];
+    if (car.driver !== 'ai' || car.ai?.kind !== 'traffic') { traffic.drivers.splice(i, 1); continue; }
+    driveTraffic(car, state, fleet, peds, traffic.rng, dt);
+  }
+  traffic.clock += dt;
+  if (traffic.clock < 0.5) return;
+  traffic.clock = 0;
+  for (const car of traffic.drivers) {
+    const far = Math.hypot(car.x - focus.x, car.z - focus.z) > TRAFFIC.despawn;
+    if (far || car.ai.stuck > 12 || car.health <= 0) {
+      const spot = placeOnLane(traffic.rng, fleet, focus, car);
+      if (spot) attachDriver(car, spot, traffic.rng);
+    }
+  }
+  // cars Andrei stole and left behind are towed away once he is far from them
+  for (const car of [...fleet.cars]) {
+    if (!car.driver && !car.persistent && Math.hypot(car.x - focus.x, car.z - focus.z) > 380) fleet.remove(car);
+  }
+  if (traffic.drivers.length < TRAFFIC.count) spawnTrafficCar(traffic, fleet, focus);
+}
+
+// Something loud happened nearby (a crash, a chase, gunfire): drivers within `radius` panic.
+export function panicTraffic(traffic, x, z, radius, seconds) {
+  for (const car of traffic.drivers) if (Math.hypot(car.x - x, car.z - z) < radius) car.ai.panic = Math.max(car.ai.panic, seconds);
+}
+

@@ -20,7 +20,7 @@ export function findCarToEnter(p, fleet) {
   let best = null;
   let bestD = DOOR_REACH;
   for (const car of fleet.cars) {
-    if (car.driver === 'player' || Math.hypot(car.vx, car.vz) > 7) continue;
+    if (car.driver === 'player' || Math.hypot(car.vx, car.vz) > 5) continue;
     for (const side of [1, -1]) {
       const d = doorPoint(car, side);
       const dist = Math.hypot(d.x - p.x, d.z - p.z);
@@ -30,11 +30,13 @@ export function findCarToEnter(p, fleet) {
   return best;
 }
 
-export function startEntering(state, car) {
+export function startEntering(state, car, duration = ENTER_TIME, jacking = false) {
   const p = state.player;
   p.mode = 'entering';
   p.enterCar = car;
   p.enterTimer = 0;
+  p.enterDuration = duration;
+  p.jacking = jacking;
   p.vx = p.vz = 0;
 }
 
@@ -50,11 +52,13 @@ export function stepEnterExit(state, input, fleet, world, dt) {
     p.heading = car.heading;
     p.gait = 0.6;
     p.phase += dt * 6;
-    if (p.enterTimer >= ENTER_TIME) {
+    if (p.enterTimer >= p.enterDuration) {
       p.mode = 'car';
       p.car = car;
       car.driver = 'player';
-      emit(state, 'enterCar', { car });
+      car.controls.handbrake = false;
+      car.controls.brake = 0;
+      emit(state, 'enterCar', { car, jacked: p.jacking });
     }
     return;
   }
