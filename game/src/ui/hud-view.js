@@ -1,87 +1,14 @@
 // Turns the simulation into what the HUD shows this frame: the objective (the job in progress
 // first, then the heat, then the next job), the wanted view, radar blips, the weapon panel, the
-// subtitle and its speaker, the phone, the job card, and the feed lines for this step's events,
-// all in the game's own voice.
+// subtitle and its speaker, the phone and the job card. The feed's lines are in feed-lines.js.
 import { wantedView } from '../systems/wanted.js';
 import { WEAPONS, WEAPON_ORDER } from '../combat/weapons.js';
 import { SPEAKERS } from '../story/dialogue.js';
 import { phoneView } from '../story/phone.js';
 import { rideView } from '../ai/robotaxis.js';
 import { plateFlagged, HOT } from '../systems/hot-cars.js';
-import { RESPRAY } from '../systems/respray.js';
 
 const TARGET_NAMES = { officer: 'DPD OFFICER', ped: 'BYSTANDER', drone: 'DITBURYOS DRONE' };
-
-export function feedForEvents(feed, events, time) {
-  for (const e of events) {
-    switch (e.type) {
-      case 'carjack':
-        feed.push('CARJACKED', e.report === 'called' ? `${e.car.spec.name} · a witness is dialling the DPD` : e.car.spec.name, 'crime', time);
-        break;
-      case 'enterCar':
-        if (!e.jacked) feed.push('NEW RIDE', e.car.spec.name, 'info', time);
-        break;
-      case 'pedHit':
-        if (e.byPlayer) feed.push('PEDESTRIAN DOWN', 'They will live. Their phone will not.', 'crime', time);
-        break;
-      case 'wantedUp':
-        feed.push(`${'★'.repeat(e.stars)} WANTED`, e.reason, 'crime', time);
-        break;
-      case 'witnessCall':
-        feed.push('WITNESS CALLED THE DPD', e.reason, 'crime', time);
-        break;
-      case 'heatLost':
-        feed.push('HEAT LOST', 'The DPD has gone back to its doughnuts.', 'good', time);
-        break;
-      case 'officerHit':
-        if (e.byPlayer) feed.push('OFFICER DOWN', 'That is going on your record.', 'crime', time);
-        break;
-      case 'personHit':
-        if (!e.byPlayer || !e.killed) break;
-        if (e.kind === 'officer') feed.push(e.part === 'head' ? 'OFFICER DOWN · HEADSHOT' : 'OFFICER DOWN', 'He will be fine. His pension plan less so.', 'crime', time);
-        else if (e.kind === 'ped') feed.push('BYSTANDER DOWN', 'Ditbury General will send them the invoice.', 'crime', time);
-        break;
-      case 'pickup':
-        feed.push(e.title, e.line, 'good', time);
-        break;
-      case 'dryFire':
-        feed.push('OUT OF AMMO', 'Find rounds: pick-ups glow yellow, downed officers drop them.', 'info', time);
-        break;
-      case 'carWrecked':
-        if (e.car.driver === 'player') feed.push('WRECKED', 'The engine has left the chat. Find another ride.', 'crime', time);
-        break;
-      case 'spraying':
-        feed.push('SPRAYDAY AUTO PAINT', 'Hold still. The crew is on it.', 'info', time);
-        break;
-      case 'resprayed':
-        feed.push('RESPRAYED', `${e.colour} · new plates · -$${RESPRAY.price} · heat cleared`, 'good', time);
-        break;
-      case 'resprayRefused':
-        feed.push('SPRAYDAY: DOOR STAYS SHUT', e.reason === 'seen' ? 'Not with the DPD watching. Lose them first.' : `Cash only: $${RESPRAY.price}.`, 'crime', time);
-        break;
-      case 'plateMatch':
-        feed.push('PLATE MATCH', 'A Glide robotaxi filmed your stolen plates and told the DPD.', 'crime', time);
-        break;
-      case 'hijack':
-        feed.push('ROBOTAXI HIJACKED', `${e.car.spec.name} · it reported itself`, 'crime', time);
-        break;
-      case 'rideHailed':
-        feed.push('GLIDE ROBOTAXI HAILED', 'Pulling over. Please stand by the kerb.', 'info', time);
-        break;
-      case 'rideStart':
-        feed.push('GLIDE RIDE', `To ${e.dest}. F to get out early.`, 'info', time);
-        break;
-      case 'rideEnd':
-        feed.push(e.arrived ? 'YOU HAVE ARRIVED' : 'RIDE ENDED', `Fare $${e.fare.toFixed(2)}. Please rate your robot.`, 'good', time);
-        break;
-      case 'droneDown':
-        feed.push('DRONE DOWN', 'DitburyOS has filed a complaint with itself.', 'crime', time);
-        break;
-      default:
-        break;
-    }
-  }
-}
 
 export function freeRoamObjective(p) {
   if (p.mode === 'car') return { title: 'FREE ROAM', text: 'Cruise Ditbury. F to get out, Space to slide.' };

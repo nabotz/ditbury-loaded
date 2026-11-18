@@ -6,26 +6,26 @@
 // FLATLINED), and last the story: the job in progress, its dialogue and Andrei's phone.
 import { createWanted, stepWanted } from '../systems/wanted.js';
 import { reportCrime } from '../systems/crimes.js';
+import { createDrones, stepDrones, downDrone } from '../ai/drones.js';
 import { createPolice, stepPolice, policeWitness } from '../ai/police.js';
-import { createTraffic, stepTraffic, spawnTrafficCar, panicTraffic, TRAFFIC } from '../ai/traffic.js';
-import { createCrowd, stepCrowd, spawnPedestrian, scarePeople, CROWD } from '../ai/pedestrians.js';
+import { createRobotaxis, stepRobotaxis } from '../ai/robotaxis.js';
+import { createRespray, stepRespray } from '../systems/respray.js';
+import { markHot, stepHotCars } from '../systems/hot-cars.js';
 import { canCarjack, startCarjack, finishCarjack } from '../vehicles/carjack.js';
-import { createFleet } from '../vehicles/vehicles.js';
-import { findCarToEnter, startEntering, stepEnterExit } from '../vehicles/enter-exit.js';
-import { stepOnFoot } from '../player/on-foot.js';
-import { playerCarControls, rideAlong } from '../player/driving.js';
 import { stepPlayerCombat } from '../combat/player-combat.js';
 import { stepPoliceGunfire } from '../combat/police-gunfire.js';
 import { stepReactions } from '../combat/hit-reactions.js';
 import { createTargets } from '../combat/targets.js';
 import { createPickups, stepPickups, dropRounds } from '../combat/weapon-pickups.js';
+import { createTraffic, stepTraffic, spawnTrafficCar, panicTraffic, TRAFFIC } from '../ai/traffic.js';
+import { createCrowd, stepCrowd, spawnPedestrian, scarePeople, addPersonAt, removePerson, CROWD } from '../ai/pedestrians.js';
+import { createFleet } from '../vehicles/vehicles.js';
+import { findCarToEnter, startEntering, stepEnterExit, exitCar } from '../vehicles/enter-exit.js';
+import { stepOnFoot } from '../player/on-foot.js';
+import { playerCarControls, rideAlong } from '../player/driving.js';
 import { stepStory, storyView } from '../missions/mission-runner.js';
 import { stepDialogue, say } from '../story/dialogue.js';
 import { stepPhone } from '../story/phone.js';
-import { createRobotaxis, stepRobotaxis } from '../ai/robotaxis.js';
-import { createDrones, stepDrones, downDrone } from '../ai/drones.js';
-import { createRespray, stepRespray } from '../systems/respray.js';
-import { markHot, stepHotCars } from '../systems/hot-cars.js';
 import { createGameState, CLOCK_RATE, emit } from '../core/game-state.js';
 import { createRng } from '../core/seeded-rng.js';
 
@@ -44,6 +44,10 @@ export function createSimulation(scene, world, seed, carMeshes) {
   sim.respray = createRespray(world.city.landmarks.sprayShops);
   sim.shootables = createTargets(state, crowd, police, sim.drones);
   sim.pickups = createPickups(world.city.landmarks);
+  // what the story may do to the world: put people in it, take them out, get Andrei out of a car
+  sim.addPerson = (x, z, heading, mode, look) => addPersonAt(crowd, x, z, heading, mode, look);
+  sim.removePerson = (ped) => removePerson(crowd, ped);
+  sim.leaveCar = () => { if (state.player.mode === 'car') exitCar(state, world); };
   // where a hailed robotaxi drives Andrei: the job's marker, or home
   sim.rideDestination = () => {
     const story = storyView(sim);

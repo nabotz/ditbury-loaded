@@ -7,8 +7,6 @@
 import { STORY_LENGTH, missionById, nextMission, playable } from './index.js';
 import { say, clearDialogue } from '../story/dialogue.js';
 import { receiveText, startCall } from '../story/phone.js';
-import { addPersonAt, removePerson } from '../ai/pedestrians.js';
-import { exitCar } from '../vehicles/enter-exit.js';
 import { emit } from '../core/game-state.js';
 
 export const RUNNER = { ringRadius: 3.2, rearm: 7, retryWindow: 10, cardSeconds: 4.5, wreck: 8 };
@@ -36,14 +34,14 @@ function makeContext(sim, run, mission) {
       return car;
     },
     spawnPerson(x, z, heading, mode, look) {
-      const ped = addPersonAt(sim.crowd, x, z, heading, mode, look);
+      const ped = sim.addPerson(x, z, heading, mode, look);
       ped.mission = true;
       ped.timer = 1e9;
       run.people.push(ped);
       return ped;
     },
-    removePerson: (ped) => removePerson(sim.crowd, ped),
-    leaveCar: () => { if (p.mode === 'car') exitCar(state, sim.world); },
+    removePerson: (ped) => sim.removePerson(ped),
+    leaveCar: () => sim.leaveCar(),
   };
 }
 
@@ -74,7 +72,7 @@ function cleanUp(sim, run) {
     car.driver = null; // a mission driver (the Ghost) leaves the traffic list with its car
     sim.fleet.remove(car);
   }
-  for (const ped of run.people) removePerson(sim.crowd, ped);
+  for (const ped of run.people) sim.removePerson(ped);
 }
 
 function passMission(sim, mission) {
@@ -117,7 +115,7 @@ export function endStory(sim) {
 function retry(sim, mission) {
   const { state } = sim;
   const p = state.player;
-  if (p.mode === 'car') exitCar(state, sim.world);
+  sim.leaveCar();
   const at = mission.startAt(sim.world.city);
   Object.assign(p, { mode: 'foot', x: at.x, z: at.z, vx: 0, vz: 0 });
   startMission(sim, mission);

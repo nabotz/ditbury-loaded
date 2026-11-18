@@ -1,15 +1,16 @@
 // Ditbury Loaded: boot the renderer, build the city from the seed, start the simulation and the
 // fixed-step loop. Systems live in their own modules; this file wires them together and moves
 // the game between its phases: title, play, paused (menu, map, settings) and result cards.
+// Imports run story first, then what is on screen, then the rules of the street, then the art.
 import * as THREE from 'three';
-import { createSimulation } from './game/simulation.js';
 import { storyView, endStory } from './missions/mission-runner.js';
+import { createHud } from './ui/hud.js';
+import { buildHudView } from './ui/hud-view.js';
+import { paintCityMap } from './ui/minimap.js';
+import { createSimulation } from './game/simulation.js';
 import { clearWanted } from './systems/wanted.js';
 import { dismissPolice } from './ai/police.js';
 import { settleOutcome } from './game/respawn.js';
-import { createHud } from './ui/hud.js';
-import { buildHudView, feedForEvents } from './ui/hud-view.js';
-import { paintCityMap } from './ui/minimap.js';
 import { createResultCard } from './ui/result-cards.js';
 import { createTitleScreen } from './ui/title-screen.js';
 import { createPauseMenu } from './ui/pause-menu.js';
@@ -29,6 +30,7 @@ import { startFixedStepLoop, SIM_DT } from './core/fixed-step-loop.js';
 import { createInput } from './core/input.js';
 import { createGameState } from './core/game-state.js';
 import { buildCarMesh, syncCarMesh, repaintCarMesh } from './vehicles/car-models.js';
+import { feedForEvents } from './ui/feed-lines.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);

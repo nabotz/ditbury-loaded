@@ -7,6 +7,36 @@ import { steerTowards } from '../ai/traffic.js';
 import { addPersonAt } from '../ai/pedestrians.js';
 import { groundHeight } from '../world/ground.js';
 import { giveWeapon, selectWeapon } from '../combat/weapons.js';
+import { attachDriver } from '../ai/traffic.js';
+import { DIRS, laneRun, laneOffset, roadCoord, PITCH, CITY_HALF } from '../world/road-network.js';
+import { markHot } from '../systems/hot-cars.js';
+import { receiveText } from '../story/phone.js';
+import { say } from '../story/dialogue.js';
+import { DRONES } from '../ai/drones.js';
+
+// A Glide robotaxi driving the lane at (x, z) in direction `dirName`, under traffic's own driver.
+function robotaxiAt(api, x, z, dirName, lane) {
+  const { sim } = api;
+  const dir = DIRS.find((d) => d.name === dirName);
+  const along = dir.axis === 'x' ? x : z;
+  const prevNode = Math.floor((along + CITY_HALF) / PITCH + (dir.x + dir.z > 0 ? 0 : 1));
+  const k = dir.axis === 'x' ? prevNode : Math.round((x + CITY_HALF) / PITCH);
+  const m = dir.axis === 'z' ? prevNode : Math.round((z + CITY_HALF) / PITCH);
+  const run = laneRun(k, m, dir, lane);
+  const off = laneOffset(dir, lane);
+  const px = dir.axis === 'z' ? roadCoord(k) + off.x : x;
+  const pz = dir.axis === 'x' ? roadCoord(m) + off.z : z;
+  const heading = Math.atan2(dir.x, dir.z);
+  const car = sim.fleet.spawn('robotaxi', px, pz, heading);
+  attachDriver(car, { x: px, z: pz, heading, dir, lane, run }, sim.traffic.rng);
+  sim.traffic.drivers.push(car);
+  return car;
+}
+
+// A DitburyOS drone already overhead (screenshot set-up only; in play they launch from afar).
+function droneAt(api, x, z, id) {
+  api.sim.drones.list.push({ x, z, y: DRONES.altitude, vx: 0, vy: 0, vz: 0, health: DRONES.health, mode: 'hunt', sees: true, spin: id, phase: id * 1.3, id });
+}
 
 function putInCar(api, type, x, z, heading, speed, paint) {
   const { sim } = api;
@@ -45,7 +75,81 @@ function policeAt(api, x, z, heading, speed) {
 }
 
 const SHOTS = {
-  // Cover: a two-star chase up the avenue towards HYPERFLOP Tower at golden hour.
+  // Cover: GHOST CAR at golden hour. Andrei has taken HYPERFLOP's prototype and runs north up
+  // the avenue towards the tower with three stars: DitburyOS drones with their spotlights on him,
+  // DPD cruisers behind, Glide robotaxis in the traffic ahead.
+  ghostChase(api) {
+    const { sim } = api;
+    const { state } = sim;
+    const p = state.player;
+    state.hour = 17.2;
+    // the job starts the way it does in play: Andrei walks into its ring in Charles's yard
+    state.story.done = ['final-shift', 'cold-start', 'paint-job'];
+    state.money = 4150;
+    const yard = sim.world.city.landmarks.towYard;
+    Object.assign(p, { x: yard.gate.x + 5, z: yard.gate.z + 7 });
+    run(api, 2);
+    const run3 = state.story.active;
+    const ghost = run3.vars.ghost;
+    // then straight to the chase: the Ghost is his, three stars on it
+    sim.traffic.drivers.splice(sim.traffic.drivers.indexOf(ghost), 1);
+    ghost.ai = null;
+    sim.fleet.remove(ghost);
+    const car = putInCar(api, 'ghost', 1.75, 206, Math.PI, 29, '#e9edf2');
+    run3.vars.ghost = car;
+    run3.vars.taken = true;
+    run3.cars.push(car);
+    run3.stage = 2;
+    markHot(car, state.time - 60); // taken a minute ago: its plates are already flagged
+    addWantedStar(state, 0, 'Stole the HYPERFLOP Ghost prototype', car.x, car.z, 3);
+    state.story.card = null;
+    state.phone.call = null;
+    state.dialogue.queue.length = 0;
+    state.dialogue.line = null;
+    sim.populate(26, 10);
+    for (const c of sim.traffic.drivers.slice()) {
+      if (c.type !== 'robotaxi' && Math.abs(c.x) < 12 && c.z > 90 && c.z < 240) { c.driver = null; sim.fleet.remove(c); }
+    }
+    robotaxiAt(api, 5.25, 150, 'north', 1);
+    robotaxiAt(api, -1.75, 112, 'south', 0);
+    robotaxiAt(api, -5.25, 160, 'south', 1);
+    policeAt(api, 1.75, 238, Math.PI, 30);
+    policeAt(api, 5.25, 252, Math.PI, 30);
+    policeAt(api, -5.25, 152, 0.05, 9);
+    // the drones come down the avenue at him, so they are in front of the camera
+    droneAt(api, -3, 138, 1);
+    droneAt(api, 9, 124, 2);
+    run(api, 46, (i) => {
+      autopilot(api, car, (c) => ({ x: 1.75, z: c.z - 30 }));
+      if (i === 30) say(state.dialogue, [['DITBURYOS', 'CITIZEN, PLEASE HOLD STILL FOR YOUR COMPLIMENTARY ARREST.']]);
+    });
+  },
+  // Shot 2: PAINT JOB passed in Charles's yard: the job card with the pay and the story count,
+  // Charles's texts on the phone, the resprayed Velora behind Andrei.
+  jobDone(api) {
+    const { sim } = api;
+    const { state } = sim;
+    const p = state.player;
+    state.hour = 17.55;
+    state.story.done = ['final-shift', 'cold-start', 'paint-job'];
+    state.money = 3500;
+    state.stats.carsStolen = 4;
+    const yard = sim.world.city.landmarks.towYard;
+    const g = yard.garage;
+    sim.fleet.spawn('sedan', g.x - 3.2, g.z - 3, 0.35, '#ff7a5c').persistent = true;
+    Object.assign(p, { x: g.x + 1.2, z: g.z - 9, heading: Math.PI * 0.95 });
+    p.y = groundHeight(p.x, p.z);
+    api.cam.yaw = Math.PI * 0.92;
+    api.cam.pitch = 0.12;
+    sim.populate(10, 6);
+    receiveText(state.phone, 'CHARLES', 'New colour, new plates, same car. Bring it home.', state.time - 40);
+    run(api, 30);
+    receiveText(state.phone, 'GLIDE', 'We miss you, Andrei! Rate your last 11,402 rides? Tap 5 stars.', state.time);
+    receiveText(state.phone, 'CHARLES', 'The client says it was always that colour. Ghost Car is next, when you are ready.', state.time);
+    state.story.card = { kind: 'passed', title: 'PAINT JOB', lines: ['+$2,000', 'Story 3/8'], time: state.time - 1.2 };
+    run(api, 20);
+  },
+  // Old cover: a two-star chase up the avenue towards HYPERFLOP Tower at golden hour.
   chase(api) {
     const { sim } = api;
     const { state } = sim;
