@@ -23,7 +23,7 @@ const weightedPick = (rng, table) => {
 };
 
 // Puts a car on a random lane run between spawnMin and spawnMax from `focus`, clear of other cars.
-function placeOnLane(rng, fleet, focus, car, minDist = TRAFFIC.spawnMin) {
+export function placeOnLane(rng, fleet, focus, car, minDist = TRAFFIC.spawnMin, maxDist = TRAFFIC.spawnMax) {
   for (let tries = 0; tries < 24; tries++) {
     const k = rng.int(0, BLOCKS);
     const m = rng.int(0, BLOCKS);
@@ -35,7 +35,7 @@ function placeOnLane(rng, fleet, focus, car, minDist = TRAFFIC.spawnMin) {
     const x = run.from.x + (run.to.x - run.from.x) * t;
     const z = run.from.z + (run.to.z - run.from.z) * t;
     const d = Math.hypot(x - focus.x, z - focus.z);
-    if (d < minDist || d > TRAFFIC.spawnMax) continue;
+    if (d < minDist || d > maxDist) continue;
     if (fleet.nearest(x, z, 14, (c) => c !== car)) continue;
     return { x, z, heading: Math.atan2(dir.x, dir.z), dir, lane, run };
   }

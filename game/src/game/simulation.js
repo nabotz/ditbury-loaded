@@ -1,6 +1,6 @@
 // One simulation step of Ditbury, systems in a fixed order: Andrei (on foot, getting in, or at
-// the wheel), traffic drivers, every car's physics, the crowd, then reactions to what happened
-// this step (crashes scare people, carjackings finish). Rendering reads the state afterwards.
+// the wheel), traffic drivers, the police, every car's physics, the crowd, the wanted level, then
+// the consequences of what happened this step (crimes reported, people scared, arrests).
 import { createGameState, CLOCK_RATE } from '../core/game-state.js';
 import { createRng } from '../core/seeded-rng.js';
 import { stepOnFoot } from '../player/on-foot.js';
@@ -10,15 +10,20 @@ import { findCarToEnter, startEntering, stepEnterExit } from '../vehicles/enter-
 import { canCarjack, startCarjack, finishCarjack } from '../vehicles/carjack.js';
 import { createTraffic, stepTraffic, spawnTrafficCar, panicTraffic, TRAFFIC } from '../ai/traffic.js';
 import { createCrowd, stepCrowd, spawnPedestrian, scarePeople, CROWD } from '../ai/pedestrians.js';
+import { createPolice, stepPolice, policeWitness } from '../ai/police.js';
+import { createWanted, stepWanted } from '../systems/wanted.js';
+import { reportCrime } from '../systems/crimes.js';
 
 export function createSimulation(scene, world, seed) {
   const home = world.city.landmarks.safehouse;
   const state = createGameState(seed, { x: home.x, z: home.z, heading: Math.PI });
+  state.wanted = createWanted();
   const fleet = createFleet(scene);
   for (const spot of world.city.parking) fleet.spawn(spot.type, spot.x, spot.z, spot.heading).persistent = true;
   const traffic = createTraffic(createRng(seed * 13 + 5));
   const crowd = createCrowd(scene, createRng(seed * 17 + 3));
-  const sim = { state, world, fleet, traffic, crowd };
+  const police = createPolice(scene, createRng(seed * 23 + 11));
+  const sim = { state, world, fleet, traffic, crowd, police, rng: createRng(seed * 29 + 7), lastRam: -9 };
   sim.populate = (minCar = 18, minPed = 6) => {
     for (let i = traffic.drivers.length; i < TRAFFIC.count; i++) spawnTrafficCar(traffic, fleet, state.player, minCar);
     for (let i = crowd.peds.length; i < CROWD.count; i++) spawnPedestrian(crowd, state.player, minPed);
@@ -28,7 +33,7 @@ export function createSimulation(scene, world, seed) {
 }
 
 export function stepSimulation(sim, input, cameraYaw, dt) {
-  const { state, world, fleet, traffic, crowd } = sim;
+  const { state, world, fleet, traffic, crowd, police } = sim;
   state.time += dt;
   state.hour = (state.hour + CLOCK_RATE * dt) % 24;
   const p = state.player;
@@ -44,16 +49,55 @@ export function stepSimulation(sim, input, cameraYaw, dt) {
     stepEnterExit(state, input, fleet, world, dt);
   }
   stepTraffic(traffic, state, world, fleet, crowd.peds, dt);
+  const seen = stepPolice(police, state, world, fleet, dt);
   if (p.mode === 'car') playerCarControls(input, p.car, dt);
   fleet.step(state, world, dt);
   if (p.mode === 'car') rideAlong(p, p.car, dt);
   stepCrowd(crowd, state, world, fleet, dt);
+  stepWanted(state, seen, dt);
+  handleConsequences(sim);
+}
 
+function handleConsequences(sim) {
+  const { state, world, traffic, crowd, police } = sim;
+  const witness = (x, z) => policeWitness(police, world, x, z);
   for (const e of state.events) {
-    if (e.type === 'enterCar' && e.jacked) finishCarjack(state, e.car, crowd);
-    if (e.type === 'crash' && e.impact > 6) {
-      scarePeople(crowd, e.x, e.z, 16 + e.impact, 6);
-      panicTraffic(traffic, e.x, e.z, 30, 4);
+    switch (e.type) {
+      case 'enterCar':
+        if (e.jacked) finishCarjack(state, e.car, crowd);
+        if (e.car.type === 'police') reportCrime(state, 'stealPoliceCar', e.car.x, e.car.z, true, sim.rng);
+        break;
+      case 'carjack':
+        e.report = reportCrime(state, 'carjack', e.x, e.z, witness(e.x, e.z), sim.rng);
+        break;
+      case 'pedHit':
+        if (e.byPlayer) e.report = reportCrime(state, 'hitPedestrian', e.x, e.z, witness(e.x, e.z), sim.rng);
+        break;
+      case 'officerHit':
+        if (e.byPlayer) reportCrime(state, 'hitOfficer', e.x, e.z, true, sim.rng);
+        scarePeople(crowd, e.x, e.z, 25, 7);
+        break;
+      case 'crash': {
+        if (e.impact > 6) {
+          scarePeople(crowd, e.x, e.z, 16 + e.impact, 6);
+          panicTraffic(traffic, e.x, e.z, 30, 4);
+        }
+        const rammed = e.other && ((e.car.driver === 'player' && e.other.driver === 'police') || (e.other.driver === 'player' && e.car.driver === 'police'));
+        if (rammed && state.time - sim.lastRam > 4) {
+          sim.lastRam = state.time;
+          if (state.wanted.stars < 2 && (e.car.driver === 'player' || e.impact > 5)) reportCrime(state, 'ramPolice', e.x, e.z, true, sim.rng);
+        }
+        break;
+      }
+      case 'busted':
+        state.phase = 'result';
+        state.result = { kind: 'booked', timer: 5 };
+        break;
+      default:
+        break;
     }
+  }
+  if (state.wanted.stars > 0 && state.wanted.seen) {
+    panicTraffic(traffic, state.player.x, state.player.z, 45, 1);
   }
 }

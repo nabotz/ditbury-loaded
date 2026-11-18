@@ -1,15 +1,19 @@
 // Ditbury Loaded: boot the renderer, build the city from the seed, start the simulation and the
-// fixed-step loop. Systems live in their own modules; this file only wires them together.
+// fixed-step loop. Systems live in their own modules; this file only wires them together and
+// moves the game between its phases (play, result card).
 import * as THREE from 'three';
 import { startFixedStepLoop, SIM_DT } from './core/fixed-step-loop.js';
 import { createInput } from './core/input.js';
 import { buildCityScene } from './world/city-scene.js';
 import { createSimulation } from './game/simulation.js';
-import { createAndreiBody, syncAndreiBody } from './player/andrei.js';
-import { syncCrowd } from './ai/pedestrians.js';
+import { settleOutcome } from './game/respawn.js';
+import { createAndreiBody } from './player/andrei.js';
 import { createChaseCamera } from './render/chase-camera.js';
+import { syncScene } from './render/scene-sync.js';
 import { createHud } from './ui/hud.js';
+import { buildHudView, feedForEvents } from './ui/hud-view.js';
 import { paintCityMap } from './ui/minimap.js';
+import { createResultCard } from './ui/result-cards.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);
@@ -26,60 +30,54 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 4000);
 const world = buildCityScene(scene, renderer, seed);
 const sim = createSimulation(scene, world, seed);
-const { state, fleet, crowd } = sim;
-state.phase = 'play';
-sim.populate();
+const { state } = sim;
 const input = createInput(renderer.domElement);
 const cam = createChaseCamera(camera);
 cam.yaw = Math.PI;
 const andrei = createAndreiBody(scene);
-const cityMap = paintCityMap(world.city);
-const hud = createHud(document.getElementById('hud-root'), cityMap);
-const landmarkBlips = [
+const hudRoot = document.getElementById('hud-root');
+const hud = createHud(hudRoot, paintCityMap(world.city));
+const resultCard = createResultCard(document.body);
+const blips = [
   { ...world.city.landmarks.safehouse, kind: 'safehouse' },
   { ...world.city.landmarks.towYard, kind: 'yard' },
 ];
-
-// What the feed says about this step's events.
-function reportEvents(events) {
-  for (const e of events) {
-    if (e.type === 'carjack') hud.feed.push('CARJACKED', e.car.spec.name, 'crime', state.time);
-    else if (e.type === 'enterCar' && !e.jacked) hud.feed.push('NEW RIDE', e.car.spec.name, 'info', state.time);
-    else if (e.type === 'pedHit' && e.byPlayer) hud.feed.push('PEDESTRIAN DOWN', 'They will live. Their phone will not.', 'crime', state.time);
-  }
-}
-
-function freeRoamObjective(p) {
-  if (p.mode === 'car') return { title: 'FREE ROAM', text: 'Cruise Ditbury. F to get out, Space to slide.' };
-  return { title: 'FREE ROAM', text: 'Find a ride: walk up to any car and press F.' };
-}
+let outcome = null;
 
 function step(dt) {
-  if (state.phase !== 'play') return;
-  sim.step(input, cam.yaw, dt);
-  reportEvents(state.events);
+  if (state.phase === 'play') {
+    sim.step(input, cam.yaw, dt);
+    feedForEvents(hud.feed, state.events, state.time);
+    if (state.phase === 'result') {
+      outcome = settleOutcome(sim, state.result.kind);
+      resultCard.show(state.result.kind, outcome.details);
+    }
+  } else if (state.phase === 'result') {
+    state.result.timer -= dt;
+    if (state.result.timer <= 0) {
+      outcome.respawn();
+      resultCard.hide();
+      state.phase = 'play';
+    }
+  }
   input.endStep();
   state.events.length = 0;
 }
 
 let lastFrame = performance.now();
+const api = { ready: false, shotReady: false, fixedFrames: false, sim, state, world, input, cam, hud, camera, renderer, scene };
+
 function render() {
   const now = performance.now();
   const frameDt = api.fixedFrames ? SIM_DT : Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
   const p = state.player;
-  cam.update({ x: p.x, y: p.y, z: p.z, heading: p.heading, speed: p.speed }, p.mode === 'car', input.takeMouse(), input.held('lookBack'), world.collision, frameDt);
-  syncAndreiBody(andrei, p, state.time);
-  fleet.sync(state.time, p);
-  syncCrowd(crowd, state.time, p);
-  world.update(state.time, state.hour, p);
+  if (!api.cameraOverride) {
+    cam.update({ x: p.x, y: p.y, z: p.z, heading: p.heading, speed: p.speed }, p.mode === 'car', input.takeMouse(), input.held('lookBack'), world.collision, frameDt);
+  }
+  syncScene(sim, andrei);
   renderer.render(scene, camera);
-  hud.update({
-    state,
-    wanted: { stars: 0, response: '', flashing: false },
-    objective: freeRoamObjective(p),
-    radar: { x: p.x, z: p.z, yaw: cam.yaw, heading: p.heading, police: [], search: null, blips: landmarkBlips, time: state.time },
-  });
+  hud.update(buildHudView(sim, cam, blips, api.objective));
 }
 
 window.addEventListener('resize', () => {
@@ -89,19 +87,27 @@ window.addEventListener('resize', () => {
 });
 
 // A small handle for screenshot mode and headless play-tests.
-const api = {
-  ready: true, shotReady: false, fixedFrames: false, sim, state, world, input, cam, fleet, hud,
-  steps(n, everyFrame = true) {
-    for (let i = 0; i < n; i++) {
-      step(SIM_DT);
-      if (everyFrame) render();
-    }
-    render();
-  },
+api.steps = (n, everyFrame = true) => {
+  for (let i = 0; i < n; i++) {
+    step(SIM_DT);
+    if (everyFrame) render();
+  }
+  render();
 };
+api.render = render;
 window.__ditbury = api;
-if (params.has('test')) {
+
+state.phase = 'play';
+if (params.has('shot')) {
   api.fixedFrames = true;
+  const { runShot } = await import('./dev/shot-mode.js');
+  await runShot(api, params.get('shot'));
+  api.shotReady = true;
+} else if (params.has('test')) {
+  api.fixedFrames = true;
+  sim.populate();
 } else {
+  sim.populate();
   startFixedStepLoop({ step, render });
 }
+api.ready = true;

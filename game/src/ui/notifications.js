@@ -1,5 +1,5 @@
 // The feed under the objective: short cards for what just happened ("CARJACKED · Velora Pendant",
-// "HEAT LOST", texts from Charles). Each card lives a few seconds; at most four are shown.
+// "HEAT LOST", texts from Charles). Each card lives a few seconds; at most three are shown.
 
 const LIFETIME = 5;
 
@@ -14,7 +14,7 @@ export function createNotificationFeed(el) {
       card.lastChild.textContent = body;
       el.prepend(card);
       cards.unshift({ card, born: now });
-      while (cards.length > 4) cards.pop().card.remove();
+      while (cards.length > 3) cards.pop().card.remove();
     },
     update(now) {
       for (let i = cards.length - 1; i >= 0; i--) {

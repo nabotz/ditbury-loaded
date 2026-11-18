@@ -60,3 +60,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .banner-tag { font: italic bold 22px var(--text); color: #ffe2b8; text-shadow: var(--outline); }
 .hud-subtitle { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); max-width: 760px; text-align: center;
   font: bold 26px var(--text); background: rgba(0, 0, 0, 0.55); padding: 6px 16px; border-radius: 4px; opacity: 0; }
+
+.result-card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.82)); opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+.result-card.show { opacity: 1; }
+.result-title { font: 132px var(--title); letter-spacing: 6px; text-shadow: 0 6px 0 #000, 0 0 40px rgba(0, 0, 0, 0.9); }
+.result-line { font: italic bold 30px var(--text); color: #fff3dc; text-shadow: var(--outline); margin-top: 6px; }
+.result-details { list-style: none; padding: 0; margin: 22px 0 0; text-align: center; }
+.result-details li { font: bold 26px var(--text); color: #e8eef5; text-shadow: var(--outline); margin: 6px 0; }
