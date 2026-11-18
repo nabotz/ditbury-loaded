@@ -39,7 +39,7 @@ async function intoYardTruck(t, st) {
 
 async function deliver(t, st, label) {
   const gate = await t.eval(`(() => { const y = ${yard}; return { x: y.gate.x, z: y.gate.z - 8 }; })()`);
-  t.log('to the yard', await t.eval(pilot(`driveTo(g, ${JSON.stringify(gate)}, 6, 12000)`)));
+  t.log('to the yard', await t.eval(pilot(`driveTo(g, ${JSON.stringify(gate)}, 6, 20000, { evade: true })`)));
   const inside = await t.eval(`(() => { const y = ${yard}; return [{ x: y.gate.x, z: y.gate.z - 4 }, { x: y.gate.x, z: y.gate.z + 8 }, { x: y.gate.x - 3, z: y.gate.z + 31 }, { x: y.garage.x, z: y.garage.z - 2 }]; })()`);
   t.log('into the garage', await t.eval(pilot(`driveTo(g, null, 4, 3000, { path: ${JSON.stringify(inside)}, top: 6 })`)));
   await t.hold({}, 40);

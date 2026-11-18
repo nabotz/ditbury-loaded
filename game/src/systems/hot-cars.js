@@ -8,11 +8,13 @@ import { emit } from '../core/game-state.js';
 
 export const HOT = { grace: 40, sight: 28, chance: 0.5 };
 
+// Returns true when this is a new theft (the car was not on the list yet).
 export function markHot(car, time) {
-  if (car.owned || car.hot) return;
+  if (car.owned || car.hot) return false;
   car.hot = true;
   car.hotSince = time;
   car.filmedBy = [];
+  return true;
 }
 
 export const plateFlagged = (car, time) => car.hot && time - car.hotSince >= HOT.grace;

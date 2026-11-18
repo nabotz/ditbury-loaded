@@ -113,7 +113,7 @@ function handleConsequences(sim) {
       case 'enterCar':
         if (e.jacked) finishCarjack(state, e.car, crowd);
         if (e.car.type === 'police') reportCrime(state, 'stealPoliceCar', e.car.x, e.car.z, true, sim.rng);
-        markHot(e.car, state.time);
+        if (markHot(e.car, state.time) && !e.jacked) state.stats.carsStolen++; // carjacks count in carjack.js
         break;
       case 'hijack':
         reportCrime(state, 'hijackRobotaxi', e.x, e.z, true, sim.rng);

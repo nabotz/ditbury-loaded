@@ -14,7 +14,7 @@ import { emit } from '../core/game-state.js';
 
 export const POLICE = {
   carsPerStar: [0, 2, 3, 4, 5, 6], spawnMin: 75, spawnMax: 150, cruise: 26, turnSpeed: 10,
-  chaseRange: 65, sightCar: 80, sightOfficer: 45, closeSight: 16, deployDist: 15, gunfightDeploy: 26,
+  chaseRange: 65, sightOfficer: 45, closeSight: 16, deployDist: 15, gunfightDeploy: 26,
   officerRun: 6.2, arrestReach: 1.7, arrestTime: 1.8, giveUp: 340, officerHealth: 60,
 };
 const DOWNED = new Set(['knocked', 'down', 'out']);
@@ -87,7 +87,7 @@ function driveUnit(police, car, state, world, dt) {
   const dz = p.z - car.z;
   const dist = Math.hypot(dx, dz);
   ai.dist = dist;
-  ai.los = dist < POLICE.sightCar && world.collision.raycast(car.x, car.z, p.x, p.z, 1.4) >= 0.999;
+  ai.los = dist < PURSUIT.sight[state.wanted.stars] && world.collision.raycast(car.x, car.z, p.x, p.z, 1.4) >= 0.999;
   const c = car.controls;
   if (ai.reverse > 0) {
     ai.reverse -= dt;
@@ -129,9 +129,10 @@ function driveUnit(police, car, state, world, dt) {
 }
 
 // How hard a cruiser pushes in a chase. At one or two stars the DPD follows a car without
-// touching it: it holds a gap and never uses more than 60% of its top speed. From three stars
-// the lead cruiser closes in and rams; the rest hold back and box him in at 75%.
-export const PURSUIT = { tail: [0, 25, 25, 14, 14, 14], topShare: [0, 0.6, 0.6, 0.75, 0.75, 0.75] };
+// touching it: it holds a gap, never uses more than 55% of its top speed, and sees only 50 m,
+// so a fast car can get away. From three stars the lead cruiser closes in and rams; the rest
+// hold back and box him in at 75%, and every car looks 80 m out.
+export const PURSUIT = { tail: [0, 25, 25, 14, 14, 14], topShare: [0, 0.55, 0.55, 0.75, 0.75, 0.75], sight: [80, 50, 50, 80, 80, 80] };
 
 function pursuitSpeed(police, car, state, dist, playerSpeed) {
   const stars = state.wanted.stars;
@@ -261,7 +262,7 @@ export function stepPolice(police, state, world, fleet, dt) {
   let seen = false;
   for (const car of police.units) {
     if (car.ai.mode !== 'pursuit') continue;
-    if (car.ai.dist < POLICE.closeSight || (car.ai.los && car.ai.dist < POLICE.sightCar)) { seen = true; break; }
+    if (car.ai.dist < POLICE.closeSight || car.ai.los) { seen = true; break; }
   }
   if (!seen) {
     for (const o of police.officers) {

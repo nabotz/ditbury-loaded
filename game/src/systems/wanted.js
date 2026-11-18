@@ -17,7 +17,7 @@ export const HEAT = {
   tracked: 6,                         // seconds after a new star that dispatch still has a fix
   searchRadius: (stars) => 70 + stars * 28,
   evadeTime: (stars) => 4 + stars * 2.5, // seconds outside the zone, unseen, to lose the heat
-  escalateAfter: 55,                 // seconds of pursuit before the next star (up to four)
+  escalateAfter: 90,                 // seconds of pursuit before the next star (up to four)
 };
 
 export function createWanted() {
