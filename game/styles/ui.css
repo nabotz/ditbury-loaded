@@ -1,4 +1,62 @@
-html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; color: #fff;
-  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; }
+/* Ditbury Loaded HUD and menus. Sized for 1280x720 and still legible when shrunk to 768x480:
+   key numbers at 30px and up, dark outlines on light text, panels on dark glass. */
+:root {
+  --ink: #fffaf0;
+  --glass: rgba(10, 14, 24, 0.62);
+  --cash: #7dffb2;
+  --star: #ffd23f;
+  --heat: #ff4d5e;
+  --sun: #ff9f43;
+  --sea: #3ec6e0;
+  --outline: 0 2px 0 #000, 0 0 3px #000, 2px 0 0 #000, -2px 0 0 #000, 0 -2px 0 #000;
+  --title: Impact, 'Arial Black', 'Trebuchet MS', sans-serif;
+  --text: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+}
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; color: var(--ink); font-family: var(--text); }
 #world-view, #world-view canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #hud-root { position: fixed; inset: 0; pointer-events: none; }
+
+.hud-status { position: absolute; top: 18px; right: 26px; text-align: right; }
+.hud-stars { font-size: 40px; line-height: 1; letter-spacing: 2px; }
+.hud-stars .star { color: rgba(255, 255, 255, 0.28); text-shadow: 0 2px 0 #000, 0 0 4px #000; }
+.hud-stars .star.on { color: var(--star); text-shadow: var(--outline), 0 0 14px rgba(255, 190, 40, 0.8); }
+.hud-stars.flashing .star.on { animation: starflash 0.5s steps(2) infinite; }
+@keyframes starflash { 50% { color: #6a7cff; } }
+.hud-response { font: bold 22px var(--text); color: #ffe7a3; text-shadow: var(--outline); min-height: 26px; margin-top: 4px; }
+.hud-money { font: 44px var(--title); color: var(--cash); text-shadow: var(--outline); margin-top: 2px; letter-spacing: 1px; }
+.hud-clock { font: bold 22px var(--text); color: var(--ink); text-shadow: var(--outline); }
+
+.hud-objective { position: absolute; top: 18px; left: 22px; max-width: 560px; background: var(--glass); border-left: 6px solid var(--sun);
+  padding: 10px 16px 12px; border-radius: 4px; }
+.obj-title { font: 30px var(--title); letter-spacing: 1px; color: #ffd27a; text-shadow: 0 2px 0 #000; }
+.obj-text { font: bold 24px var(--text); color: var(--ink); line-height: 1.2; margin-top: 2px; }
+.hud-feed { position: absolute; top: 132px; left: 22px; width: 460px; display: flex; flex-direction: column; gap: 8px; }
+.feed-card { background: var(--glass); border-radius: 4px; padding: 8px 14px; border-left: 5px solid var(--sea); }
+.feed-card b { display: block; font: 22px var(--title); letter-spacing: 1px; }
+.feed-card span { font: bold 19px var(--text); color: #dfe8f0; }
+.feed-crime { border-left-color: var(--heat); }
+.feed-crime b { color: #ff8a95; }
+.feed-good b { color: var(--cash); }
+.feed-phone { border-left-color: #b98cff; }
+.feed-phone b { color: #d5bbff; }
+
+.hud-radar { position: absolute; left: 22px; bottom: 18px; width: 250px; }
+.hud-district { font: 26px var(--title); letter-spacing: 1px; text-shadow: var(--outline); margin-bottom: 6px; color: var(--ink); }
+#hud-minimap { display: block; width: 250px; height: 250px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.55), 0 6px 18px rgba(0, 0, 0, 0.5); }
+.hud-bars { display: flex; gap: 8px; margin-top: 10px; }
+.bar { height: 12px; flex: 1; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(0, 0, 0, 0.8); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 100%; }
+.bar-health i { background: linear-gradient(#5dff8a, #22b553); }
+.bar-armor i { background: linear-gradient(#6fc3ff, #2b7fd6); }
+.bar-damage i { background: linear-gradient(#ffd27a, #ff8a3d); }
+
+.hud-vehicle { position: absolute; right: 26px; bottom: 22px; text-align: right; width: 240px; transition: opacity 0.3s; }
+.veh-speed b { font: 72px var(--title); text-shadow: var(--outline); }
+.veh-speed span { font: bold 22px var(--text); margin-left: 6px; text-shadow: var(--outline); }
+.veh-name { font: bold 22px var(--text); color: #ffd27a; text-shadow: var(--outline); margin: 2px 0 6px; }
+
+.hud-banner { position: absolute; right: 30px; bottom: 170px; text-align: right; opacity: 0; }
+.banner-name { font: 58px var(--title); letter-spacing: 2px; color: #fff; text-shadow: var(--outline), 0 0 24px rgba(255, 140, 60, 0.7); }
+.banner-tag { font: italic bold 22px var(--text); color: #ffe2b8; text-shadow: var(--outline); }
+.hud-subtitle { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); max-width: 760px; text-align: center;
+  font: bold 26px var(--text); background: rgba(0, 0, 0, 0.55); padding: 6px 16px; border-radius: 4px; opacity: 0; }
