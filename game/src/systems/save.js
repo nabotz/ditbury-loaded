@@ -1,0 +1,76 @@
+// Saving Ditbury: an autosave every minute of play and a proper save at Andrei's flat in Old
+// Ditbury, both in localStorage. Settings live in their own key so a new game keeps them.
+
+export const SAVE_KEY = 'ditbury-loaded/save-v1';
+export const SETTINGS_KEY = 'ditbury-loaded/settings-v1';
+export const AUTOSAVE_EVERY = 60;
+export const DEFAULT_SETTINGS = { sensitivity: 1, invertY: false, volume: 0.8, fov: 62 };
+
+const store = {
+  read(key) {
+    try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; }
+  },
+  write(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+  },
+};
+
+export function hasSave() {
+  return !!store.read(SAVE_KEY);
+}
+
+export function saveGame(state, where) {
+  const p = state.player;
+  const snapshot = {
+    version: 1, where, time: state.time, hour: state.hour, money: state.money,
+    player: { x: p.x, z: p.z, heading: p.heading, health: p.health, armor: p.armor },
+    stats: state.stats, story: state.story ?? {},
+  };
+  return store.write(SAVE_KEY, snapshot);
+}
+
+export function loadGame(state) {
+  const s = store.read(SAVE_KEY);
+  if (!s || s.version !== 1) return false;
+  state.time = s.time;
+  state.hour = s.hour;
+  state.money = s.money;
+  Object.assign(state.player, s.player, { mode: 'foot', car: null, vx: 0, vz: 0 });
+  Object.assign(state.stats, s.stats);
+  state.story = s.story;
+  return s.where;
+}
+
+export function loadSettings() {
+  return { ...DEFAULT_SETTINGS, ...(store.read(SETTINGS_KEY) ?? {}) };
+}
+
+export function storeSettings(settings) {
+  store.write(SETTINGS_KEY, settings);
+}
+
+// One line for the title screen and pause menu: where and when the last save was made.
+export function describeSave() {
+  const s = store.read(SAVE_KEY);
+  if (!s) return null;
+  const h = Math.floor(s.hour);
+  const m = Math.floor((s.hour - h) * 60);
+  const where = s.where === 'safehouse' ? "Andrei's flat" : 'autosave';
+  return `Last save: ${where}, ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · $${Math.floor(s.money).toLocaleString('en-US')}`;
+}
+
+// Autosave timer and the safehouse door: saving there needs a clean record.
+export function stepSaving(state, safehouse, dt, onSaved) {
+  state.autosaveIn = (state.autosaveIn ?? AUTOSAVE_EVERY) - dt;
+  if (state.autosaveIn <= 0) {
+    state.autosaveIn = AUTOSAVE_EVERY;
+    if (state.wanted.stars === 0 && state.player.mode !== 'entering' && saveGame(state, 'auto')) onSaved('auto');
+  }
+  const p = state.player;
+  const atDoor = p.mode === 'foot' && Math.hypot(p.x - safehouse.x, p.z - safehouse.z) < 2.2;
+  if (atDoor && !state.atSafehouse) {
+    if (state.wanted.stars > 0) onSaved('hot');
+    else if (saveGame(state, 'safehouse')) onSaved('safehouse');
+  }
+  state.atSafehouse = atDoor;
+}

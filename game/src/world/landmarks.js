@@ -137,6 +137,7 @@ function pierAndWheel(lm) {
   }, { repeat: false });
   const arch = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.8), new THREE.MeshBasicMaterial({ map: sign, toneMapped: false, side: THREE.DoubleSide }));
   arch.position.set(PIER.x0 + 7, 6.5, PIER.z0 + 2);
+  arch.rotation.y = Math.PI; // reads from the boardwalk side
   group.add(arch);
   for (const x of [PIER.x0, PIER.x1]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8, 0.6), new THREE.MeshStandardMaterial({ color: '#10213a' }));

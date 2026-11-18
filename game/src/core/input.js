@@ -60,7 +60,7 @@ export function createInput(target) {
   window.addEventListener('blur', () => down.clear());
   target.addEventListener('mousedown', () => {
     input.mouseDown = true;
-    if (!input.locked && target.requestPointerLock) target.requestPointerLock();
+    if (!input.locked && target.requestPointerLock) target.requestPointerLock()?.catch?.(() => {});
   });
   window.addEventListener('mouseup', () => { input.mouseDown = false; });
   document.addEventListener('pointerlockchange', () => {

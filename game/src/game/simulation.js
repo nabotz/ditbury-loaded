@@ -1,24 +1,24 @@
 // One simulation step of Ditbury, systems in a fixed order: Andrei (on foot, getting in, or at
 // the wheel), traffic drivers, the police, every car's physics, the crowd, the wanted level, then
 // the consequences of what happened this step (crimes reported, people scared, arrests).
-import { createGameState, CLOCK_RATE } from '../core/game-state.js';
-import { createRng } from '../core/seeded-rng.js';
-import { stepOnFoot } from '../player/on-foot.js';
-import { playerCarControls, rideAlong } from '../player/driving.js';
-import { createFleet } from '../vehicles/vehicles.js';
-import { findCarToEnter, startEntering, stepEnterExit } from '../vehicles/enter-exit.js';
-import { canCarjack, startCarjack, finishCarjack } from '../vehicles/carjack.js';
-import { createTraffic, stepTraffic, spawnTrafficCar, panicTraffic, TRAFFIC } from '../ai/traffic.js';
-import { createCrowd, stepCrowd, spawnPedestrian, scarePeople, CROWD } from '../ai/pedestrians.js';
-import { createPolice, stepPolice, policeWitness } from '../ai/police.js';
 import { createWanted, stepWanted } from '../systems/wanted.js';
 import { reportCrime } from '../systems/crimes.js';
+import { createPolice, stepPolice, policeWitness } from '../ai/police.js';
+import { createTraffic, stepTraffic, spawnTrafficCar, panicTraffic, TRAFFIC } from '../ai/traffic.js';
+import { createCrowd, stepCrowd, spawnPedestrian, scarePeople, CROWD } from '../ai/pedestrians.js';
+import { canCarjack, startCarjack, finishCarjack } from '../vehicles/carjack.js';
+import { createFleet } from '../vehicles/vehicles.js';
+import { findCarToEnter, startEntering, stepEnterExit } from '../vehicles/enter-exit.js';
+import { stepOnFoot } from '../player/on-foot.js';
+import { playerCarControls, rideAlong } from '../player/driving.js';
+import { createGameState, CLOCK_RATE } from '../core/game-state.js';
+import { createRng } from '../core/seeded-rng.js';
 
-export function createSimulation(scene, world, seed) {
+export function createSimulation(scene, world, seed, carMeshes) {
   const home = world.city.landmarks.safehouse;
   const state = createGameState(seed, { x: home.x, z: home.z, heading: Math.PI });
   state.wanted = createWanted();
-  const fleet = createFleet(scene);
+  const fleet = createFleet(scene, carMeshes);
   for (const spot of world.city.parking) fleet.spawn(spot.type, spot.x, spot.z, spot.heading).persistent = true;
   const traffic = createTraffic(createRng(seed * 13 + 5));
   const crowd = createCrowd(scene, createRng(seed * 17 + 3));

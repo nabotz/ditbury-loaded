@@ -1,19 +1,29 @@
 // Ditbury Loaded: boot the renderer, build the city from the seed, start the simulation and the
-// fixed-step loop. Systems live in their own modules; this file only wires them together and
-// moves the game between its phases (play, result card).
+// fixed-step loop. Systems live in their own modules; this file wires them together and moves
+// the game between its phases: title, play, paused (menu, map, settings) and result cards.
 import * as THREE from 'three';
-import { startFixedStepLoop, SIM_DT } from './core/fixed-step-loop.js';
-import { createInput } from './core/input.js';
-import { buildCityScene } from './world/city-scene.js';
 import { createSimulation } from './game/simulation.js';
+import { clearWanted } from './systems/wanted.js';
+import { dismissPolice } from './ai/police.js';
 import { settleOutcome } from './game/respawn.js';
-import { createAndreiBody } from './player/andrei.js';
-import { createChaseCamera } from './render/chase-camera.js';
-import { syncScene } from './render/scene-sync.js';
 import { createHud } from './ui/hud.js';
 import { buildHudView, feedForEvents } from './ui/hud-view.js';
 import { paintCityMap } from './ui/minimap.js';
 import { createResultCard } from './ui/result-cards.js';
+import { createTitleScreen } from './ui/title-screen.js';
+import { createPauseMenu } from './ui/pause-menu.js';
+import { createSettingsPanel } from './ui/settings.js';
+import { createCityMap } from './ui/city-map.js';
+import { saveGame, loadGame, describeSave, stepSaving, loadSettings, storeSettings } from './systems/save.js';
+import { createChaseCamera, CAMERA_TUNING } from './render/chase-camera.js';
+import { flyoverCamera } from './render/flyover-camera.js';
+import { createMarkers } from './render/markers.js';
+import { syncScene } from './render/scene-sync.js';
+import { createAndreiBody } from './player/andrei.js';
+import { startFixedStepLoop, SIM_DT } from './core/fixed-step-loop.js';
+import { createInput } from './core/input.js';
+import { createGameState } from './core/game-state.js';
+import { buildCarMesh, syncCarMesh } from './vehicles/car-models.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);
@@ -28,26 +38,139 @@ document.getElementById('world-view').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 4000);
+// the city's meshes are set dressing, loaded after the rules of the game
+const { buildCityScene } = await import('./world/city-scene.js');
 const world = buildCityScene(scene, renderer, seed);
-const sim = createSimulation(scene, world, seed);
+const sim = createSimulation(scene, world, seed, { build: buildCarMesh, sync: syncCarMesh });
 const { state } = sim;
 const input = createInput(renderer.domElement);
 const cam = createChaseCamera(camera);
-cam.yaw = Math.PI;
 const andrei = createAndreiBody(scene);
-const hudRoot = document.getElementById('hud-root');
-const hud = createHud(hudRoot, paintCityMap(world.city));
+const cityMap = paintCityMap(world.city);
+const hud = createHud(document.getElementById('hud-root'), cityMap);
 const resultCard = createResultCard(document.body);
-const blips = [
-  { ...world.city.landmarks.safehouse, kind: 'safehouse' },
-  { ...world.city.landmarks.towYard, kind: 'yard' },
-];
+const { safehouse, towYard, hyperflop } = world.city.landmarks;
+const blips = [{ ...safehouse, kind: 'safehouse' }, { ...towYard, kind: 'yard' }];
+const markers = createMarkers(scene);
+markers.add(safehouse.x, 0.18, safehouse.z, '#3ddc84');
 let outcome = null;
 
+const settings = loadSettings();
+function applySettings(s) {
+  cam.sensitivity = 0.0026 * s.sensitivity;
+  cam.invertY = s.invertY;
+  CAMERA_TUNING.fovBase = s.fov;
+}
+applySettings(settings);
+const settingsUi = createSettingsPanel(document.body, settings, (s) => { applySettings(s); storeSettings(s); });
+const mapUi = createCityMap(document.body, cityMap);
+const title = createTitleScreen(document.body, { onNew: newGame, onContinue: continueGame, onSettings: () => settingsUi.open() });
+const pause = createPauseMenu(document.body, { onResume: resume, onMap: openMap, onSettings: () => settingsUi.open(), onQuit: quitToTitle });
+
+// ---- phases ----
+function showTitle() {
+  state.phase = 'title';
+  // the fly-over circles Downtown, so the city comes alive around HYPERFLOP Tower
+  Object.assign(state.player, { x: hyperflop.x - 34, z: hyperflop.z - 39, mode: 'foot', car: null });
+  sim.populate(10, 4);
+  hud.show(false);
+  title.show(describeSave());
+}
+
+function startPlaying() {
+  title.hide();
+  hud.show(true);
+  state.phase = 'play';
+  cam.ready = false;
+  cam.yaw = state.player.heading;
+  if (!api.fixedFrames) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
+}
+
+function resetRun() {
+  const fresh = createGameState(seed, { x: safehouse.x, z: safehouse.z, heading: Math.PI });
+  if (state.player.car) state.player.car.driver = null;
+  clearWanted(state, false);
+  dismissPolice(sim.police, sim.fleet);
+  Object.assign(state.player, fresh.player);
+  state.money = fresh.money;
+  state.atSafehouse = true; // starting on the doorstep is not a reason to save
+  Object.assign(state.stats, fresh.stats);
+  state.story = {};
+}
+
+function newGame() {
+  resetRun();
+  startPlaying();
+  hud.feed.push('DITBURY', 'Andrei is out of a job and out of patience.', 'info', state.time);
+}
+
+function continueGame() {
+  resetRun();
+  if (!loadGame(state)) return newGame();
+  startPlaying();
+  hud.feed.push('WELCOME BACK', describeSave() ?? '', 'good', state.time);
+}
+
+function pauseGame() {
+  if (state.phase !== 'play') return;
+  state.phase = 'paused';
+  pause.show(state, describeSave() ?? 'Not saved yet. Walk into the green ring at Andrei\'s flat to save.');
+  document.exitPointerLock?.();
+}
+
+function resume() {
+  pause.hide();
+  mapUi.close();
+  startPlaying();
+}
+
+function openMap() {
+  if (state.phase === 'play') state.phase = 'paused';
+  pause.hide();
+  const police = sim.police.units.map((c) => ({ x: c.x, z: c.z }));
+  mapUi.open({ player: state.player, police, search: state.wanted.search, blips });
+  document.exitPointerLock?.();
+}
+
+function quitToTitle() {
+  pause.hide();
+  mapUi.close();
+  resetRun();
+  showTitle();
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (settingsUi.visible) return;
+    if (mapUi.visible) resume();
+    else if (state.phase === 'play') pauseGame();
+    else if (state.phase === 'paused') resume();
+  } else if (e.code === 'KeyM') {
+    if (mapUi.visible) resume();
+    else if (state.phase === 'play') openMap();
+  } else if (e.code === 'Enter' && state.phase === 'title') {
+    if (describeSave()) continueGame(); else newGame();
+  }
+});
+document.addEventListener('pointerlockchange', () => {
+  if (!document.pointerLockElement && state.phase === 'play' && !api.fixedFrames) pauseGame();
+});
+
+function onSaved(kind) {
+  if (kind === 'auto') hud.feed.push('AUTOSAVED', 'Progress saved.', 'good', state.time);
+  else if (kind === 'safehouse') hud.feed.push("SAVED AT ANDREI'S FLAT", '14 Calle Mango. The parrots approve.', 'good', state.time);
+  else hud.feed.push('TOO HOT TO SAVE', 'Lose the stars before you lead the DPD home.', 'crime', state.time);
+}
+
 function step(dt) {
-  if (state.phase === 'play') {
+  if (state.phase === 'play' || state.phase === 'title') {
+    if (state.phase === 'title') input.script = {};
     sim.step(input, cam.yaw, dt);
-    feedForEvents(hud.feed, state.events, state.time);
+    if (state.phase === 'title') input.script = null;
+    if (state.phase === 'play') {
+      feedForEvents(hud.feed, state.events, state.time);
+      stepSaving(state, safehouse, dt, onSaved);
+    }
     if (state.phase === 'result') {
       outcome = settleOutcome(sim, state.result.kind);
       resultCard.show(state.result.kind, outcome.details);
@@ -65,19 +188,23 @@ function step(dt) {
 }
 
 let lastFrame = performance.now();
-const api = { ready: false, shotReady: false, fixedFrames: false, sim, state, world, input, cam, hud, camera, renderer, scene };
+const api = { ready: false, shotReady: false, fixedFrames: false, sim, state, world, input, cam, hud, camera, renderer, scene, title, pause, mapUi, newGame, openMap, pauseGame };
 
 function render() {
   const now = performance.now();
   const frameDt = api.fixedFrames ? SIM_DT : Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
   const p = state.player;
-  if (!api.cameraOverride) {
+  world.sky.fogScale = state.phase === 'title' ? 2.4 : 1;
+  if (state.phase === 'title') flyoverCamera(camera, state.time, hyperflop);
+  else if (!api.cameraOverride) {
     cam.update({ x: p.x, y: p.y, z: p.z, heading: p.heading, speed: p.speed }, p.mode === 'car', input.takeMouse(), input.held('lookBack'), world.collision, frameDt);
   }
   syncScene(sim, andrei);
+  andrei.root.visible &&= state.phase !== 'title';
+  markers.update(state.time);
   renderer.render(scene, camera);
-  hud.update(buildHudView(sim, cam, blips, api.objective));
+  if (state.phase !== 'title') hud.update(buildHudView(sim, cam, blips, api.objective));
 }
 
 window.addEventListener('resize', () => {
@@ -95,9 +222,9 @@ api.steps = (n, everyFrame = true) => {
   render();
 };
 api.render = render;
+api.save = () => saveGame(state, 'safehouse');
 window.__ditbury = api;
 
-state.phase = 'play';
 if (params.has('shot')) {
   api.fixedFrames = true;
   const { runShot } = await import('./dev/shot-mode.js');
@@ -105,9 +232,12 @@ if (params.has('shot')) {
   api.shotReady = true;
 } else if (params.has('test')) {
   api.fixedFrames = true;
+  state.phase = 'play';
+  hud.show(true);
   sim.populate();
+  cam.yaw = Math.PI;
 } else {
-  sim.populate();
+  showTitle();
   startFixedStepLoop({ step, render });
 }
 api.ready = true;

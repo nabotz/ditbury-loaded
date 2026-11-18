@@ -79,20 +79,35 @@ const SHOTS = {
     }
     run(api, 70, () => { api.input.script = { forward: 1 }; });
   },
-  // Driving: flat out east past HYPERFLOP Tower, the city lit low and gold.
+  // Driving: flat out west along the beach boulevard into the setting sun.
   drive(api) {
     const { sim } = api;
-    sim.state.hour = 17.35;
-    const car = putInCar(api, 'sports', -260, -94.25, Math.PI / 2, 36, '#ffcc00');
+    sim.state.hour = 17.45;
+    const car = putInCar(api, 'sports', 430, 478.25, -Math.PI / 2, 36, '#ffcc00');
     sim.populate(20, 8);
-    run(api, 120, () => autopilot(api, car, (c) => ({ x: c.x + 30, z: -94.25 })));
+    run(api, 110, () => autopilot(api, car, (c) => ({ x: c.x - 30, z: 478.25 })));
   },
+};
+
+// The title screen as a player first sees it, over the golden-hour fly-over.
+SHOTS.title = (api) => {
+  const { sim } = api;
+  sim.state.hour = 17.5;
+  api.state.phase = 'title';
+  Object.assign(sim.state.player, { x: 14, z: -87 });
+  sim.populate(10, 4);
+  api.hud.show(false);
+  api.title.show(null);
+  run(api, 240);
 };
 
 export async function runShot(api, name) {
   const shot = SHOTS[name];
   if (!shot) throw new Error(`unknown shot ${name}`);
   api.cam.addShake = () => {};
+  document.body.classList.add('shot-mode');
+  api.state.phase = 'play';
+  api.hud.show(true);
   shot(api);
   api.input.script = null;
   for (let i = 0; i < 3; i++) api.render();

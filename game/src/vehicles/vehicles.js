@@ -1,12 +1,12 @@
 // Every car in the city: spawning with a mesh, one physics step for all of them (each with the
 // controls its driver set: the player, traffic, the police, or nobody), crashes into the city and
 // into each other, and keeping meshes in place. Parked cars sleep until something touches them.
+// The meshes come from car-models.js, handed in as { build, sync } so the rules never load art.
 import { CAR_CATALOG } from './car-catalog.js';
-import { buildCarMesh, syncCarMesh } from './car-models.js';
 import { createCar, stepCarPhysics, collideCarWithCity, collideCars, NO_CONTROLS } from './car-physics.js';
 import { emit } from '../core/game-state.js';
 
-export function createFleet(scene) {
+export function createFleet(scene, meshes) {
   const cars = [];
   let nextId = 1;
   const fleet = {
@@ -14,7 +14,7 @@ export function createFleet(scene) {
     spawn(type, x, z, heading, paint) {
       const spec = CAR_CATALOG[type];
       const car = createCar(nextId++, type, spec, x, z, heading, paint ?? spec.paints[0]);
-      car.mesh = buildCarMesh(type, car.paint);
+      car.mesh = meshes.build(type, car.paint);
       scene.add(car.mesh.group);
       cars.push(car);
       return car;
@@ -50,7 +50,7 @@ export function createFleet(scene) {
       for (const car of cars) {
         const far = Math.abs(car.x - focus.x) > 420 || Math.abs(car.z - focus.z) > 420;
         car.mesh.group.visible = !far;
-        if (!far) syncCarMesh(car, time);
+        if (!far) meshes.sync(car, time);
       }
     },
     nearest(x, z, maxDist, filter = () => true) {
