@@ -21,7 +21,8 @@ export const FINAL_SHIFT = {
   startAt: (city) => city.landmarks.safehouse,
   setup(ctx) {
     const home = ctx.city.landmarks.safehouse;
-    ctx.vars.car = ctx.spawnCar('sedan', home.x + 9, roadCoord(2) + 5.2, Math.PI / 2, '#13c6c6');
+    // parked up on the kerb outside the flat, out of the traffic lane
+    ctx.vars.car = ctx.spawnCar('sedan', home.x + 9, roadCoord(2) + 8.4, Math.PI / 2, '#13c6c6');
     ctx.vars.car.owned = true; // his work car: driving it is not a theft
   },
   // the whole job needs the Velora in one piece

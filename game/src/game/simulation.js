@@ -105,9 +105,19 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
 
 // Is anyone (a bystander or the DPD) close enough to hear a shot at (x, z)?
 function heardBy(sim, x, z, radius) {
-  for (const ped of sim.crowd.peds) if (ped.mode !== 'gone' && Math.abs(ped.x - x) < radius && Math.abs(ped.z - z) < radius) return true;
-  return policeWitness(sim.police, sim.world, x, z);
+  return bystanders(sim, x, z, radius, null) || policeWitness(sim.police, sim.world, x, z);
 }
+
+// Someone on their feet near (x, z), other than the victim, who could phone it in.
+const UPRIGHT = new Set(['walk', 'idle', 'flee']);
+function bystanders(sim, x, z, radius, victim) {
+  for (const ped of sim.crowd.peds) {
+    if (ped !== victim && UPRIGHT.has(ped.mode) && Math.abs(ped.x - x) < radius && Math.abs(ped.z - z) < radius) return true;
+  }
+  return false;
+}
+
+const HIT_AND_RUN_SPEED = 5; // m/s: a nudge at walking pace knocks someone over, but is no crime
 
 function handleConsequences(sim) {
   const { state, world, traffic, crowd, police } = sim;
@@ -117,7 +127,7 @@ function handleConsequences(sim) {
       case 'enterCar':
         if (e.jacked) finishCarjack(state, e.car, crowd);
         if (e.car.type === 'police') reportCrime(state, 'stealPoliceCar', e.car.x, e.car.z, true, sim.rng);
-        if (markHot(e.car, state.time) && !e.jacked) state.stats.carsStolen++; // carjacks count in carjack.js
+        if (markHot(e.car, state.time, e.jacked) && !e.jacked) state.stats.carsStolen++; // carjacks count in carjack.js
         break;
       case 'hijack':
         reportCrime(state, 'hijackRobotaxi', e.x, e.z, true, sim.rng);
@@ -126,10 +136,10 @@ function handleConsequences(sim) {
         say(state.dialogue, [['DITBURYOS', e.text]]);
         break;
       case 'carjack':
-        e.report = reportCrime(state, 'carjack', e.x, e.z, witness(e.x, e.z), sim.rng);
+        e.report = reportCrime(state, 'carjack', e.x, e.z, witness(e.x, e.z), sim.rng, bystanders(sim, e.x, e.z, 30, e.victim));
         break;
       case 'pedHit':
-        if (e.byPlayer) e.report = reportCrime(state, 'hitPedestrian', e.x, e.z, witness(e.x, e.z), sim.rng);
+        if (e.byPlayer && e.speed > HIT_AND_RUN_SPEED) e.report = reportCrime(state, 'hitPedestrian', e.x, e.z, witness(e.x, e.z), sim.rng, bystanders(sim, e.x, e.z, 30, e.ped));
         break;
       case 'officerHit':
         if (e.byPlayer) reportCrime(state, 'hitOfficer', e.x, e.z, true, sim.rng);
@@ -142,7 +152,7 @@ function handleConsequences(sim) {
         break;
       case 'personHit':
         if (!e.byPlayer) break;
-        if (e.kind === 'ped') e.report = reportCrime(state, e.how === 'punch' ? 'assault' : 'shootCivilian', e.x, e.z, witness(e.x, e.z), sim.rng);
+        if (e.kind === 'ped') e.report = reportCrime(state, e.how === 'punch' ? 'assault' : 'shootCivilian', e.x, e.z, witness(e.x, e.z), sim.rng, e.how !== 'punch' || bystanders(sim, e.x, e.z, 30, e.who));
         else if (e.kind === 'officer') reportCrime(state, e.how === 'punch' ? 'hitOfficer' : e.killed ? 'downOfficer' : 'shootOfficer', e.x, e.z, true, sim.rng);
         if (e.killed && e.kind === 'officer') state.stats.officersDowned++;
         if (e.killed && e.kind === 'ped') state.stats.peopleKnocked++;

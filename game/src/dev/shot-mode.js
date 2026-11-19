@@ -100,7 +100,7 @@ const SHOTS = {
     run3.vars.taken = true;
     run3.cars.push(car);
     run3.stage = 2;
-    markHot(car, state.time - 60); // taken a minute ago: its plates are already flagged
+    markHot(car, state.time - 60, true); // taken a minute ago: its plates are already flagged
     addWantedStar(state, 0, 'Stole the HYPERFLOP Ghost prototype', car.x, car.z, 3);
     state.story.card = null;
     state.phone.call = null;

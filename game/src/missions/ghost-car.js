@@ -3,11 +3,23 @@
 // calls DitburyOS the moment he sits down: three stars and police drones. Lose them all and
 // deliver the prototype to Charles, who has questions for its hard drive.
 import { addWantedStar } from '../systems/wanted.js';
-import { placeOnLane, attachDriver } from '../ai/traffic.js';
+import { attachDriver } from '../ai/traffic.js';
 import { lapsAround } from '../ai/route-planner.js';
-import { blockAt } from '../world/road-network.js';
+import { blockAt, laneRun, DIRS } from '../world/road-network.js';
 
 const TEST_LOOP_CRUISE = 11;
+
+// Where the Ghost starts its test loop: halfway along a side of the tower's block, clockwise,
+// on the first side with no car in the way.
+function loopStart(fleet, { i, j }) {
+  const dir = (name) => DIRS.find((d) => d.name === name);
+  const sides = [[i, j, dir('east')], [i + 1, j, dir('south')], [i + 1, j + 1, dir('west')], [i, j + 1, dir('north')]];
+  const spots = sides.map(([k, m, d]) => {
+    const run = laneRun(k, m, d, 1);
+    return { x: (run.from.x + run.to.x) / 2, z: (run.from.z + run.to.z) / 2, heading: Math.atan2(d.x, d.z), dir: d, lane: 1, run };
+  });
+  return spots.find((s) => !fleet.nearest(s.x, s.z, 12)) ?? spots[0];
+}
 
 export const GHOST_CAR = {
   id: 'ghost-car',
@@ -19,12 +31,12 @@ export const GHOST_CAR = {
   startAt: (city) => ({ x: city.landmarks.towYard.gate.x + 5, z: city.landmarks.towYard.gate.z + 7 }),
   setup(ctx) {
     const tower = ctx.city.landmarks.hyperflop;
-    const spot = placeOnLane(ctx.sim.traffic.rng, ctx.sim.fleet, tower, null, 46, 70);
+    const block = blockAt(tower.x, tower.z);
+    const spot = loopStart(ctx.sim.fleet, block);
     const ghost = ctx.spawnCar('ghost', spot.x, spot.z, spot.heading, '#e9edf2');
     attachDriver(ghost, spot, ctx.sim.traffic.rng);
     ghost.ai.cruise = TEST_LOOP_CRUISE;
     ghost.ai.keep = true; // never recycled by the traffic system
-    const block = blockAt(tower.x, tower.z);
     ghost.ai.chooseExit = lapsAround(block.i, block.j);
     ctx.sim.traffic.drivers.push(ghost);
     ctx.vars.ghost = ghost;

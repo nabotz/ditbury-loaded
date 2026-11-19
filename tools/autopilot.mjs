@@ -266,7 +266,7 @@ export function driveTo(g, mods, target, arrive = 6, maxSteps = 4000, opts = {})
       const w = route[0];
       const wl = g.state.wanted;
       const cops = sim.police.units.map((u) => `${Math.round(u.ai.dist ?? 0)}${u.ai.los ? 'L' : ''}`).join('/');
-      trace.push(`${steps}: at ${p.x.toFixed(1)},${p.z.toFixed(1)} v${speed.toFixed(1)} want${want.toFixed(1)} hp${Math.round(car.health)} wp ${w.x.toFixed(0)},${w.z.toFixed(0)}${w.turn ? ' turn' : ''}${w.last ? ' last' : ''} left${route.length}${reverse ? ' REV' : ''} | ★${wl.stars}${wl.seen ? ' seen' : ''} unseen${wl.unseen.toFixed(1)} evade${wl.evade.toFixed(1)}${wl.search ? ' zone' + Math.round(Math.hypot(p.x - wl.search.x, p.z - wl.search.z)) + '/' + Math.round(wl.search.r) : ''} cops ${cops}`);
+      trace.push(`${steps}: at ${p.x.toFixed(1)},${p.z.toFixed(1)} v${speed.toFixed(1)} want${want.toFixed(1)} hp${Math.round(car.health)} wp ${w.x.toFixed(0)},${w.z.toFixed(0)}${w.turn ? ' turn' : ''}${w.last ? ' last' : ''} left${route.length}${reverse ? ' REV' : ''} | ★${wl.stars}${wl.seen ? ' seen' : ''} unseen${wl.unseen.toFixed(1)} evade${wl.evade.toFixed(1)}${wl.search ? ' zone' + Math.round(Math.hypot(p.x - wl.search.x, p.z - wl.search.z)) + '/' + Math.round(wl.search.r) : ''} cops ${cops}${wl.charges.length ? ' charges: ' + wl.charges.join(' / ') : ''}`);
     }
     g.input.script = s;
     g.tick();

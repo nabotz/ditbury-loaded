@@ -9,6 +9,8 @@ import { emit } from '../core/game-state.js';
 export const TRAFFIC = {
   count: 40, spawnMin: 70, spawnMax: 190, despawn: 290, cruise: 13.5, turnSpeed: 6.5,
   brakeDecel: 5, gap: 2.4, panicCruise: 21,
+  passAfter: 2.5, passFor: 6, // seconds behind a stalled car before going round it, and to get by
+  giveUp: 25,                 // seconds stuck before the city quietly tows a car away
 };
 
 export function createTraffic(rng) {
@@ -123,35 +125,41 @@ export function speedControl(car, target) {
   if (err > 0) { c.throttle = Math.min(1, Math.max(0.2, err * 0.35)); c.brake = 0; } else { c.throttle = 0; c.brake = Math.min(1, -err * 0.35); }
 }
 
-// Distance to the nearest thing in this car's lane ahead: cars, Andrei, pedestrians.
-function clearAhead(car, fleet, state, peds) {
+// Distance to the nearest thing in this car's lane ahead (cars, Andrei, pedestrians), the car it
+// is (if a car), and whether a person is in the way. `ignore` is a car being overtaken.
+const ahead = { gap: Infinity, person: false, car: null };
+function clearAhead(car, fleet, state, peds, ignore) {
   const fx = Math.sin(car.heading);
   const fz = Math.cos(car.heading);
-  let gap = Infinity;
-  let person = false;
+  ahead.gap = Infinity;
+  ahead.person = false;
+  ahead.car = null;
   const test = (x, z, halfLen, halfWidth) => {
     const dx = x - car.x;
     const dz = z - car.z;
-    const ahead = dx * fx + dz * fz;
-    if (ahead <= 0 || ahead > 34) return false;
+    const along = dx * fx + dz * fz;
+    if (along <= 0 || along > 34) return false;
     const side = Math.abs(dx * -fz + dz * fx);
     if (side > halfWidth + 1.05) return false;
-    const g = ahead - car.spec.length / 2 - halfLen;
-    if (g < gap) { gap = g; return true; }
+    const g = along - car.spec.length / 2 - halfLen;
+    if (g < ahead.gap) { ahead.gap = g; return true; }
     return false;
   };
   for (const other of fleet.cars) {
-    if (other === car || Math.abs(other.x - car.x) > 36 || Math.abs(other.z - car.z) > 36) continue;
-    test(other.x, other.z, other.spec.length / 2, other.spec.width / 2);
+    if (other === car || other === ignore || Math.abs(other.x - car.x) > 36 || Math.abs(other.z - car.z) > 36) continue;
+    if (test(other.x, other.z, other.spec.length / 2, other.spec.width / 2)) ahead.car = other;
   }
   const p = state.player;
-  if (p.mode === 'foot' && test(p.x, p.z, 0.3, 0.3)) person = true;
+  if (p.mode === 'foot' && test(p.x, p.z, 0.3, 0.3)) { ahead.person = true; ahead.car = null; }
   for (const ped of peds) {
     if (Math.abs(ped.x - car.x) > 30 || Math.abs(ped.z - car.z) > 30 || ped.mode === 'gone') continue;
-    if (test(ped.x, ped.z, 0.3, 0.3)) person = true;
+    if (test(ped.x, ped.z, 0.3, 0.3)) { ahead.person = true; ahead.car = null; }
   }
-  return { gap, person };
+  return ahead;
 }
+
+// A car nobody is going to move: parked, abandoned, or wrecked.
+const stalled = (other) => !other.driver || other.health <= 0;
 
 function driveTraffic(car, state, fleet, peds, rng, dt) {
   const ai = car.ai;
@@ -175,12 +183,15 @@ function driveTraffic(car, state, fleet, peds, rng, dt) {
   const turnNext = ai.route[stopIdx + 1]?.turn;
   if (turnNext && distStop < 34) target = Math.min(target, TRAFFIC.turnSpeed + distStop * 0.25);
   if (ai.route[0]?.turn) target = Math.min(target, TRAFFIC.turnSpeed + 1);
+  let waitingAtLine = false;
+  const room = distStop - car.spec.length / 2 - 0.4;
+  const holdAtLine = () => {
+    target = Math.min(target, Math.sqrt(2 * TRAFFIC.brakeDecel * Math.max(0, room)));
+    waitingAtLine = true;
+  };
   if (stop && stopIdx === 0 && !panicking) {
     const light = signalState(stop.k, stop.m, stop.axis, state.time);
-    const room = distStop - car.spec.length / 2 - 0.4;
-    if (light === 'red' || (light === 'amber' && room > 9)) {
-      target = Math.min(target, Math.sqrt(2 * TRAFFIC.brakeDecel * Math.max(0, room)));
-    }
+    if (light === 'red' || (light === 'amber' && room > 9)) holdAtLine();
   }
   // a driver with a destination (a robotaxi fare) eases to a stop beside it
   const end = ai.goal ? ai.route[ai.route.length - 1] : null;
@@ -191,17 +202,34 @@ function driveTraffic(car, state, fleet, peds, rng, dt) {
     if (ai.arrived) target = 0;
   }
   if (ai.hold > 0) { ai.hold -= dt; target = 0; } // told to wait (the Ghost, polite to pedestrians)
-  const ahead = clearAhead(car, fleet, state, peds);
-  if (ahead.gap < Infinity) target = Math.min(target, Math.max(0, (ahead.gap - TRAFFIC.gap) * 0.9));
-  if (ahead.person && ahead.gap < 10) {
+  const block = clearAhead(car, fleet, state, peds, ai.passing?.car);
+  if (block.gap < Infinity) target = Math.min(target, Math.max(0, (block.gap - TRAFFIC.gap) * 0.9));
+  // don't block the box: with a queue standing just past the crossing, wait at the line
+  if (stop && stopIdx === 0 && block.car && block.gap > room - 0.5 && block.gap < room + 24 && Math.hypot(block.car.vx, block.car.vz) < 2) holdAtLine();
+  if (block.person && block.gap < 10) {
     ai.honk -= dt;
     if (ai.honk <= 0) { ai.honk = 2.5; emit(state, 'honk', { car, x: car.x, z: car.z }); }
   }
+  // stuck behind a car nobody will move: after a moment, pull round it in the other lane
+  const behindStalled = block.car && stalled(block.car) && block.gap < 10 && Math.abs(car.forward) < 1;
+  ai.blocked = behindStalled ? (ai.blocked ?? 0) + dt : 0;
+  if (ai.blocked > TRAFFIC.passAfter && !ai.passing) ai.passing = { car: block.car, left: TRAFFIC.passFor };
+  if (ai.passing) {
+    ai.passing.left -= dt;
+    const p = ai.passing.car;
+    const passed = (p.x - car.x) * fx + (p.z - car.z) * fz < -(car.spec.length + 1);
+    if (passed || ai.passing.left <= 0) ai.passing = null;
+  }
   const look = 5 + Math.abs(car.forward) * 0.45;
   const aim = pursuitPoint(car, ai.route, look);
-  car.controls.steer = steerTowards(car, aim.x, aim.z, look);
+  // passing: aim one lane over, towards the centre from the outer lane, out from the inner one
+  const shift = ai.passing ? (ai.lane === 1 ? -3.5 : 3.5) : 0;
+  car.controls.steer = steerTowards(car, aim.x - fz * shift, aim.z + fx * shift, look);
+  if (ai.passing) target = Math.min(target, TRAFFIC.turnSpeed);
   speedControl(car, target);
-  ai.stuck = target > 2 && Math.abs(car.forward) < 0.5 ? ai.stuck + dt : 0;
+  // stuck: not moving while wanting to, or waiting for anything but a light for too long
+  const waiting = Math.abs(car.forward) < 0.5 && (target > 2 || !waitingAtLine);
+  ai.stuck = waiting ? ai.stuck + dt : 0;
   ai.panic = Math.max(0, ai.panic - dt);
 }
 
@@ -219,7 +247,7 @@ export function stepTraffic(traffic, state, world, fleet, peds, dt) {
   for (const car of traffic.drivers) {
     if (car.ai.keep) continue; // a mission's driver stays where the mission put it
     const far = Math.hypot(car.x - focus.x, car.z - focus.z) > TRAFFIC.despawn;
-    if (far || car.ai.stuck > 12 || car.health <= 0) {
+    if (far || car.ai.stuck > TRAFFIC.giveUp || car.health <= 0) {
       const spot = placeOnLane(traffic.rng, fleet, focus, car);
       if (spot) attachDriver(car, spot, traffic.rng);
     }

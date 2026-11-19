@@ -8,6 +8,7 @@
 import { spawnTrafficCar } from './traffic.js';
 import { planRoute } from './route-planner.js';
 import { doorPoint } from '../vehicles/enter-exit.js';
+import { nearestNode, nodePos } from '../world/road-network.js';
 import { groundHeight } from '../world/ground.js';
 import { emit } from '../core/game-state.js';
 
@@ -23,7 +24,14 @@ export function createRobotaxis(rng) {
   return { rng, ride: null, clock: 0 };
 }
 
-// Phantom brakes and swerves, laid over what the traffic driver decided this step.
+// Phantom brakes and swerves, laid over what the traffic driver decided this step. A glitch
+// only starts on an open stretch of road: inside a crossing it would jam the whole junction.
+function inCrossing(car) {
+  const n = nearestNode(car.x, car.z);
+  const c = nodePos(n.k, n.m);
+  return Math.abs(car.x - c.x) < 16 && Math.abs(car.z - c.z) < 16;
+}
+
 function glitch(car, rng, dt) {
   const gl = (car.glide ??= {
     phantom: rng.range(...ROBOTAXI.phantomEvery), swerve: rng.range(...ROBOTAXI.swerveEvery), glitch: 0, kind: null, side: 1,
@@ -36,6 +44,7 @@ function glitch(car, rng, dt) {
     if (gl.kind === 'phantom') { c.throttle = 0; c.brake = 1; } else c.steer = Math.max(-1, Math.min(1, c.steer + gl.side * ROBOTAXI.swerveSteer));
     return;
   }
+  if ((gl.phantom <= 0 || gl.swerve <= 0) && inCrossing(car)) return;
   if (gl.phantom <= 0) {
     Object.assign(gl, { kind: 'phantom', glitch: ROBOTAXI.phantomFor, phantom: rng.range(...ROBOTAXI.phantomEvery) });
   } else if (gl.swerve <= 0 && Math.abs(car.forward) > 6) {

@@ -6,7 +6,7 @@ import { WEAPONS, WEAPON_ORDER } from '../combat/weapons.js';
 import { SPEAKERS } from '../story/dialogue.js';
 import { phoneView } from '../story/phone.js';
 import { rideView } from '../ai/robotaxis.js';
-import { plateFlagged, HOT } from '../systems/hot-cars.js';
+import { plateFlagged } from '../systems/hot-cars.js';
 
 const TARGET_NAMES = { officer: 'DPD OFFICER', ped: 'BYSTANDER', drone: 'DITBURYOS DRONE' };
 
@@ -74,7 +74,7 @@ function vehicleLine(sim) {
   const name = car.spec.name.toUpperCase();
   if (!car.hot) return name;
   if (plateFlagged(car, state.time)) return `${name} · HOT: PLATES FLAGGED`;
-  return `${name} · HOT IN ${Math.ceil(HOT.grace - (state.time - car.hotSince))} S`;
+  return `${name} · REPORTED IN ${Math.ceil(car.hotAt - state.time)} S`;
 }
 
 // `story` is storyView() from the mission runner: objective, marker, blip, job.
