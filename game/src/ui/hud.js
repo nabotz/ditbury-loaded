@@ -8,6 +8,7 @@ import { createDistrictBanner } from './district-banner.js';
 import { createWeaponHud } from './weapon-hud.js';
 import { createPhoneScreen } from './phone-screen.js';
 import { createMissionCard } from './mission-card.js';
+import { createInteractPrompt } from './interact-prompt.js';
 import { kmh } from '../vehicles/car-catalog.js';
 
 const HUD_HTML = `
@@ -49,6 +50,7 @@ export function createHud(root, cityMap) {
   const weapon = createWeaponHud(root);
   const phone = createPhoneScreen(root);
   const card = createMissionCard(root);
+  const prompt = createInteractPrompt(root);
   const last = {};
   const set = (key, node, value, prop = 'textContent') => {
     if (last[key] === value) return;
@@ -98,6 +100,7 @@ export function createHud(root, cityMap) {
       weapon.update(view.weapon);
       phone.update(view.phone, hhmm);
       card.update(view.card, state);
+      prompt.update(view.prompt);
     },
   };
 }

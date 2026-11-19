@@ -31,6 +31,7 @@ import { createInput } from './core/input.js';
 import { createGameState } from './core/game-state.js';
 import { buildCarMesh, syncCarMesh, repaintCarMesh } from './vehicles/car-models.js';
 import { feedForEvents } from './ui/feed-lines.js';
+import { interactionHint } from './ui/interaction-hint.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);
@@ -249,8 +250,19 @@ function render() {
   renderer.render(scene, camera);
   if (state.phase !== 'title') {
     refreshBlips(story);
-    hud.update(buildHudView(sim, cam, blips, story, camera.fov));
+    const view = buildHudView(sim, cam, blips, story, camera.fov);
+    const hint = interactionHint(sim);
+    view.prompt = hint && { ...hint, screen: toScreen(hint.x, hint.y, hint.z) };
+    hud.update(view);
   }
+}
+
+// A world point on screen, in CSS pixels, or null when it is behind the camera.
+const projected = new THREE.Vector3();
+function toScreen(x, y, z) {
+  projected.set(x, y, z).project(camera);
+  if (projected.z > 1) return null;
+  return { x: (projected.x + 1) / 2 * window.innerWidth, y: (1 - projected.y) / 2 * window.innerHeight };
 }
 
 window.addEventListener('resize', () => {
