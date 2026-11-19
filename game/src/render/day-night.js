@@ -3,18 +3,21 @@
 // sky as the hours turn so glass towers and the bay mirror the right colours.
 import * as THREE from 'three';
 
-// Palettes by hour; the clock blends between neighbours.
+// Palettes by hour; the clock blends between neighbours. The last four fields are the camera's
+// grade for render/post-process.js: how much bright light blooms (`bloom`), from what level
+// (`bright`), a colour multiplier (`tint`) and saturation (`sat`).
+const NIGHT = { top: '#0a1230', horizon: '#232f58', sun: '#9fb4ff', sunI: 0.42, sky: '#5a6fb0', ground: '#1d2130', hemiI: 0.62, fog: '#1c2546', near: 60, far: 760, exposure: 1.12, glow: 1, bloom: 1.7, bright: 0.85, tint: [0.92, 0.97, 1.1], sat: 1.18 };
 export const SKY_KEYS = [
-  { h: 0, top: '#0a1230', horizon: '#1e2a4c', sun: '#8aa2ff', sunI: 0.35, sky: '#4a5f9a', ground: '#1b1f2a', hemiI: 0.45, fog: '#1a2240', near: 60, far: 760, exposure: 0.95, glow: 1 },
-  { h: 5, top: '#0d1636', horizon: '#2a3155', sun: '#8aa2ff', sunI: 0.35, sky: '#4a5f9a', ground: '#1b1f2a', hemiI: 0.45, fog: '#232a48', near: 60, far: 760, exposure: 0.95, glow: 1 },
-  { h: 6.3, top: '#5878b2', horizon: '#f5a57c', sun: '#ffb07a', sunI: 1.3, sky: '#9fb7e0', ground: '#6d5a4a', hemiI: 0.65, fog: '#e5b59a', near: 90, far: 820, exposure: 1.0, glow: 0.5 },
-  { h: 8.5, top: '#4b92df', horizon: '#c4e2f5', sun: '#fff0d8', sunI: 2.7, sky: '#cfe7ff', ground: '#8a7a60', hemiI: 0.9, fog: '#c6e0f0', near: 140, far: 1000, exposure: 1.0, glow: 0 },
-  { h: 13, top: '#2c84e6', horizon: '#c2e4f8', sun: '#ffffff', sunI: 3.1, sky: '#d6ecff', ground: '#8f8068', hemiI: 0.95, fog: '#c9e5f5', near: 150, far: 1050, exposure: 1.0, glow: 0 },
-  { h: 16.3, top: '#3a84d6', horizon: '#f0d4ac', sun: '#ffe2b0', sunI: 2.9, sky: '#d8e6f5', ground: '#93785a', hemiI: 0.85, fog: '#ead5b8', near: 130, far: 980, exposure: 1.0, glow: 0 },
-  { h: 17.6, top: '#4a7ec6', horizon: '#ffb26a', sun: '#ffac5c', sunI: 3.0, sky: '#f2cda6', ground: '#7a5a40', hemiI: 0.8, fog: '#f0b88c', near: 110, far: 900, exposure: 1.05, glow: 0.1 },
-  { h: 18.6, top: '#3a4f8f', horizon: '#ff7d55', sun: '#ff7840', sunI: 1.6, sky: '#c98aa0', ground: '#4a3a40', hemiI: 0.6, fog: '#c47c70', near: 90, far: 850, exposure: 1.0, glow: 0.65 },
-  { h: 19.7, top: '#18214d', horizon: '#5d4377', sun: '#9a86ff', sunI: 0.45, sky: '#6464a0', ground: '#2a2430', hemiI: 0.45, fog: '#352c55', near: 70, far: 780, exposure: 0.95, glow: 1 },
-  { h: 24, top: '#0a1230', horizon: '#1e2a4c', sun: '#8aa2ff', sunI: 0.35, sky: '#4a5f9a', ground: '#1b1f2a', hemiI: 0.45, fog: '#1a2240', near: 60, far: 760, exposure: 0.95, glow: 1 },
+  { h: 0, ...NIGHT },
+  { h: 5, ...NIGHT, top: '#0d1636', horizon: '#2a3155', fog: '#232a48' },
+  { h: 6.3, top: '#5878b2', horizon: '#f5a57c', sun: '#ffb07a', sunI: 1.3, sky: '#9fb7e0', ground: '#6d5a4a', hemiI: 0.65, fog: '#e5b59a', near: 90, far: 820, exposure: 1.0, glow: 0.5, bloom: 1.2, bright: 1.4, tint: [1.06, 0.98, 0.94], sat: 1.12 },
+  { h: 8.5, top: '#3f8ae0', horizon: '#bfe0f2', sun: '#fff0d6', sunI: 2.9, sky: '#cde3f5', ground: '#9a8460', hemiI: 0.78, fog: '#c4e0ee', near: 150, far: 1100, exposure: 1.0, glow: 0, bloom: 0.7, bright: 3.2, tint: [1.03, 1, 0.95], sat: 1.16 },
+  { h: 13, top: '#237fe8', horizon: '#b4dcf4', sun: '#fff6e6', sunI: 3.4, sky: '#cfe4f6', ground: '#a48c62', hemiI: 0.72, fog: '#bcdff2', near: 170, far: 1200, exposure: 1.0, glow: 0, bloom: 0.6, bright: 3.6, tint: [1.05, 1.0, 0.93], sat: 1.2 },
+  { h: 16.3, top: '#3380d8', horizon: '#f0d4ac', sun: '#ffe2b0', sunI: 3.0, sky: '#d8e4f0', ground: '#9c7c58', hemiI: 0.78, fog: '#ead5b8', near: 140, far: 1050, exposure: 1.0, glow: 0, bloom: 0.8, bright: 2.8, tint: [1.06, 1, 0.92], sat: 1.18 },
+  { h: 17.6, top: '#3f73c4', horizon: '#ffa85a', sun: '#ffa552', sunI: 3.1, sky: '#f2c9a0', ground: '#7a5a40', hemiI: 0.78, fog: '#f2ae7c', near: 120, far: 1000, exposure: 1.05, glow: 0.1, bloom: 1.1, bright: 2.2, tint: [1.1, 0.99, 0.86], sat: 1.2 },
+  { h: 18.6, top: '#3a4f8f', horizon: '#ff7d55', sun: '#ff7840', sunI: 1.6, sky: '#c98aa0', ground: '#4a3a40', hemiI: 0.6, fog: '#c47c70', near: 90, far: 850, exposure: 1.0, glow: 0.65, bloom: 1.4, bright: 1.3, tint: [1.08, 0.95, 0.94], sat: 1.22 },
+  { h: 19.7, top: '#18214d', horizon: '#5d4377', sun: '#9a86ff', sunI: 0.45, sky: '#6464a0', ground: '#2a2430', hemiI: 0.5, fog: '#352c55', near: 70, far: 780, exposure: 1.05, glow: 1, bloom: 1.6, bright: 0.9, tint: [0.97, 0.94, 1.1], sat: 1.18 },
+  { h: 24, ...NIGHT },
 ];
 
 const SKY_VERT = `varying vec3 vDir;
@@ -88,6 +91,8 @@ export function createDayNight(scene, renderer) {
 
   const state = {
     sky, sun, hemi, glow: 0, sunDir: new THREE.Vector3(),
+    uniforms, // the sky's colours, which the bay reflects
+    grade: { bloom: 1, threshold: 2, tint: new THREE.Color(1, 1, 1), saturation: 1.1 },
     fogScale: 1, // the title fly-over sees the whole city, so it thins the haze
     // Sets every light for the hour (0-24), centring the sun's shadow box on `focus`.
     update(hour, focus) {
@@ -106,6 +111,11 @@ export function createDayNight(scene, renderer) {
       renderer.toneMappingExposure = a.exposure + (b.exposure - a.exposure) * t;
       state.glow = a.glow + (b.glow - a.glow) * t;
       uniforms.uStars.value = state.glow;
+      const g = state.grade;
+      g.bloom = a.bloom + (b.bloom - a.bloom) * t;
+      g.threshold = a.bright + (b.bright - a.bright) * t;
+      g.saturation = a.sat + (b.sat - a.sat) * t;
+      g.tint.setRGB(a.tint[0] + (b.tint[0] - a.tint[0]) * t, a.tint[1] + (b.tint[1] - a.tint[1]) * t, a.tint[2] + (b.tint[2] - a.tint[2]) * t);
       // the sun rises over the eastern hills and sets into the bay's western haze
       const h = ((hour % 24) + 24) % 24;
       const day = h >= 6 && h <= 18.9;

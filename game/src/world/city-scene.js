@@ -10,6 +10,7 @@ import { buildBayAndHills } from './bay-and-hills.js';
 import { buildBillboards } from './billboards.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildShopSigns } from './shop-signs.js';
+import { buildNeonSigns } from './neon-signs.js';
 import { createDayNight } from '../render/day-night.js';
 
 export function buildCityScene(scene, renderer, seed) {
@@ -25,6 +26,7 @@ export function buildCityScene(scene, renderer, seed) {
     billboards: buildBillboards(city),
     landmarks: buildLandmarks(city),
     signs: buildShopSigns(city),
+    neonSigns: buildNeonSigns(city),
   };
   for (const layer of Object.values(layers)) scene.add(layer.group);
   let lastSignalUpdate = -1;
@@ -37,7 +39,7 @@ export function buildCityScene(scene, renderer, seed) {
     // Per rendered frame: light for the hour, animated water and wheel, signal lamps at 5 Hz.
     update(simTime, hour, focus) {
       sky.update(hour, focus);
-      layers.bay.update(simTime);
+      layers.bay.update(simTime, sky);
       layers.landmarks.update(simTime);
       if (Math.abs(simTime - lastSignalUpdate) > 0.2) {
         lastSignalUpdate = simTime;
@@ -50,6 +52,7 @@ export function buildCityScene(scene, renderer, seed) {
         layers.billboards.setNightGlow(sky.glow);
         layers.landmarks.setNightGlow(sky.glow);
         layers.signs.setNightGlow(sky.glow);
+        layers.neonSigns.setNightGlow(sky.glow);
       }
     },
   };

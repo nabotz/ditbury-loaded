@@ -1,8 +1,15 @@
-// Instanced street furniture: palms, street lights and the traffic signals whose lamps follow
-// the road network's signal phases. Thousands of objects, a few draw calls.
+// Instanced street furniture: palms, street lights (with pools and cones of light after dark)
+// and the traffic signals whose lamps follow the road network's signal phases. Thousands of
+// objects, a few draw calls.
 import * as THREE from 'three';
 import { GeometryBuilder, at } from '../render/geometry-builder.js';
+import { createLightPools, createLightCones } from '../render/light-pools.js';
 import { BLOCK_HALF, ROAD_HALF, CURB_HEIGHT, BLOCKS, LOT_HALF, roadCoord, exitsFrom, signalState, COAST_Z } from './road-network.js';
+import { districtAt } from './districts.js';
+
+// Downtown has cold white LED lamps; the rest of Ditbury still burns warm sodium.
+const LAMP_TINT = { downtown: '#dfe9ff', sunpier: '#ffc4a0' };
+const lampTint = (x, z) => LAMP_TINT[districtAt(x, z).id] ?? '#ffc27a';
 
 function palmGeometry() {
   const g = new GeometryBuilder();
@@ -96,14 +103,18 @@ export function buildStreetProps(city) {
   const poleMesh = new THREE.InstancedMesh(streetLightGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.4 }), lights.length);
   const lampMat = new THREE.MeshBasicMaterial({ color: '#fff1c8', toneMapped: false });
   const lampMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.08, 0.28), lampMat, lights.length);
+  const heads = [];
   lights.forEach(([x, z, ry], i) => {
     const y = CURB_HEIGHT;
     poleMesh.setMatrixAt(i, at(x, y, z, ry));
     const local = new THREE.Vector3(-2.2, 7.04, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry);
     lampMesh.setMatrixAt(i, at(x + local.x, y + local.y, z + local.z, ry));
+    heads.push({ x: x + local.x, y: y + local.y - 0.05, z: z + local.z, colour: lampTint(x, z) });
   });
   poleMesh.castShadow = true;
-  group.add(poleMesh, lampMesh);
+  const pools = createLightPools(heads, { radius: 8.5, colour: '#ffffff' });
+  const cones = createLightCones(heads, { height: 7, radius: 3.6, colour: '#ffffff' });
+  group.add(poleMesh, lampMesh, pools.mesh, cones.mesh);
 
   // one signal per arm of every crossing, on the near right corner of the approaching lanes
   const signals = [];
@@ -135,7 +146,12 @@ export function buildStreetProps(city) {
   return {
     group,
     signals,
-    setNightGlow(glow) { lampMat.color.setScalar(0.35 + glow * 1.4); },
+    setNightGlow(glow) {
+      lampMat.color.setScalar(0.35 + glow * 2.6);
+      const dark = Math.max(0, glow - 0.15) / 0.85; // lamps switch on as the sun goes down
+      pools.setStrength(dark * 0.3);
+      cones.setStrength(dark * 0.05);
+    },
     updateSignals(t) {
       signals.forEach((s, i) => {
         const state = signalState(s.k, s.m, s.axis, t);

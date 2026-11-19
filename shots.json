@@ -1,8 +1,8 @@
 [
   {
     "name": "1-ghost-chase.jpg",
-    "query": "?shot=ghostChase&seed=1",
-    "shows": "Cover: GHOST CAR chase at golden hour, three stars, DitburyOS drones and DPD cruisers on Andrei, traffic and robotaxis ahead, minimap and objective line"
+    "query": "?shot=boulevardChase&seed=1",
+    "shows": "Cover: GHOST CAR chase west along the Sunpier beach boulevard at sunset, three stars, DPD cruisers closing in and DitburyOS drones with a searchlight, the bay, pier, Ferris wheel, palms and neon hotels, minimap and objective line"
   },
   {
     "name": "2-job-done.jpg",
@@ -17,6 +17,6 @@
   {
     "name": "4-title.jpg",
     "query": "?shot=title&seed=1",
-    "shows": "Title screen: Ditbury Loaded over the bay city"
+    "shows": "Title screen: Ditbury Loaded over the bay city at sunset, its lights coming on"
   }
 ]

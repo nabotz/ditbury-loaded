@@ -24,12 +24,13 @@ import { syncScene } from './render/scene-sync.js';
 import { createWeaponProps } from './render/weapon-models.js';
 import { createCombatEffects } from './render/combat-effects.js';
 import { createDroneArt } from './render/drone-models.js';
+import { createPostProcess } from './render/post-process.js';
 import { dismissDrones } from './ai/drones.js';
 import { createAndreiBody } from './player/andrei.js';
 import { startFixedStepLoop, SIM_DT } from './core/fixed-step-loop.js';
 import { createInput } from './core/input.js';
 import { createGameState } from './core/game-state.js';
-import { buildCarMesh, syncCarMesh, repaintCarMesh } from './vehicles/car-models.js';
+import { buildCarMesh, syncCarMesh, repaintCarMesh, setCarLightsGlow } from './vehicles/car-models.js';
 import { feedForEvents } from './ui/feed-lines.js';
 import { interactionHint } from './ui/interaction-hint.js';
 
@@ -49,7 +50,8 @@ const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerH
 // the city's meshes are set dressing, loaded after the rules of the game
 const { buildCityScene } = await import('./world/city-scene.js');
 const world = buildCityScene(scene, renderer, seed);
-const sim = createSimulation(scene, world, seed, { build: buildCarMesh, sync: syncCarMesh, repaint: repaintCarMesh });
+const post = createPostProcess(renderer, world.sky.grade);
+const sim =createSimulation(scene, world, seed, { build: buildCarMesh, sync: syncCarMesh, repaint: repaintCarMesh });
 const { state } = sim;
 const input = createInput(renderer.domElement);
 const cam = createChaseCamera(camera);
@@ -243,11 +245,12 @@ function render() {
   world.sky.fogScale = state.phase === 'title' ? 2.4 : 1;
   updateCamera(frameDt);
   syncScene(sim, art);
+  setCarLightsGlow(world.sky.glow);
   art.andrei.root.visible &&= state.phase !== 'title';
   const story = storyView(sim);
   placeJobMarker(story);
   markers.update(state.time);
-  renderer.render(scene, camera);
+  post.render(scene, camera);
   if (state.phase !== 'title') {
     refreshBlips(story);
     const view = buildHudView(sim, cam, blips, story, camera.fov);
@@ -267,6 +270,7 @@ function toScreen(x, y, z) {
 
 window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
+  post.setSize();
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
 });

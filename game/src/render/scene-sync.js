@@ -15,6 +15,6 @@ export function syncScene(sim, art) {
   syncPolice(police, state.time);
   art.weapons.sync(sim, art.andrei, state.time);
   art.effects.update(state);
-  art.drones.sync(sim.drones.list, state.time, p);
+  art.drones.sync(sim.drones.list, state.time, p, world.sky.glow);
   world.update(state.time, state.hour, p);
 }

@@ -1,5 +1,5 @@
 // Every texture in Ditbury is painted here on a canvas at load time: facades with lit and dark
-// windows, road markings, crossings, paving, sand and the bay's ripples. No image files.
+// windows, road markings, crossings, paving, sand and boardwalk planks. No image files.
 import * as THREE from 'three';
 import { createRng } from '../core/seeded-rng.js';
 
@@ -219,30 +219,4 @@ export function planksTexture() {
     }
     grit(ctx, w, h, rng, 1500, 'rgba(255,255,255,0.06)', 'rgba(0,0,0,0.1)');
   });
-}
-
-// Ripple normals for the bay: a few crossing sine swells, written as a tangent-space normal map.
-export function waterNormalTexture() {
-  return canvasTexture(256, 256, (ctx, w, h) => {
-    const img = ctx.createImageData(w, h);
-    const waves = [[3, 1, 0.9], [-2, 4, 0.6], [5, -3, 0.4], [1, 7, 0.25]];
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        let dx = 0;
-        let dy = 0;
-        for (const [kx, ky, a] of waves) {
-          const ph = ((x * kx + y * ky) / w) * Math.PI * 2;
-          dx += Math.cos(ph) * kx * a * 0.06;
-          dy += Math.cos(ph) * ky * a * 0.06;
-        }
-        const len = Math.hypot(dx, dy, 1);
-        const i = (y * w + x) * 4;
-        img.data[i] = ((-dx / len) * 0.5 + 0.5) * 255;
-        img.data[i + 1] = ((-dy / len) * 0.5 + 0.5) * 255;
-        img.data[i + 2] = ((1 / len) * 0.5 + 0.5) * 255;
-        img.data[i + 3] = 255;
-      }
-    }
-    ctx.putImageData(img, 0, 0);
-  }, { colour: false });
 }

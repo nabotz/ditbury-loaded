@@ -12,6 +12,11 @@ const STYLE_LOOK = {
   neon: { roughness: 0.7, metalness: 0.05 },
   villas: { roughness: 0.85, metalness: 0 },
 };
+// how hard the lit windows burn at night: office towers' big panes glow softly, so the bloom
+// does not turn Downtown into a wall of white squares; homes and hotels glow warm and bright
+const WINDOW_GLOW = { lowrise: 1.1, towers: 0.55, industrial: 0.8, neon: 1.05, villas: 1.1 };
+// and in what colour: lamplight at home, cold LED panels in the offices
+const WINDOW_LIGHT = { lowrise: '#ffd394', towers: '#b9d2ff', industrial: '#ffe2b4', neon: '#ffe0c4', villas: '#ffd394' };
 
 export function buildBuildingMeshes(city) {
   const group = new THREE.Group();
@@ -40,7 +45,7 @@ export function buildBuildingMeshes(city) {
     if (builder.empty) continue;
     const tex = facadeTextures(style, city.seed);
     const mat = new THREE.MeshStandardMaterial({
-      map: tex.map, emissiveMap: tex.emissive, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0,
+      map: tex.map, emissiveMap: tex.emissive, emissive: new THREE.Color(WINDOW_LIGHT[style]), emissiveIntensity: 0,
       vertexColors: true, envMapIntensity: style === 'towers' ? 1.1 : 0.35, ...STYLE_LOOK[style],
     });
     materials[style] = mat;
@@ -64,7 +69,7 @@ export function buildBuildingMeshes(city) {
     group,
     // 0 by day, about 1 at night: lit windows and the neon trim's brightness
     setNightGlow(glow) {
-      for (const m of Object.values(materials)) m.emissiveIntensity = glow * 1.15;
+      for (const [style, m] of Object.entries(materials)) m.emissiveIntensity = glow * WINDOW_GLOW[style];
       neonMat.color.setScalar(0.55 + glow * 1.6);
     },
   };

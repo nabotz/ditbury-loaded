@@ -3,6 +3,7 @@
 // mesh is borrowed when a drone launches and returned when it lands or leaves.
 import * as THREE from 'three';
 import { GeometryBuilder } from './geometry-builder.js';
+import { glowMaterial } from './light-pools.js';
 
 const POOL = 6;
 
@@ -24,6 +25,10 @@ export function createDroneArt(scene) {
   const rotorGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.02, 14);
   const rotorMat = new THREE.MeshBasicMaterial({ color: '#c9d2dc', transparent: true, opacity: 0.35, depthWrite: false });
   const coneGeo = new THREE.ConeGeometry(1, 1, 24, 1, true).translate(0, -0.5, 0);
+  // the beam: soft-edged additive haze, brightest at the drone, so three of them stacked over
+  // Andrei at night light him up without whiting out the screen
+  const beamMat = glowMaterial('cone', '#dff2ff');
+  beamMat.uniforms.uStrength.value = 0.2;
   const pool = [];
   for (let i = 0; i < POOL; i++) {
     const group = new THREE.Group();
@@ -43,7 +48,9 @@ export function createDroneArt(scene) {
     const spot = new THREE.SpotLight('#eaf6ff', 0, 60, 0.32, 0.5, 1.2);
     spot.castShadow = false;
     group.add(spot, spot.target);
-    const cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ color: '#dff2ff', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+    group.scale.setScalar(1.6); // a police drone is built to be seen from the street
+    const cone = new THREE.Mesh(coneGeo, beamMat);
+    cone.renderOrder = 3;
     scene.add(cone);
     group.visible = false;
     cone.visible = false;
@@ -53,8 +60,9 @@ export function createDroneArt(scene) {
   const tmp = new THREE.Vector3();
   const DOWN = new THREE.Vector3(0, -1, 0);
   return {
-    // drones: the simulation's list; focus: Andrei's position
-    sync(drones, time, focus) {
+    // drones: the simulation's list; focus: Andrei's position; glow: the sky's night glow
+    sync(drones, time, focus, glow = 0) {
+      beamMat.uniforms.uStrength.value = 0.38 - glow * 0.2; // a day beam must show against the sun
       for (const slot of pool) if (slot.drone && !drones.includes(slot.drone)) slot.drone = null;
       for (const d of drones) {
         let slot = pool.find((s) => s.drone === d);

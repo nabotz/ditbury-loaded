@@ -1,24 +1,19 @@
 // The bay that wraps Ditbury's south and east shores, the hills that frame it from the land side,
-// and the beach life between: rippling sea, green hills, umbrellas and a lifeguard hut.
+// and the beach life between: the sea (render/sea-material.js), green hills, umbrellas and a
+// lifeguard hut.
 import * as THREE from 'three';
 import { GeometryBuilder } from '../render/geometry-builder.js';
-import { waterNormalTexture } from '../render/canvas-textures.js';
+import { createSeaMaterial } from '../render/sea-material.js';
 import { createRng } from '../core/seeded-rng.js';
 import { SEA_LEVEL } from './ground.js';
 import { CITY_HALF } from './road-network.js';
 
 export function buildBayAndHills(city) {
   const group = new THREE.Group();
-  const normals = waterNormalTexture();
-  normals.repeat.set(160, 160);
-  const seaMat = new THREE.MeshStandardMaterial({
-    color: '#1d8fa3', roughness: 0.12, metalness: 0.15, normalMap: normals, normalScale: new THREE.Vector2(0.55, 0.55),
-    envMapIntensity: 1.0, transparent: true, opacity: 0.94,
-  });
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), seaMat);
+  const water = createSeaMaterial();
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000), water.material);
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = SEA_LEVEL;
-  sea.receiveShadow = true;
   sea.name = 'bay';
   group.add(sea);
 
@@ -66,8 +61,9 @@ export function buildBayAndHills(city) {
 
   return {
     group,
-    update(t) {
-      normals.offset.set(t * 0.004, t * 0.0025);
+    // the waves move with the clock; the water takes its light from the sky for the hour
+    update(t, sky) {
+      water.update(t, sky);
     },
   };
 }

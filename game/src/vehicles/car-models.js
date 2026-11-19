@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GeometryBuilder } from '../render/geometry-builder.js';
 import { canvasTexture } from '../render/canvas-textures.js';
+import { headlightBeamMaterial, headlightBeamGeometry } from '../render/light-pools.js';
 import { CAR_CATALOG } from './car-catalog.js';
 
 // Side profiles: [forward, up] points, front at +forward. `upper` parts are painted, `cabin` is glass.
@@ -110,6 +111,16 @@ const paintMaterial = (hex) => {
 const GLASS = new THREE.MeshStandardMaterial({ color: '#1d2a36', metalness: 0.6, roughness: 0.08, envMapIntensity: 1.4 });
 const TRIM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
 const LIGHTS = new THREE.MeshBasicMaterial({ vertexColors: true });
+// after dark the lamps burn brighter (the bloom picks them up) and throw a fan on the road
+const BEAM = headlightBeamMaterial();
+const beamGeometry = new Map();
+
+// 0 by day, about 1 at night: every car's lamps and headlight beams follow the sky.
+export function setCarLightsGlow(glow) {
+  LIGHTS.color.setScalar(1 + glow * 2.4);
+  BEAM.uniforms.uStrength.value = Math.max(0, glow - 0.2) * 0.45;
+  BEAM.visible = glow > 0.2;
+}
 const WHEEL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
 
 let decals = null;
@@ -176,6 +187,10 @@ export function buildCarMesh(type, paint) {
     group.add(pivot);
     wheels.push({ pivot, spin, front: sz > 0 });
   }
+  if (!beamGeometry.has(type)) beamGeometry.set(type, headlightBeamGeometry(spec.width * 2.4, 16).translate(0, 0.07, spec.length / 2));
+  const beam = new THREE.Mesh(beamGeometry.get(type), BEAM);
+  beam.renderOrder = 2;
+  group.add(beam);
   const extras = {};
   if (type === 'police') {
     const d = decalTextures();

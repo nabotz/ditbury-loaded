@@ -30,7 +30,15 @@ const CONTAINER_COLOURS = ['#c0392b', '#2f6f9f', '#d68a1c', '#3f8f5a', '#7d4fa0'
 const NEON = ['#ff3fa4', '#22e3ff', '#b45cff', '#ffcc33', '#3dffb0'];
 const FLOOR = { lowrise: 3.2, towers: 3.6, industrial: 4, neon: 3.2, villas: 3.4 };
 
-export const BILLBOARD_ADS = ['maddox-os', 'ditcoin', 'hyperflop', 'glide', 'podcast', 'insurance', 'coconut', 'dpd'];
+export const BILLBOARD_ADS = [
+  'maddox-os', 'ditcoin', 'hyperflop', 'glide', 'podcast', 'insurance', 'coconut', 'dpd',
+  'maddox-yacht', 'drone-patrol', 'ditcoin-dip', 'sprayday', 'glide-tip',
+];
+// The beach boulevard's own row of boards on the sand, angled at the traffic each way.
+const BOULEVARD_BOARDS = [
+  { x: 44, ad: 'maddox-yacht', turn: 1 }, { x: 128, ad: 'ditcoin', turn: -1 }, { x: 232, ad: 'drone-patrol', turn: 1 },
+  { x: 372, ad: 'maddox-os', turn: 1 }, { x: 452, ad: 'glide-tip', turn: -1 }, { x: 536, ad: 'coconut', turn: -1 },
+];
 
 export function generateCity(seed) {
   const rng = createRng(seed * 7919 + 17);
@@ -439,6 +447,8 @@ function placeBillboards(city, rng) {
     const top = Math.max(14, tallestNear(city, x, z) + 4);
     city.billboards.push({ x, z, y: Math.min(top, 30), face, ad: BILLBOARD_ADS[n % BILLBOARD_ADS.length], w: 14, h: 6 });
   });
+  // fixed places, no random numbers drawn: the rest of the plan stays as the seed made it
+  for (const b of BOULEVARD_BOARDS) city.billboards.push({ x: b.x, z: COAST_Z + 13, y: 13, face: Math.PI - b.turn * 0.45, ad: b.ad, w: 14, h: 6 });
 }
 
 function tallestNear(city, x, z) {

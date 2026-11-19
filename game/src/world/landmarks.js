@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GeometryBuilder } from '../render/geometry-builder.js';
 import { canvasTexture, facadeTextures } from '../render/canvas-textures.js';
+import { createLightPools } from '../render/light-pools.js';
 import { PIER } from './ground.js';
 import { SEA_LEVEL } from './ground.js';
 
@@ -126,6 +127,26 @@ function pierAndWheel(lm) {
   const spokeMesh = new THREE.Mesh(spokes.build(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 }));
   wheel.add(spokeMesh);
   group.add(mount);
+  // chasing bulbs down every spoke, and a string of lamps along both pier rails
+  const BULB_COLOURS = ['#ff4fb0', '#ffd23f', '#3ee0ff', '#8bff6b'].map((c) => new THREE.Color(c));
+  const bulbMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const spokeBulbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), bulbMat, 16 * 7);
+  for (let k = 0, n = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    for (let i = 1; i <= 7; i++, n++) {
+      const r = (w.r * i) / 8;
+      spokeBulbs.setMatrixAt(n, new THREE.Matrix4().makeTranslation(0, Math.sin(a) * r, Math.cos(a) * r));
+      spokeBulbs.setColorAt(n, BULB_COLOURS[0]);
+    }
+  }
+  wheel.add(spokeBulbs);
+  const string = [];
+  for (let z = PIER.z0 + 8; z < PIER.z1 - 4; z += 3.2) for (const x of [PIER.x0 + 0.15, PIER.x1 - 0.15]) string.push({ x, y: PIER.y + 1.35, z });
+  const stringMat = new THREE.MeshBasicMaterial({ color: '#ffd9a0', toneMapped: false });
+  const stringBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 6, 4), stringMat, string.length);
+  string.forEach((s, i) => stringBulbs.setMatrixAt(i, new THREE.Matrix4().makeTranslation(s.x, s.y, s.z)));
+  const deckPools = createLightPools(string.filter((s, i) => i % 4 === 0).map((s) => ({ ...s, x: (PIER.x0 + PIER.x1) / 2, colour: '#ffcf96' })), { radius: 6, colour: '#ffffff', lift: PIER.y + 0.03 });
+  group.add(stringBulbs, deckPools.mesh);
   // the arch at the pier's entrance
   const sign = canvasTexture(1024, 200, (ctx, cw, ch) => {
     ctx.fillStyle = '#10213a';
@@ -135,16 +156,35 @@ function pierAndWheel(lm) {
     ctx.textAlign = 'center';
     ctx.fillText('SUNPIER', cw / 2, ch * 0.8);
   }, { repeat: false });
-  const arch = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.8), new THREE.MeshBasicMaterial({ map: sign, toneMapped: false, side: THREE.DoubleSide }));
-  arch.position.set(PIER.x0 + 7, 6.5, PIER.z0 + 2);
-  arch.rotation.y = Math.PI; // reads from the boardwalk side
-  group.add(arch);
+  // a panel each way, so the name reads from the boardwalk and from the pier
+  const archMat = new THREE.MeshBasicMaterial({ map: sign, toneMapped: false });
+  for (const turn of [0, Math.PI]) {
+    const arch = new THREE.Mesh(new THREE.PlaneGeometry(14, 2.8), archMat);
+    arch.position.set(PIER.x0 + 7, 6.5, PIER.z0 + 2 + (turn ? -0.02 : 0.02));
+    arch.rotation.y = turn;
+    group.add(arch);
+  }
   for (const x of [PIER.x0, PIER.x1]) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.6, 8, 0.6), new THREE.MeshStandardMaterial({ color: '#10213a' }));
     post.position.set(x, 4, PIER.z0 + 2);
     group.add(post);
   }
-  return { group, update(t) { wheel.rotation.x = t * 0.05; } };
+  return {
+    group,
+    update(t) {
+      wheel.rotation.x = t * 0.05;
+      // the colours chase outwards along the spokes
+      const step = Math.floor(t * 3);
+      for (let n = 0; n < 16 * 7; n++) spokeBulbs.setColorAt(n, BULB_COLOURS[((n % 7) - step + 4000) % 4]);
+      spokeBulbs.instanceColor.needsUpdate = true;
+    },
+    setNightGlow(glow) {
+      bulbMat.color.setScalar(0.45 + glow * 2.2);
+      stringMat.color.set('#ffd9a0').multiplyScalar(0.5 + glow * 2.4);
+      rimMat.color.set('#ff4fb0').multiplyScalar(0.7 + glow * 1.8);
+      deckPools.setStrength(Math.max(0, glow - 0.15) * 0.8);
+    },
+  };
 }
 
 function harbourCranes(cranes, ship) {
@@ -185,7 +225,10 @@ export function buildLandmarks(city) {
   group.add(tower.group, pier.group, harbourCranes(city.landmarks.cranes, city.landmarks.ship));
   return {
     group,
-    setNightGlow: tower.setNightGlow,
+    setNightGlow(glow) {
+      tower.setNightGlow(glow);
+      pier.setNightGlow(glow);
+    },
     update: pier.update,
   };
 }

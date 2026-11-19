@@ -124,6 +124,55 @@ const SHOTS = {
       if (i === 30) say(state.dialogue, [['DITBURYOS', 'CITIZEN, PLEASE HOLD STILL FOR YOUR COMPLIMENTARY ARREST.']]);
     });
   },
+  // GHOST CAR on the Sunpier beach boulevard at sunset: Andrei runs the prototype west towards
+  // Charles's yard with three stars, DitburyOS drones swooping in ahead with their spotlights,
+  // DPD cruisers on his bumper, Glide robotaxis in the traffic, the hotels and the bay alongside.
+  boulevardChase(api) {
+    const { sim } = api;
+    const { state } = sim;
+    const p = state.player;
+    state.hour = 17.95;
+    state.story.done = ['final-shift', 'cold-start', 'paint-job'];
+    state.money = 4150;
+    const yard = sim.world.city.landmarks.towYard;
+    Object.assign(p, { x: yard.gate.x + 5, z: yard.gate.z + 7 });
+    run(api, 2);
+    const job = state.story.active;
+    const ghost = job.vars.ghost;
+    sim.traffic.drivers.splice(sim.traffic.drivers.indexOf(ghost), 1);
+    ghost.ai = null;
+    sim.fleet.remove(ghost);
+    const car = putInCar(api, 'ghost', 476, 478.25, -Math.PI / 2, 30, '#e9edf2');
+    job.vars.ghost = car;
+    job.vars.taken = true;
+    job.cars.push(car);
+    job.stage = 2;
+    markHot(car, state.time - 60, true);
+    addWantedStar(state, 0, 'Stole the HYPERFLOP Ghost prototype', car.x, car.z, 3);
+    state.story.card = null;
+    state.phone.call = null;
+    state.dialogue.queue.length = 0;
+    state.dialogue.line = null;
+    sim.populate(26, 12);
+    for (const c of sim.traffic.drivers.slice()) {
+      if (c.type !== 'robotaxi' && c.z > 468 && c.z < 492 && c.x > 300 && c.x < 500) { c.driver = null; sim.fleet.remove(c); }
+    }
+    robotaxiAt(api, 402, 480, 'west', 1);
+    robotaxiAt(api, 352, 480, 'east', 0);
+    robotaxiAt(api, 330, 480, 'west', 0);
+    // cruisers closing from every side: one alongside in the next lane, two swinging across the
+    // oncoming lanes ahead, one on his bumper; the drones swoop in low over the boulevard
+    policeAt(api, 466, 474.75, -Math.PI / 2, 33);
+    policeAt(api, 416, 481.75, Math.PI / 2 + 0.3, 12);
+    policeAt(api, 430, 485.25, Math.PI / 2 - 0.35, 9);
+    policeAt(api, 494, 478.25, -Math.PI / 2, 31);
+    droneAt(api, 418, 478, 1);
+    droneAt(api, 426, 470, 2);
+    run(api, 46, (i) => {
+      autopilot(api, car, (c) => ({ x: c.x - 30, z: 478.25 }));
+      if (i === 30) say(state.dialogue, [['DITBURYOS', 'CITIZEN, PLEASE HOLD STILL FOR YOUR COMPLIMENTARY ARREST.']]);
+    });
+  },
   // Shot 2: PAINT JOB passed in Charles's yard: the job card with the pay and the story count,
   // Charles's texts on the phone, the resprayed Velora behind Andrei.
   jobDone(api) {
@@ -226,6 +275,20 @@ const SHOTS = {
     const fresh = (by) => state.shots.some((s) => s.by === by && state.time - s.time < 0.034);
     for (let i = 0; i < 300 && !(fresh('police') && fresh('player') && p.aim.target); i++) run(api, 1, () => aimAtCops(999));
   },
+  // Night on Sunpier: east along the beach boulevard under the hotels' neon, the lit billboards
+  // on the sand, the pier's string lights and the Ferris wheel ahead, a DPD cruiser behind.
+  neonNight(api) {
+    const { sim } = api;
+    const { state } = sim;
+    state.hour = 21.6;
+    const car = putInCar(api, 'sports', 96, 481.75, Math.PI / 2, 24, '#ff3b8b');
+    sim.populate(24, 10);
+    addWantedStar(state, 1, 'Speeding past a DPD cruiser', car.x, car.z);
+    policeAt(api, 70, 481.75, Math.PI / 2, 24);
+    run(api, 120, () => autopilot(api, car, (c) => ({ x: c.x + 30, z: 481.75 })));
+    api.cam.pitch = 0.06;
+    run(api, 8, () => autopilot(api, car, (c) => ({ x: c.x + 30, z: 481.75 })));
+  },
   // Driving: flat out west along the beach boulevard into the setting sun.
   drive(api) {
     const { sim } = api;
@@ -236,10 +299,11 @@ const SHOTS = {
   },
 };
 
-// The title screen as a player first sees it, over the golden-hour fly-over.
+// The title screen as a player first sees it, over the fly-over at sunset: the sun on the bay's
+// horizon and the city's lights coming on.
 SHOTS.title = (api) => {
   const { sim } = api;
-  sim.state.hour = 17.5;
+  sim.state.hour = 18.62;
   api.state.phase = 'title';
   Object.assign(sim.state.player, { x: 14, z: -87 });
   sim.populate(10, 4);
@@ -256,6 +320,9 @@ export async function runShot(api, name) {
   api.state.phase = 'play';
   api.hud.show(true);
   shot(api);
+  // &hour=21 re-lights a finished shot at another time of day, for look checks
+  const hour = new URLSearchParams(location.search).get('hour');
+  if (hour !== null) api.state.hour = Number(hour);
   api.input.script = null;
   for (let i = 0; i < 3; i++) api.render();
 }
