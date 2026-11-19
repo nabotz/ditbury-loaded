@@ -3,8 +3,6 @@
 // gun he carried (the DPD keeps them); FLATLINED costs half his spare rounds and the vest.
 import { blockCentre, BLOCK_HALF } from '../world/road-network.js';
 import { clearWanted } from '../systems/wanted.js';
-import { dismissPolice } from '../ai/police.js';
-import { dismissDrones } from '../ai/drones.js';
 import { exitCar } from '../vehicles/enter-exit.js';
 import { confiscateGuns, loseHalfSpare } from '../combat/weapons.js';
 
@@ -35,7 +33,7 @@ export function settleOutcome(sim, kind) {
   return {
     details,
     respawn() {
-      if (p.mode === 'car') exitCar(state, sim.world);
+      if (p.mode === 'car') exitCar(state, sim.world, true);
       p.mode = 'foot';
       p.car = null;
       p.x = place.x;
@@ -50,8 +48,7 @@ export function settleOutcome(sim, kind) {
       p.aim.raised = false;
       p.lastHurt = -99;
       clearWanted(state, false);
-      dismissPolice(sim.police, sim.fleet);
-      dismissDrones(sim.drones);
+      sim.standDown();
     },
   };
 }

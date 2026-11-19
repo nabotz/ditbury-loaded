@@ -96,6 +96,7 @@ export function createWeaponProps(scene) {
         andreiGun = WEAPONS[kind].melee ? null : holdIn(andreiBody, kind);
         andreiKind = kind;
       }
+      if (andreiGun) andreiGun.visible = p.mode !== 'car'; // holstered while he rides a bike
       for (const o of sim.police.officers) {
         if (!officerGuns.has(o)) officerGuns.set(o, holdIn(o.body, 'pistol'));
         officerGuns.get(o).visible = o.mode === 'gunfight';

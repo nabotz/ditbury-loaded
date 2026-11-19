@@ -84,7 +84,10 @@ async function ghostCar(t, st) {
   await t.hold({ 'tap:enterExit': 1 }, 40);
   // into the Ghost's lane, 20 m ahead of it, and wait for it to stop
   for (let k = 0; k < 12; k++) {
-    const spot = await t.eval(`(() => { const v = __ditbury.state.story.active.vars.ghost; return { x: v.x + Math.sin(v.heading) * 22, z: v.z + Math.cos(v.heading) * 22, f: v.forward }; })()`);
+    // 22 m ahead along the route it is about to drive (straight off its nose misses at corners)
+    const spot = await t.eval(`(() => { const v = __ditbury.state.story.active.vars.ghost; let left = 22; let x = v.x; let z = v.z;
+      for (const w of v.ai.route) { const d = Math.hypot(w.x - x, w.z - z); if (d >= left) { x += (w.x - x) / d * left; z += (w.z - z) / d * left; break; } left -= d; x = w.x; z = w.z; }
+      return { x, z, f: v.forward }; })()`);
     await t.eval(pilot(`walkTo(g, ${JSON.stringify(spot)}, 1, 300)`));
     await t.hold({}, 90);
     const s = await t.eval(`(() => { const st = __ditbury.state.story.active; return { stopped: !!st.vars.stopped, speed: st.vars.ghost.forward.toFixed(1), d: Math.hypot(st.vars.ghost.x - __ditbury.state.player.x, st.vars.ghost.z - __ditbury.state.player.z).toFixed(1) }; })()`);

@@ -50,6 +50,16 @@ export function poseBody(body, a) {
     r.upperArmL.rotation.x = r.upperArmR.rotation.x = -0.9;
     r.lowerArmL.rotation.x = r.lowerArmR.rotation.x = -0.5;
   }
+  if (a.riding) {
+    // astride a motorbike: knees tucked against the tank, leaning over the bars, chin up
+    r.thighL.rotation.x = r.thighR.rotation.x = -1.25;
+    r.shinL.rotation.x = r.shinR.rotation.x = 1.75;
+    r.spine.rotation.x = 0.55;
+    r.spine.rotation.y = 0;
+    r.head.rotation.x = -0.45;
+    r.upperArmL.rotation.x = r.upperArmR.rotation.x = -1.0;
+    r.lowerArmL.rotation.x = r.lowerArmR.rotation.x = -0.35;
+  }
   if (a.crouch > 0) {
     const c = a.crouch;
     r.hips.position.y -= 0.42 * c;

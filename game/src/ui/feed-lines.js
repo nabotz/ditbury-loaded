@@ -67,6 +67,15 @@ export function feedForEvents(feed, events, time) {
       case 'droneDown':
         feed.push('DRONE DOWN', 'DitburyOS has filed a complaint with itself.', 'crime', time);
         break;
+      case 'heliDown':
+        feed.push('AIR ONE IS GOING DOWN', 'The pilots bail out over the bay. The DPD budget does not.', 'crime', time);
+        break;
+      case 'roadblockSmashed':
+        feed.push('ROADBLOCK SMASHED', 'Two cruisers, one insurance claim, zero brakes.', 'crime', time);
+        break;
+      case 'tooDeep':
+        feed.push('TOO DEEP TO SWIM', 'Andrei never learned. Pull up at the pier, the quay or the beach.', 'info', time);
+        break;
       default:
         break;
     }

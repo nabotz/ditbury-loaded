@@ -17,7 +17,7 @@ export const HEAT = {
   tracked: 6,                         // seconds after a new star that dispatch still has a fix
   searchRadius: (stars) => 70 + stars * 28,
   evadeTime: (stars) => 4 + stars * 2.5, // seconds outside the zone, unseen, to lose the heat
-  escalateAfter: 90,                 // seconds of pursuit before the next star (up to four)
+  escalateAfter: 90,                 // seconds of pursuit before the next star (up to five)
 };
 
 export function createWanted() {
@@ -58,9 +58,9 @@ export function stepWanted(state, seen, dt) {
     w.chase += dt;
     w.escalate += dt;
     state.stats.bestChaseSeconds = Math.max(state.stats.bestChaseSeconds, w.chase);
-    if (w.escalate > HEAT.escalateAfter && w.stars < 4) {
+    if (w.escalate > HEAT.escalateAfter && w.stars < 5) {
       w.escalate = 0;
-      addWantedStar(state, 1, 'Evading arrest', p.x, p.z);
+      addWantedStar(state, 1, w.stars >= 4 ? 'Running the lockdown' : 'Evading arrest', p.x, p.z);
     }
     return;
   }

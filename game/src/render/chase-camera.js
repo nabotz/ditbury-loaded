@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 
 export const CAMERA_TUNING = {
-  footDist: 4.4, footHeight: 1.55, shoulder: 0.45, pitchMin: -0.5, pitchMax: 1.2,
+  footDist: 4.4, footHeight: 1.55, shoulder: 0.45, pitchMin: -0.72, pitchMax: 1.2,
   aimDist: 2.6, aimHeight: 1.55, aimShoulder: 0.8, aimFov: -14, gunElevation: 0.08,
   carDist: 7.2, carHeight: 2.4, carSpeedPull: 0.07, recentreAfter: 1.4, fovBase: 62, fovSpeed: 0.28, fovMax: 80,
 };

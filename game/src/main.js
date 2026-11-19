@@ -9,7 +9,6 @@ import { buildHudView } from './ui/hud-view.js';
 import { paintCityMap } from './ui/minimap.js';
 import { createSimulation } from './game/simulation.js';
 import { clearWanted } from './systems/wanted.js';
-import { dismissPolice } from './ai/police.js';
 import { settleOutcome } from './game/respawn.js';
 import { createResultCard } from './ui/result-cards.js';
 import { createTitleScreen } from './ui/title-screen.js';
@@ -24,8 +23,8 @@ import { syncScene } from './render/scene-sync.js';
 import { createWeaponProps } from './render/weapon-models.js';
 import { createCombatEffects } from './render/combat-effects.js';
 import { createDroneArt } from './render/drone-models.js';
+import { createHelicopterArt } from './render/helicopter-model.js';
 import { createPostProcess } from './render/post-process.js';
-import { dismissDrones } from './ai/drones.js';
 import { createAndreiBody } from './player/andrei.js';
 import { startFixedStepLoop, SIM_DT } from './core/fixed-step-loop.js';
 import { createInput } from './core/input.js';
@@ -55,7 +54,7 @@ const sim =createSimulation(scene, world, seed, { build: buildCarMesh, sync: syn
 const { state } = sim;
 const input = createInput(renderer.domElement);
 const cam = createChaseCamera(camera);
-const art = { andrei: createAndreiBody(scene), weapons: createWeaponProps(scene), effects: createCombatEffects(scene), drones: createDroneArt(scene) };
+const art = { andrei: createAndreiBody(scene), weapons: createWeaponProps(scene), effects: createCombatEffects(scene), drones: createDroneArt(scene), helicopter: createHelicopterArt(scene) };
 const cityMap = paintCityMap(world.city);
 const hud = createHud(document.getElementById('hud-root'), cityMap);
 const resultCard = createResultCard(document.body);
@@ -63,6 +62,9 @@ const { safehouse, towYard, hyperflop } = world.city.landmarks;
 const fixedBlips = [
   { ...safehouse, kind: 'safehouse' }, { ...towYard, kind: 'yard' },
   ...world.city.landmarks.sprayShops.map((s) => ({ x: s.x, z: s.z, kind: 'spray' })),
+  // speedboats to take: one marker per mooring (the pier, the quay), and Preston's yacht
+  ...['pier', 'quay'].map((where) => world.city.marina.berths.find((b) => b.where === where)).map((b) => ({ x: b.x, z: b.z, kind: 'boat', label: 'Speedboats' })),
+  { x: world.city.marina.yacht.x, z: world.city.marina.yacht.z, kind: 'yacht', label: 'GOLDEN PARACHUTE' },
 ];
 const blips = [];
 // the radar's blips this frame: the fixed places, every pick-up still lying there, and the
@@ -120,8 +122,7 @@ function resetRun() {
   const fresh = createGameState(seed, { x: safehouse.x, z: safehouse.z, heading: Math.PI });
   if (state.player.mode === 'car') state.player.car.driver = null;
   clearWanted(state, false);
-  dismissPolice(sim.police, sim.fleet);
-  dismissDrones(sim.drones);
+  sim.standDown();
   sim.robotaxis.ride = null;
   Object.assign(state.player, fresh.player);
   state.money = fresh.money;

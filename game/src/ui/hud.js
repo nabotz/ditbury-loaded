@@ -1,5 +1,5 @@
 // The heads-up display, sized to stay legible when the screen is shrunk: wanted stars with the
-// police response in words, cash, the clock, the current objective, the event feed, the radar with
+// police response in words and its unit list, cash, the clock, the current objective, the event feed, the radar with
 // health and armour, the district name, the speedometer of whatever Andrei is driving, on foot the
 // weapon panel with its crosshair, subtitles with the speaker's name, the phone and job cards.
 import { createMinimap } from './minimap.js';
@@ -9,6 +9,7 @@ import { createWeaponHud } from './weapon-hud.js';
 import { createPhoneScreen } from './phone-screen.js';
 import { createMissionCard } from './mission-card.js';
 import { createInteractPrompt } from './interact-prompt.js';
+import { createResponseList } from './police-response.js';
 import { kmh } from '../vehicles/car-catalog.js';
 
 const HUD_HTML = `
@@ -51,6 +52,7 @@ export function createHud(root, cityMap) {
   const phone = createPhoneScreen(root);
   const card = createMissionCard(root);
   const prompt = createInteractPrompt(root);
+  const units = createResponseList(root.querySelector('.hud-status'));
   const last = {};
   const set = (key, node, value, prop = 'textContent') => {
     if (last[key] === value) return;
@@ -99,6 +101,7 @@ export function createHud(root, cityMap) {
       minimap.draw(view.radar);
       weapon.update(view.weapon);
       phone.update(view.phone, hhmm);
+      units.update(view.response, view.phone.mode !== 'hidden');
       card.update(view.card, state);
       prompt.update(view.prompt);
     },

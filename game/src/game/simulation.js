@@ -1,13 +1,16 @@
 // One simulation step of Ditbury, systems in a fixed order: Andrei (on foot, getting in, at the
 // wheel or in the back of a robotaxi) and his fists or gun, traffic drivers and Glide robotaxis,
-// the police with their gunfire and DitburyOS drones, SprayDay's paint booth, every car's
+// the police with their roadblocks and gunfire, DitburyOS drones and the DPD helicopter Air One,
+// SprayDay's paint booth, every car's
 // physics, hot plates, the crowd, hit reactions, pick-ups, the wanted level, the consequences of
 // what happened this step (crimes reported, people scared, officers and drones down, arrests,
 // FLATLINED), and last the story: the job in progress, its dialogue and Andrei's phone.
 import { createWanted, stepWanted } from '../systems/wanted.js';
 import { reportCrime } from '../systems/crimes.js';
-import { createDrones, stepDrones, downDrone } from '../ai/drones.js';
-import { createPolice, stepPolice, policeWitness } from '../ai/police.js';
+import { createDrones, stepDrones, downDrone, dismissDrones } from '../ai/drones.js';
+import { createPolice, stepPolice, policeWitness, dismissPolice } from '../ai/police.js';
+import { createHelicopter, stepHelicopter, downHelicopter, dismissHelicopter } from '../ai/helicopter.js';
+import { createRoadblocks, stepRoadblocks, isRoadblockUnit, dismissRoadblocks } from '../ai/roadblocks.js';
 import { createRobotaxis, stepRobotaxis } from '../ai/robotaxis.js';
 import { createRespray, stepRespray } from '../systems/respray.js';
 import { markHot, stepHotCars } from '../systems/hot-cars.js';
@@ -20,6 +23,9 @@ import { createPickups, stepPickups, dropRounds } from '../combat/weapon-pickups
 import { createTraffic, stepTraffic, spawnTrafficCar, panicTraffic, TRAFFIC } from '../ai/traffic.js';
 import { createCrowd, stepCrowd, spawnPedestrian, scarePeople, addPersonAt, removePerson, CROWD } from '../ai/pedestrians.js';
 import { createFleet } from '../vehicles/vehicles.js';
+import { CAR_CATALOG } from '../vehicles/car-catalog.js';
+import { COAST_Z } from '../world/road-network.js';
+import { DOCK } from '../world/ground.js';
 import { findCarToEnter, startEntering, stepEnterExit, exitCar } from '../vehicles/enter-exit.js';
 import { stepOnFoot } from '../player/on-foot.js';
 import { playerCarControls, rideAlong } from '../player/driving.js';
@@ -29,25 +35,41 @@ import { stepPhone } from '../story/phone.js';
 import { createGameState, CLOCK_RATE, emit } from '../core/game-state.js';
 import { createRng } from '../core/seeded-rng.js';
 
+const PARKED_BIKES = [[64, COAST_Z + 4, Math.PI / 2], [252, COAST_Z + 4, -Math.PI / 2], [326, COAST_Z + 4, Math.PI / 2], [-36, DOCK.z1 - 5, 0]];
+
 export function createSimulation(scene, world, seed, carMeshes) {
   const home = world.city.landmarks.safehouse;
   const state = createGameState(seed, { x: home.x, z: home.z, heading: Math.PI });
   state.wanted = createWanted();
   const fleet = createFleet(scene, carMeshes);
   for (const spot of world.city.parking) fleet.spawn(spot.type, spot.x, spot.z, spot.heading).persistent = true;
+  // speedboats at their berths, and Zipline bikes on their stands by the boardwalk and the quay
+  world.city.marina.berths.forEach((b, i) => {
+    fleet.spawn('speedboat', b.x, b.z, b.heading, CAR_CATALOG.speedboat.paints[i % 6]).persistent = true;
+  });
+  PARKED_BIKES.forEach(([x, z, heading], i) => { fleet.spawn('bike', x, z, heading, CAR_CATALOG.bike.paints[i * 2 % 7]).persistent = true; });
   const traffic = createTraffic(createRng(seed * 13 + 5));
   const crowd = createCrowd(scene, createRng(seed * 17 + 3));
   const police = createPolice(scene, createRng(seed * 23 + 11));
   const sim = { state, world, fleet, traffic, crowd, police, rng: createRng(seed * 29 + 7), lastRam: -9 };
   sim.drones = createDrones(createRng(seed * 31 + 19));
+  sim.helicopter = createHelicopter(createRng(seed * 41 + 29));
+  sim.roadblocks = createRoadblocks(createRng(seed * 43 + 31));
   sim.robotaxis = createRobotaxis(createRng(seed * 37 + 23));
   sim.respray = createRespray(world.city.landmarks.sprayShops);
-  sim.shootables = createTargets(state, crowd, police, sim.drones);
+  sim.shootables = createTargets(state, crowd, police, sim.drones, sim.helicopter);
   sim.pickups = createPickups(world.city.landmarks);
   // what the story may do to the world: put people in it, take them out, get Andrei out of a car
   sim.addPerson = (x, z, heading, mode, look) => addPersonAt(crowd, x, z, heading, mode, look);
   sim.removePerson = (ped) => removePerson(crowd, ped);
   sim.leaveCar = () => { if (state.player.mode === 'car') exitCar(state, world); };
+  // the whole response sent home at once: cruisers, officers, roadblocks, drones and Air One
+  sim.standDown = () => {
+    dismissPolice(police, fleet);
+    dismissRoadblocks(sim.roadblocks);
+    dismissDrones(sim.drones);
+    dismissHelicopter(sim.helicopter);
+  };
   // where a hailed robotaxi drives Andrei: the job's marker, or home
   sim.rideDestination = () => {
     const story = storyView(sim);
@@ -82,8 +104,10 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
   stepPlayerCombat(sim, input, aimRay, dt);
   stepTraffic(traffic, state, world, fleet, crowd.peds, dt);
   stepRobotaxis(sim, input, dt);
+  stepRoadblocks(sim, dt);
   const copsSee = stepPolice(police, state, world, fleet, dt);
   const dronesSee = stepDrones(sim, dt);
+  const heliSees = stepHelicopter(sim, dt);
   stepPoliceGunfire(sim, dt);
   if (p.mode === 'car') {
     if (p.dying > 0) Object.assign(p.car.controls, { throttle: 0, brake: 1, steer: 0 });
@@ -96,7 +120,7 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
   stepCrowd(crowd, state, world, fleet, dt);
   stepReactions(sim, dt);
   stepPickups(sim.pickups, state, dt);
-  stepWanted(state, copsSee || dronesSee, dt);
+  stepWanted(state, copsSee || dronesSee || heliSees, dt);
   handleConsequences(sim);
   stepStory(sim, input, dt);
   stepDialogue(state.dialogue, dt);
@@ -135,6 +159,13 @@ function handleConsequences(sim) {
       case 'droneSpeech':
         say(state.dialogue, [['DITBURYOS', e.text]]);
         break;
+      case 'heliSpeech':
+        say(state.dialogue, [['AIR ONE', e.text]]);
+        break;
+      case 'heliCrash':
+        scarePeople(crowd, e.x, e.z, 60, 10);
+        panicTraffic(traffic, e.x, e.z, 60, 8);
+        break;
       case 'carjack':
         e.report = reportCrime(state, 'carjack', e.x, e.z, witness(e.x, e.z), sim.rng, bystanders(sim, e.x, e.z, 30, e.victim));
         break;
@@ -159,7 +190,14 @@ function handleConsequences(sim) {
         if (e.killed && e.kind === 'drone') {
           downDrone(e.who);
           state.stats.dronesDowned = (state.stats.dronesDowned ?? 0) + 1;
+          reportCrime(state, 'downDrone', e.x, e.z, true, sim.rng);
           emit(state, 'droneDown', { x: e.x, z: e.z });
+        }
+        if (e.killed && e.kind === 'heli') {
+          downHelicopter(e.who);
+          state.stats.helicoptersDowned = (state.stats.helicoptersDowned ?? 0) + 1;
+          reportCrime(state, 'downHelicopter', e.x, e.z, true, sim.rng);
+          emit(state, 'heliDown', { x: e.x, z: e.z });
         }
         break;
       case 'officerDown':
@@ -174,6 +212,10 @@ function handleConsequences(sim) {
         if (rammed && state.time - sim.lastRam > 4) {
           sim.lastRam = state.time;
           if (state.wanted.stars < 2 && (e.car.driver === 'player' || e.impact > 5)) reportCrime(state, 'ramPolice', e.x, e.z, true, sim.rng);
+          if (isRoadblockUnit(e.car) || isRoadblockUnit(e.other)) {
+            reportCrime(state, 'crashRoadblock', e.x, e.z, true, sim.rng);
+            emit(state, 'roadblockSmashed', { x: e.x, z: e.z });
+          }
         }
         break;
       }

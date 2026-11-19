@@ -87,7 +87,7 @@ export const GHOST_CAR = {
     },
     {
       goal: (ctx) => (ctx.stars() > 0
-        ? 'DitburyOS drones and the DPD are on you: lose all three stars in the Ghost'
+        ? `${ctx.stars() >= 5 ? 'Air One, drones' : 'DitburyOS drones'} and the DPD are on you: lose all ${['', 'one', 'two', 'three', 'four', 'five'][ctx.stars()]} star${ctx.stars() > 1 ? 's' : ''} in the Ghost`
         : "Deliver the Ghost to Charles's garage in Harborside"),
       marker: (ctx) => (ctx.stars() > 0 ? null : ctx.vars.garage),
       update: (ctx) => ctx.driving(ctx.vars.ghost) && ctx.stars() === 0 && ctx.near(ctx.vars.garage, 6) && ctx.slow(),

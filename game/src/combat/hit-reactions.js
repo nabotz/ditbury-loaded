@@ -8,14 +8,16 @@ import { panicTraffic } from '../ai/traffic.js';
 
 export const REACTION = { flinch: 0.22, fallPush: 2.2, vestSoak: 0.7, regenDelay: 7, regenTo: 50, regenRate: 4, dyingTime: 1.6 };
 
-// A pedestrian, an officer (or a drone) takes `damage`. (dx, dz) is the travel of the blow; `how`
+// A pedestrian, an officer (or a drone, or Air One) takes `damage`. (dx, dz) is the travel of the blow; `how`
 // is 'shot' or 'punch', which the crime system charges differently.
+const FLYING = new Set(['drone', 'heli']);
+
 export function hitPerson(sim, person, kind, damage, part, dx, dz, byPlayer, how = 'shot') {
   person.health -= damage;
   person.flinch = REACTION.flinch;
   const killed = person.health <= 0;
-  if (killed && kind !== 'drone') knockOver(person, dx, dz);
-  else if (kind !== 'drone') {
+  if (killed && !FLYING.has(kind)) knockOver(person, dx, dz);
+  else if (!FLYING.has(kind)) {
     person.x += dx * 0.15;
     person.z += dz * 0.15;
   }

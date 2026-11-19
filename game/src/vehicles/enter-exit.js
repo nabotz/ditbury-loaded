@@ -1,7 +1,7 @@
 // Getting in and out of cars with F: walk to the driver's door, climb in, and climb out on the
 // kerb side when the driver's side is blocked. Occupied cars hand over to carjack.js.
 import { emit } from '../core/game-state.js';
-import { groundHeight } from '../world/ground.js';
+import { groundHeight, SEA_LEVEL } from '../world/ground.js';
 import { FOOT } from '../player/on-foot.js';
 
 export const DOOR_REACH = 3.4;
@@ -44,7 +44,7 @@ export function stepEnterExit(state, input, fleet, world, dt) {
   const p = state.player;
   if (p.mode === 'entering') {
     const car = p.enterCar;
-    const door = doorPoint(car);
+    const door = car.spec.boat ? { x: car.x, z: car.z } : doorPoint(car); // into a boat: step down onto the deck
     p.enterTimer += dt;
     const k = Math.min(1, dt * 10);
     p.x += (door.x - p.x) * k;
@@ -65,11 +65,34 @@ export function stepEnterExit(state, input, fleet, world, dt) {
   if (p.mode === 'car' && input.tapped('enterExit')) exitCar(state, world);
 }
 
-export function exitCar(state, world) {
+// Somewhere dry to step off a boat: the pier deck, the quay or the beach, within a few metres.
+function landingSpot(car, world) {
+  for (const r of [2.2, 3.4, 4.8, 6.4]) {
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const x = car.x + Math.sin(a) * r;
+      const z = car.z + Math.cos(a) * r;
+      if (groundHeight(x, z) >= SEA_LEVEL - 0.3 && !world.collision.resolveCircle(x, z, FOOT.radius)) return { x, z };
+    }
+  }
+  return null;
+}
+
+// Out of the driver's seat. Out of a boat only where there is somewhere to stand (Andrei never
+// learned to swim), unless `force` (a respawn moves him anyway). Returns whether he got out.
+export function exitCar(state, world, force = false) {
   const p = state.player;
   const car = p.car;
   let spot = null;
+  if (car.spec.boat) {
+    spot = landingSpot(car, world);
+    if (!spot && !force) {
+      emit(state, 'tooDeep', { car });
+      return false;
+    }
+  }
   for (const side of [1, -1]) {
+    if (spot) break;
     const d = doorPoint(car, side);
     if (!world.collision.resolveCircle(d.x, d.z, FOOT.radius)) { spot = d; break; }
   }
@@ -86,4 +109,5 @@ export function exitCar(state, world) {
   p.vz = car.vz * 0.4;
   p.heading = car.heading + Math.PI / 2;
   emit(state, 'exitCar', { car });
+  return true;
 }

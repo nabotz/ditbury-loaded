@@ -13,6 +13,7 @@ import { markHot } from '../systems/hot-cars.js';
 import { receiveText } from '../story/phone.js';
 import { say } from '../story/dialogue.js';
 import { DRONES } from '../ai/drones.js';
+import { placeRoadblock } from '../ai/roadblocks.js';
 
 // A Glide robotaxi driving the lane at (x, z) in direction `dirName`, under traffic's own driver.
 function robotaxiAt(api, x, z, dirName, lane) {
@@ -125,8 +126,8 @@ const SHOTS = {
     });
   },
   // GHOST CAR on the Sunpier beach boulevard at sunset: Andrei runs the prototype west towards
-  // Charles's yard with three stars, DitburyOS drones swooping in ahead with their spotlights,
-  // DPD cruisers on his bumper, Glide robotaxis in the traffic, the hotels and the bay alongside.
+  // Charles's yard at five stars: DPD Air One overhead, a roadblock across the boulevard ahead,
+  // DitburyOS drones, cruisers alongside and behind, the hotels and the bay alongside.
   boulevardChase(api) {
     const { sim } = api;
     const { state } = sim;
@@ -137,18 +138,22 @@ const SHOTS = {
     const yard = sim.world.city.landmarks.towYard;
     Object.assign(p, { x: yard.gate.x + 5, z: yard.gate.z + 7 });
     run(api, 2);
+    // dispatch has already blocked the next crossing west (set up while he was still far off)
+    placeRoadblock(sim, { node: { x: 384, z: 480 }, sx: -1, sz: 0 });
     const job = state.story.active;
     const ghost = job.vars.ghost;
     sim.traffic.drivers.splice(sim.traffic.drivers.indexOf(ghost), 1);
     ghost.ai = null;
     sim.fleet.remove(ghost);
-    const car = putInCar(api, 'ghost', 476, 478.25, -Math.PI / 2, 30, '#e9edf2');
+    const car = putInCar(api, 'ghost', 454, 478.25, -Math.PI / 2, 30, '#e9edf2');
     job.vars.ghost = car;
     job.vars.taken = true;
     job.cars.push(car);
     job.stage = 2;
     markHot(car, state.time - 60, true);
     addWantedStar(state, 0, 'Stole the HYPERFLOP Ghost prototype', car.x, car.z, 3);
+    addWantedStar(state, 1, 'Shot down a DitburyOS drone', car.x, car.z);
+    addWantedStar(state, 1, 'Running the lockdown', car.x, car.z);
     state.story.card = null;
     state.phone.call = null;
     state.dialogue.queue.length = 0;
@@ -157,21 +162,21 @@ const SHOTS = {
     for (const c of sim.traffic.drivers.slice()) {
       if (c.type !== 'robotaxi' && c.z > 468 && c.z < 492 && c.x > 300 && c.x < 500) { c.driver = null; sim.fleet.remove(c); }
     }
-    robotaxiAt(api, 402, 480, 'west', 1);
     robotaxiAt(api, 352, 480, 'east', 0);
     robotaxiAt(api, 330, 480, 'west', 0);
-    // cruisers closing from every side: one alongside in the next lane, two swinging across the
-    // oncoming lanes ahead, one on his bumper; the drones swoop in low over the boulevard
-    policeAt(api, 466, 474.75, -Math.PI / 2, 33);
-    policeAt(api, 416, 481.75, Math.PI / 2 + 0.3, 12);
-    policeAt(api, 430, 485.25, Math.PI / 2 - 0.35, 9);
-    policeAt(api, 494, 478.25, -Math.PI / 2, 31);
-    droneAt(api, 418, 478, 1);
-    droneAt(api, 426, 470, 2);
+    // five stars: a DPD roadblock across the next crossing west, Air One over the boardwalk with
+    // its searchlight on the Ghost, a cruiser alongside, one on his bumper, drones swooping in
+    sim.helicopter.list.push({ id: 0, x: 334, y: 22, z: 490, vx: 0, vy: 0, vz: 0, heading: Math.PI / 2, tilt: 0.1, bank: 0.15, rotor: 0, health: 220, mode: 'hunt', sees: true, fireTimer: 0.5, spinRate: 0, flinch: 0 });
+    policeAt(api, 444, 474.75, -Math.PI / 2, 33);
+    policeAt(api, 472, 478.25, -Math.PI / 2, 31);
+    droneAt(api, 400, 478, 1);
+    droneAt(api, 408, 470, 2);
     run(api, 46, (i) => {
       autopilot(api, car, (c) => ({ x: c.x - 30, z: 478.25 }));
-      if (i === 30) say(state.dialogue, [['DITBURYOS', 'CITIZEN, PLEASE HOLD STILL FOR YOUR COMPLIMENTARY ARREST.']]);
+      if (i === 30) say(state.dialogue, [['AIR ONE', 'THIS IS DPD AIR ONE. STOP THE VEHICLE. OUR FUEL IS NOT CHEAP.']]);
     });
+    // Air One swoops in low over the boardwalk ahead, nose towards him, light on the Ghost
+    Object.assign(sim.helicopter.list[0], { x: 386, y: 15, z: 477, heading: Math.PI / 2 + 0.5, tilt: 0.14, bank: 0.22, sees: true });
   },
   // Shot 2: PAINT JOB passed in Charles's yard: the job card with the pay and the story count,
   // Charles's texts on the phone, the resprayed Velora behind Andrei.

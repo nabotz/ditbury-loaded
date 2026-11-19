@@ -7,8 +7,9 @@ import { SPEAKERS } from '../story/dialogue.js';
 import { phoneView } from '../story/phone.js';
 import { rideView } from '../ai/robotaxis.js';
 import { plateFlagged } from '../systems/hot-cars.js';
+import { policeResponseView } from './police-response.js';
 
-const TARGET_NAMES = { officer: 'DPD OFFICER', ped: 'BYSTANDER', drone: 'DITBURYOS DRONE' };
+const TARGET_NAMES = { officer: 'DPD OFFICER', ped: 'BYSTANDER', drone: 'DITBURYOS DRONE', heli: 'DPD AIR ONE' };
 
 export function freeRoamObjective(p) {
   if (p.mode === 'car') return { title: 'FREE ROAM', text: 'Cruise Ditbury. F to get out, Space to slide.' };
@@ -86,11 +87,16 @@ export function buildHudView(sim, cam, blips, story, fov) {
   for (const car of police.units) cops.push({ x: car.x, z: car.z, id: car.id });
   for (const o of police.officers) if (o.mode !== 'out') cops.push({ x: o.x, z: o.z, id: 0 });
   const drones = sim.drones.list.filter((d) => d.mode === 'hunt');
-  if (drones.length) w.view.response = `${'★'.repeat(w.view.stars)} ${drones.length} DitburyOS drone${drones.length > 1 ? 's' : ''} overhead`;
+  const heli = sim.helicopter.list[0];
+  if (heli && heli.mode === 'hunt') w.view.response = `${'★'.repeat(w.view.stars)} DPD Air One overhead`;
+  else if (sim.roadblocks.list.length) w.view.response = `${'★'.repeat(w.view.stars)} Roadblock ahead`;
+  else if (drones.length) w.view.response = `${'★'.repeat(w.view.stars)} ${drones.length} DitburyOS drone${drones.length > 1 ? 's' : ''} overhead`;
   if (w.view.stars && police.officers.some((o) => o.mode === 'gunfight')) w.view.response += ' · SHOTS FIRED';
+  for (const b of sim.roadblocks.list) cops.push({ x: b.x, z: b.z, id: -1 });
   return {
     state,
     wanted: w.view,
+    response: policeResponseView(sim),
     objective: pickObjective(story, w, p),
     subtitle: subtitleFor(state, police),
     phone: phoneView(state.phone, state.time),
@@ -99,6 +105,7 @@ export function buildHudView(sim, cam, blips, story, fov) {
     vehicleLine: vehicleLine(sim),
     radar: {
       x: p.x, z: p.z, yaw: cam.yaw, heading: p.heading, police: cops, drones, time: state.time,
+      helicopter: heli && heli.mode !== 'falling' ? { x: heli.x, z: heli.z } : null,
       search: state.wanted.search, flash: state.wanted.seen, blips,
     },
   };

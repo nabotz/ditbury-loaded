@@ -1,10 +1,11 @@
-// Every car in the city: spawning with a mesh, one physics step for all of them (each with the
-// controls its driver set: the player, traffic, the police, or nobody), crashes into the city and
-// into each other, and keeping meshes in place. Parked cars sleep until something touches them,
+// Every vehicle in the city, cars, bikes and boats: spawning with a mesh, one physics step for all
+// of them (each with the controls its driver set: the player, traffic, the police, or nobody),
+// crashes into the city (or the shore) and into each other, and keeping meshes in place. Parked cars sleep until something touches them,
 // and a car shot or crashed down to zero health is a wreck that only rolls.
 // The meshes come from car-models.js, handed in as { build, sync } so the rules never load art.
 import { CAR_CATALOG } from './car-catalog.js';
 import { createCar, stepCarPhysics, collideCarWithCity, collideCars, NO_CONTROLS } from './car-physics.js';
+import { stepBoatPhysics, collideBoatWithShore, BOAT_WATERLINE } from './boat-physics.js';
 import { emit } from '../core/game-state.js';
 
 export function createFleet(scene, meshes) {
@@ -15,6 +16,7 @@ export function createFleet(scene, meshes) {
     spawn(type, x, z, heading, paint) {
       const spec = CAR_CATALOG[type];
       const car = createCar(nextId++, type, spec, x, z, heading, paint ?? spec.paints[0]);
+      if (spec.boat) car.y = BOAT_WATERLINE; // afloat, even moored and asleep
       car.mesh = meshes.build(type, car.paint);
       scene.add(car.mesh.group);
       cars.push(car);
@@ -36,8 +38,14 @@ export function createFleet(scene, meshes) {
         const moving = Math.abs(car.vx) + Math.abs(car.vz) + Math.abs(car.yawRate) > 0.02;
         car.asleep = !car.driver && !moving;
         if (car.asleep) continue;
-        stepCarPhysics(car, c, dt);
-        const impact = collideCarWithCity(car, world.collision);
+        let impact;
+        if (car.spec.boat) {
+          stepBoatPhysics(car, c, dt);
+          impact = collideBoatWithShore(car, world.city.marina.obstacles);
+        } else {
+          stepCarPhysics(car, c, dt);
+          impact = collideCarWithCity(car, world.collision);
+        }
         if (impact > 3) hit(state, car, null, impact);
       }
       for (let i = 0; i < cars.length; i++) {

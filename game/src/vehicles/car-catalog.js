@@ -52,7 +52,23 @@ export const CAR_CATALOG = {
   },
 };
 
+// Two wheels: Ditbury's courier bikes. Quick off the line and nimble in traffic; a gap at the kerb
+// beside a DPD roadblock is wide enough for one. They lean into corners (vehicles/motorbike-models.js).
+CAR_CATALOG.bike = {
+  name: 'Zipline 600', length: 2.15, width: 0.82, height: 1.25, wheelbase: 1.42, wheelR: 0.33, mass: 260,
+  accel: 12.5, top: 60, brake: 17, reverse: 3, grip: 12, driftGrip: 2.4, steer: 0.62, drag: 0.0011,
+  paints: ['#ff3b30', '#111111', '#ffcc00', '#1fd6a6', '#3d5afe', '#f5f5f5', '#ff7a1a'], bike: true, toughness: 0.8,
+};
+
+// On the bay: an outboard speedboat. Slides through its turns, needs speed before the rudder
+// bites, and goes anywhere the water is deep enough (vehicles/boat-physics.js).
+CAR_CATALOG.speedboat = {
+  name: 'Riptide 24', length: 7.0, width: 2.5, height: 1.5, wheelbase: 3.5, wheelR: 0.3, mass: 1500,
+  accel: 8.5, top: 44, brake: 6, reverse: 4, grip: 1.4, driftGrip: 0.7, steer: 0.5, drag: 0.0012,
+  paints: ['#f5f5f5', '#ff3b30', '#1fd6a6', '#ffcc00', '#3d5afe', '#ff5fa2'], boat: true, toughness: 0.7,
+};
+
 // How often each kind appears in ordinary traffic.
-export const TRAFFIC_MIX = [['sedan', 28], ['hatch', 16], ['robotaxi', 12], ['taxi', 8], ['van', 10], ['truck', 8], ['sports', 6]];
+export const TRAFFIC_MIX = [['sedan', 28], ['hatch', 16], ['robotaxi', 12], ['taxi', 8], ['van', 10], ['truck', 8], ['sports', 6], ['bike', 9]];
 
 export const kmh = (ms) => Math.round(Math.abs(ms) * 3.6);

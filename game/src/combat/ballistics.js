@@ -65,13 +65,32 @@ function carT(ox, oy, oz, dx, dy, dz, car, best) {
   return Infinity;
 }
 
+// Where (0..1 of the range) a shot meets a wall. The walls are a plan of boxes, so a bullet fired
+// upwards walks on past every wall that is lower than itself by the time it gets there: a drone
+// or DPD Air One over the rooftops can be hit from the street.
+function wallFraction(collision, ox, oy, oz, dx, dy, dz, range) {
+  const x1 = ox + dx * range;
+  const z1 = oz + dz * range;
+  let height = 0.9;
+  let t = collision.raycast(ox, oz, x1, z1, height);
+  for (let i = 0; i < 6 && dy > 0.02 && t < 1; i++) {
+    const y = oy + dy * range * t; // the bullet's height where it reaches that wall
+    if (y <= height + 0.05) break;
+    height = y;
+    const next = collision.raycast(ox, oz, x1, z1, height);
+    if (next <= t + 1e-6) break; // that wall stands taller than the bullet: a real hit
+    t = next;
+  }
+  return t;
+}
+
 // Casts one shot of `range` metres along the unit direction (dx, dy, dz). `shooter` is never hit
 // by its own bullet (Andrei's state, an officer, or the car he is sitting in).
 export function castShot(sim, ox, oy, oz, dx, dy, dz, range, shooter, shooterCar = null) {
   let best = range;
   hit.kind = 'none';
   hit.ref = hit.group = hit.car = null;
-  const wall = sim.world.collision.raycast(ox, oz, ox + dx * range, oz + dz * range, 0.9);
+  const wall = wallFraction(sim.world.collision, ox, oy, oz, dx, dy, dz, range);
   if (wall < 1) { best = wall * range; hit.kind = 'wall'; }
   if (dy < -1e-4) {
     const tg = (oy - 0.15) / -dy;

@@ -55,6 +55,8 @@ export const BLIP_STYLE = {
   target: { colour: '#ff4fd8', label: '★', r: 9 },
   pickup: { colour: '#fff1b8', label: '', r: 5 },
   spray: { colour: '#ff5fa2', label: 'S', r: 9 },
+  boat: { colour: '#3ec6e0', label: 'B', r: 9 },
+  yacht: { colour: '#ffd23f', label: 'Y', r: 9 },
 };
 
 export function createMinimap(canvas, cityMap) {
@@ -135,6 +137,24 @@ export function createMinimap(canvas, cityMap) {
         g.moveTo(x, y - 8); g.lineTo(x + 7, y); g.lineTo(x, y + 8); g.lineTo(x - 7, y);
         g.closePath();
         g.fill();
+        g.stroke();
+      }
+      // DPD Air One: a big flashing ring with its rotor cross, and the circle its searchlight sweeps
+      if (view.helicopter) {
+        const [x, y] = place(view.helicopter.x, view.helicopter.z);
+        g.strokeStyle = 'rgba(160, 200, 255, 0.55)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(x, y, 22, 0, Math.PI * 2);
+        g.stroke();
+        g.fillStyle = Math.floor(view.time * 4) % 2 ? '#ff2a3a' : '#2a6bff';
+        g.strokeStyle = '#fff';
+        g.beginPath();
+        g.arc(x, y, 9, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.beginPath();
+        g.moveTo(x - 13, y - 13); g.lineTo(x + 13, y + 13); g.moveTo(x + 13, y - 13); g.lineTo(x - 13, y + 13);
         g.stroke();
       }
       // Andrei: an arrow along his heading

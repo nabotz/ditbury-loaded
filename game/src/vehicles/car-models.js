@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { GeometryBuilder } from '../render/geometry-builder.js';
 import { canvasTexture } from '../render/canvas-textures.js';
 import { headlightBeamMaterial, headlightBeamGeometry } from '../render/light-pools.js';
+import { buildBikeMesh, syncBikeMesh } from './motorbike-models.js';
+import { buildBoatMesh, syncBoatMesh } from './boat-models.js';
 import { CAR_CATALOG } from './car-catalog.js';
 
 // Side profiles: [forward, up] points, front at +forward. `upper` parts are painted, `cabin` is glass.
@@ -169,7 +171,21 @@ const sideDecals = (body, spec, map, y, length) => {
   }
 };
 
+// The road ahead lit by the headlights after dark (see setCarLightsGlow).
+function addHeadlightBeam(group, type, spec) {
+  if (!beamGeometry.has(type)) beamGeometry.set(type, headlightBeamGeometry(Math.max(2.2, spec.width * 2.4), 16).translate(0, 0.07, spec.length / 2));
+  const beam = new THREE.Mesh(beamGeometry.get(type), BEAM);
+  beam.renderOrder = 2;
+  group.add(beam);
+}
+
 export function buildCarMesh(type, paint) {
+  if (CAR_CATALOG[type].bike) {
+    const bike = buildBikeMesh(CAR_CATALOG[type], paint, paintMaterial(paint));
+    addHeadlightBeam(bike.group, type, CAR_CATALOG[type]);
+    return bike;
+  }
+  if (CAR_CATALOG[type].boat) return buildBoatMesh(CAR_CATALOG[type], paint, paintMaterial(paint));
   const parts = modelParts(type);
   const spec = parts.spec;
   const group = new THREE.Group();
@@ -187,10 +203,7 @@ export function buildCarMesh(type, paint) {
     group.add(pivot);
     wheels.push({ pivot, spin, front: sz > 0 });
   }
-  if (!beamGeometry.has(type)) beamGeometry.set(type, headlightBeamGeometry(spec.width * 2.4, 16).translate(0, 0.07, spec.length / 2));
-  const beam = new THREE.Mesh(beamGeometry.get(type), BEAM);
-  beam.renderOrder = 2;
-  group.add(beam);
+  addHeadlightBeam(group, type, spec);
   const extras = {};
   if (type === 'police') {
     const d = decalTextures();
@@ -248,6 +261,8 @@ const DIMB = new THREE.Color('#080c33');
 
 // Places a car's mesh from its simulation state, with body roll, pitch, steering and wheel spin.
 export function syncCarMesh(car, time) {
+  if (car.spec.bike) return syncBikeMesh(car);
+  if (car.spec.boat) return syncBoatMesh(car, time);
   const m = car.mesh;
   m.group.position.set(car.x, car.y, car.z);
   m.group.rotation.y = car.heading;

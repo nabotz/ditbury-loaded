@@ -10,6 +10,7 @@ export const SPEAKERS = {
   OWNER: '#ff8fb1',
   DPD: '#6fa8ff',
   DITBURYOS: '#ff4fd8',
+  'AIR ONE': '#8fc4ff',
   GHOST: '#22e3ff',
 };
 

@@ -6,6 +6,7 @@ import {
   BLOCKS, CITY_HALF, LOT_HALF, BLOCK_HALF, CURB_HEIGHT, COAST_Z, ROAD_HALF, blockCentre, roadCoord,
 } from './road-network.js';
 import { blockDistrict, DISTRICTS } from './districts.js';
+import { planMarina, shipObstacle } from './marina-plan.js';
 
 export const LANDMARK_BLOCKS = {
   hyperflop: [5, 4],      // HYPERFLOP Tower, Downtown
@@ -62,6 +63,9 @@ export function generateCity(seed) {
   buildShore(city, rng, add);
   placeBillboards(city, rng);
   addCityBounds(city);
+  // boats: berths, Sunpier Marina and the hulls a boat must steer round (no random numbers)
+  city.marina = planMarina();
+  city.marina.obstacles.push(shipObstacle(city.landmarks.ship));
   return city;
 }
 

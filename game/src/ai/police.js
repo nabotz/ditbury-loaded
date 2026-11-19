@@ -145,7 +145,8 @@ function pursuitSpeed(police, car, state, dist, playerSpeed) {
   return Math.min(car.spec.top * PURSUIT.topShare[stars], want);
 }
 
-function deployOfficers(police, car) {
+// Both officers out of the car, one at each door (a roadblock's units deploy as they park).
+export function deployOfficers(police, car) {
   car.ai.deployed = true;
   for (const side of [1, -1]) {
     const d = doorPoint(car, side);
@@ -203,7 +204,7 @@ function stepOfficer(police, o, state, world, fleet, dt) {
     if (!o.car || dist < 1.2) o.mode = 'gone';
     return;
   }
-  if (dist > 70) o.mode = 'return';
+  if (dist > 70 && o.car?.ai?.mode !== 'roadblock') o.mode = 'return'; // a roadblock's officers hold the line
   // close enough to cuff: only if Andrei is not getting away
   const slow = p.mode === 'foot' ? p.speed < 3.4 : p.mode === 'car' && Math.abs(p.car.forward) < 1.5;
   if (dist < POLICE.arrestReach && slow) police.arrest += dt / 2;

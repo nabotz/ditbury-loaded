@@ -19,3 +19,13 @@ export function groundHeight(x, z) {
 }
 
 export const inWater = (x, z) => groundHeight(x, z) < SEA_LEVEL - 0.3;
+
+// Deep enough for a boat: the bay off the beach and the quay, and all the open sea east of the
+// sea wall. (The pier's deck reads as ground here, so its pilings stop boats.)
+export const BAY_LIMIT = 1500;
+export function deepWater(x, z) {
+  if (Math.abs(x) > BAY_LIMIT || z > BAY_LIMIT) return false;
+  if (x > EAST_SHORE + 2) return z > -BAY_LIMIT;
+  if (x < DOCK.x1) return z > DOCK.z1 + 0.5; // off the quay wall it is deep at once
+  return z > COAST_Z && groundHeight(x, z) < SEA_LEVEL - 0.25;
+}

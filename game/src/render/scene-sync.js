@@ -16,5 +16,6 @@ export function syncScene(sim, art) {
   art.weapons.sync(sim, art.andrei, state.time);
   art.effects.update(state);
   art.drones.sync(sim.drones.list, state.time, p, world.sky.glow);
+  art.helicopter.sync(sim.helicopter.list[0], state.time, p, world.sky.glow);
   world.update(state.time, state.hour, p);
 }

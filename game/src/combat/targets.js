@@ -7,11 +7,16 @@ const STANDING_PED = new Set(['walk', 'idle', 'flee']);
 const FIGHTING_OFFICER = new Set(['chase', 'gunfight', 'return']);
 const ground = () => 0;
 
-export function createTargets(state, crowd, police, drones) {
+export function createTargets(state, crowd, police, drones, helicopter) {
   return [
     {
       kind: 'drone', list: drones.list, radius: 0.85, lift: () => -0.4,
       canHit: (d) => d.mode !== 'falling', height: () => 0.8, headAt: () => 99,
+    },
+    {
+      // DPD Air One: a fat capsule round the cabin, hanging from the rotor mast
+      kind: 'heli', list: helicopter.list, radius: 2.2, lift: () => -2.2,
+      canHit: (h) => h.mode !== 'falling', height: () => 2.4, headAt: () => 99,
     },
     {
       kind: 'ped', list: crowd.peds, radius: 0.33, lift: ground,

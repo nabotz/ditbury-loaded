@@ -11,6 +11,7 @@ import { buildBillboards } from './billboards.js';
 import { buildLandmarks } from './landmarks.js';
 import { buildShopSigns } from './shop-signs.js';
 import { buildNeonSigns } from './neon-signs.js';
+import { buildMarina } from './marina.js';
 import { createDayNight } from '../render/day-night.js';
 
 export function buildCityScene(scene, renderer, seed) {
@@ -27,6 +28,7 @@ export function buildCityScene(scene, renderer, seed) {
     landmarks: buildLandmarks(city),
     signs: buildShopSigns(city),
     neonSigns: buildNeonSigns(city),
+    marina: buildMarina(city),
   };
   for (const layer of Object.values(layers)) scene.add(layer.group);
   let lastSignalUpdate = -1;
@@ -53,6 +55,7 @@ export function buildCityScene(scene, renderer, seed) {
         layers.landmarks.setNightGlow(sky.glow);
         layers.signs.setNightGlow(sky.glow);
         layers.neonSigns.setNightGlow(sky.glow);
+        layers.marina.setNightGlow(sky.glow);
       }
     },
   };

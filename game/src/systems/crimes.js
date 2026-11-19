@@ -18,6 +18,9 @@ export const CRIMES = {
   shootCivilian: { stars: 1, minStars: 2, label: 'Shooting a civilian', witnessCall: 1, cap: 3, every: 6 },
   shootOfficer: { stars: 0, minStars: 3, label: 'Shooting at the DPD' },
   downOfficer: { stars: 1, minStars: 3, label: 'Officer down', cap: 4, every: 25 },
+  downDrone: { stars: 1, minStars: 4, label: 'Shot down a DitburyOS drone', cap: 5, every: 15 },
+  downHelicopter: { stars: 0, minStars: 5, label: 'Shot down DPD Air One' },
+  crashRoadblock: { stars: 1, minStars: 4, label: 'Smashed a DPD roadblock', cap: 5, every: 20 },
 };
 
 // `policeSaw` is true when a unit was close enough to see it happen, `bystanders` when anyone

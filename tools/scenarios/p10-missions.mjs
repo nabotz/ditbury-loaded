@@ -6,7 +6,7 @@
 //   node tools/playtest.mjs tools/scenarios/p10-missions.mjs
 import { AUTOPILOT_SOURCE } from '../autopilot.mjs';
 
-export const query = '?test&seed=1';
+export const query = `?test&seed=${process.env.SEED ?? 1}`;
 
 const STATUS = `(() => { const g = __ditbury; const s = g.state; const st = s.story; const p = s.player;
   return { phase: s.phase, job: st.active ? st.active.id + '#' + st.active.stage : null, done: st.done.join(','), retry: !!st.retry,
