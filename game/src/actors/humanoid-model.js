@@ -69,7 +69,8 @@ export function buildHumanoid(look) {
   piece('head', 0.055, 0.15, 0.135, 0.04, 0.03, 0.01, '#1a1a1a');
   piece('head', -0.055, 0.15, 0.135, 0.04, 0.03, 0.01, '#1a1a1a');
   piece('head', 0, 0.09, 0.14, 0.035, 0.05, 0.03, look.skin);
-  if (look.stubble) piece('head', 0, 0.03, 0.115, 0.2, 0.08, 0.04, '#7a5a46');
+  // stubble stands a few millimetres proud of the face: flush with it, the two flicker
+  if (look.stubble) piece('head', 0, 0.03, 0.122, 0.2, 0.08, 0.04, '#7a5a46');
   if (!look.bald) {
     piece('head', 0, 0.29, -0.005, 0.26, 0.08, 0.27, look.hair);
     piece('head', 0, 0.18, -0.115, 0.25, 0.2, 0.05, look.hair);
