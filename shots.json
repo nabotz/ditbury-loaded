@@ -1,6 +1,22 @@
 [
-  { "name": "1-ghost-chase.jpg", "query": "?shot=ghostChase&seed=1" },
-  { "name": "2-job-done.jpg", "query": "?shot=jobDone&seed=1" },
-  { "name": "3-gunfight.jpg", "query": "?shot=gunfight&seed=1" },
-  { "name": "4-title.jpg", "query": "?shot=title&seed=1" }
+  {
+    "name": "1-ghost-chase.jpg",
+    "query": "?shot=ghostChase&seed=1",
+    "shows": "Cover: GHOST CAR chase at golden hour, three stars, DitburyOS drones and DPD cruisers on Andrei, traffic and robotaxis ahead, minimap and objective line"
+  },
+  {
+    "name": "2-job-done.jpg",
+    "query": "?shot=jobDone&seed=1",
+    "shows": "PAINT JOB passed card with +$2,000 and Story 3/8, Charles's texts on the phone"
+  },
+  {
+    "name": "3-gunfight.jpg",
+    "query": "?shot=gunfight&seed=1",
+    "shows": "Gunfight with DPD officers in cover behind their cruisers, weapon HUD with ammo and wanted stars"
+  },
+  {
+    "name": "4-title.jpg",
+    "query": "?shot=title&seed=1",
+    "shows": "Title screen: Ditbury Loaded over the bay city"
+  }
 ]
