@@ -162,15 +162,16 @@ export function driveTo(g, mods, target, arrive = 6, maxSteps = 4000, opts = {})
         // U-turn from the way the car is already going
         const hx = Math.sin(car.heading);
         const hz = Math.cos(car.heading);
+        const edge = 430;
         let pick = [1, 0];
         let bestScore = -Infinity;
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const room = dx ? (dx > 0 ? 430 - p.x : p.x + 430) : (dz > 0 ? 430 - p.z : p.z + 430);
+          const room = dx ? (dx > 0 ? edge - p.x : p.x + edge) : (dz > 0 ? edge - p.z : p.z + edge);
           const away = near ? (dx * (p.x - near.x) + dz * (p.z - near.z)) / Math.max(1, nd) : 0;
           const score = room + away * 150 + (dx * hx + dz * hz) * 160;
           if (score > bestScore) { bestScore = score; pick = [dx, dz]; }
         }
-        goal = { x: pick[0] ? pick[0] * 430 : p.x, z: pick[1] ? pick[1] * 430 : p.z };
+        goal = { x: pick[0] ? pick[0] * edge : p.x, z: pick[1] ? pick[1] * edge : p.z };
         route = plan(car, goal);
         replan = 480;
       }

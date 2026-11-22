@@ -4,6 +4,7 @@
 import { syncAndreiBody } from '../player/andrei.js';
 import { syncCrowd } from '../ai/pedestrians.js';
 import { syncPolice } from '../ai/police.js';
+import { syncSecurity } from '../ai/private-security.js';
 
 // `art` holds the scene-side pieces: { andrei, weapons, effects, drones }.
 export function syncScene(sim, art) {
@@ -13,6 +14,7 @@ export function syncScene(sim, art) {
   fleet.sync(state.time, p);
   syncCrowd(crowd, state.time, p);
   syncPolice(police, state.time);
+  syncSecurity(sim.security, state.time);
   art.weapons.sync(sim, art.andrei, state.time);
   art.effects.update(state);
   art.drones.sync(sim.drones.list, state.time, p, world.sky.glow);

@@ -69,17 +69,21 @@ function lockOn(sim, p, aim, ray, coneDeg) {
     }
   }
   if (!pick) return;
-  const cy = pick.y + pickGroup.lift(pick) + Math.min(AIM.chest, pickGroup.height(pick) * 0.7);
+  // the chest if the muzzle can see it; over a car roof often only the head shows, so try that
+  const base = pick.y + pickGroup.lift(pick);
   const m = muzzle(p);
-  const dx = pick.x - m.x;
-  const dy = cy - m.y;
-  const dz = pick.z - m.z;
-  const len = Math.hypot(dx, dy, dz);
-  const h = castShot(sim, m.x, m.y, m.z, dx / len, dy / len, dz / len, len + 1, p);
-  if (h.ref !== pick) return;
-  aim.x = pick.x;
-  aim.y = cy;
-  aim.z = pick.z;
-  aim.target = pick;
-  aim.kind = pickGroup.kind;
+  for (const cy of [base + Math.min(AIM.chest, pickGroup.height(pick) * 0.7), base + Math.min(pickGroup.height(pick) - 0.1, pickGroup.headAt(pick) + 0.13)]) {
+    const dx = pick.x - m.x;
+    const dy = cy - m.y;
+    const dz = pick.z - m.z;
+    const len = Math.hypot(dx, dy, dz);
+    const h = castShot(sim, m.x, m.y, m.z, dx / len, dy / len, dz / len, len + 1, p);
+    if (h.ref !== pick) continue;
+    aim.x = pick.x;
+    aim.y = cy;
+    aim.z = pick.z;
+    aim.target = pick;
+    aim.kind = pickGroup.kind;
+    return;
+  }
 }

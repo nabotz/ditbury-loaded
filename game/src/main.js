@@ -3,7 +3,7 @@
 // the game between its phases: title, play, paused (menu, map, settings) and result cards.
 // Imports run story first, then what is on screen, then the rules of the street, then the art.
 import * as THREE from 'three';
-import { storyView, endStory } from './missions/mission-runner.js';
+import { storyView, endStory, storyLooks } from './missions/mission-runner.js';
 import { createHud } from './ui/hud.js';
 import { buildHudView } from './ui/hud-view.js';
 import { paintCityMap } from './ui/minimap.js';
@@ -73,6 +73,7 @@ function refreshBlips(story) {
   blips.length = 0;
   blips.push(...fixedBlips);
   for (const it of sim.pickups.items) if (!it.taken) blips.push({ x: it.x, z: it.z, kind: 'pickup' });
+  if (story.extraBlips) blips.push(...story.extraBlips);
   if (story.blip) blips.push(story.blip);
 }
 const markers = createMarkers(scene);
@@ -250,12 +251,13 @@ function render() {
   art.andrei.root.visible &&= state.phase !== 'title';
   const story = storyView(sim);
   placeJobMarker(story);
+  world.showStory(storyLooks(state.story));
   markers.update(state.time);
   post.render(scene, camera);
   if (state.phase !== 'title') {
     refreshBlips(story);
     const view = buildHudView(sim, cam, blips, story, camera.fov);
-    const hint = interactionHint(sim);
+    const hint = story.prompt ?? interactionHint(sim);
     view.prompt = hint && { ...hint, screen: toScreen(hint.x, hint.y, hint.z) };
     hud.update(view);
   }

@@ -15,7 +15,7 @@ export function feedForEvents(feed, events, time) {
         if (e.byPlayer) feed.push('PEDESTRIAN DOWN', 'They will live. Their phone will not.', 'crime', time);
         break;
       case 'wantedUp':
-        feed.push(`${'★'.repeat(e.stars)} WANTED`, e.reason, 'crime', time);
+        feed.push(`${'★'.repeat(e.stars)} WANTED`, e.reason, 'crime', time, 'wanted');
         break;
       case 'witnessCall':
         feed.push('WITNESS CALLED THE DPD', e.reason, 'crime', time);
@@ -27,9 +27,17 @@ export function feedForEvents(feed, events, time) {
         if (e.byPlayer) feed.push('OFFICER DOWN', 'That is going on your record.', 'crime', time);
         break;
       case 'personHit':
+        if (e.kind === 'vip' && e.byPlayer) feed.push('PRESTON IS WEARING KEVLITE', 'Limited edition, gold trim. Of course he is.', 'info', time, 'vip');
         if (!e.byPlayer || !e.killed) break;
         if (e.kind === 'officer') feed.push(e.part === 'head' ? 'OFFICER DOWN · HEADSHOT' : 'OFFICER DOWN', 'He will be fine. His pension plan less so.', 'crime', time);
         else if (e.kind === 'ped') feed.push('BYSTANDER DOWN', 'Ditbury General will send them the invoice.', 'crime', time);
+        else if (e.kind === 'guard') feed.push(e.part === 'head' ? 'GUARD DOWN · HEADSHOT' : 'GUARD DOWN', 'MADDOX SECURE will bill the shareholders.', 'good', time, 'guard');
+        break;
+      case 'securityAlert':
+        feed.push('MADDOX SECURE JAMMER ON', 'No signal on the beach: nobody can call the DPD. Not even the DPD.', 'crime', time);
+        break;
+      case 'billboardHacked':
+        feed.push(`BILLBOARD HACKED ${e.done}/${e.of}`, e.done < e.of ? 'DitburyOS felt that. It is tracing the panel.' : "Every screen in Ditbury now shows Preston's chat.", e.done < e.of ? 'crime' : 'good', time);
         break;
       case 'pickup':
         feed.push(e.title, e.line, 'good', time);

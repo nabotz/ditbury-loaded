@@ -7,9 +7,9 @@ import { SPEAKERS } from '../story/dialogue.js';
 import { phoneView } from '../story/phone.js';
 import { rideView } from '../ai/robotaxis.js';
 import { plateFlagged } from '../systems/hot-cars.js';
-import { policeResponseView } from './police-response.js';
+import { policeResponseView, securityResponseView } from './police-response.js';
 
-const TARGET_NAMES = { officer: 'DPD OFFICER', ped: 'BYSTANDER', drone: 'DITBURYOS DRONE', heli: 'DPD AIR ONE' };
+const TARGET_NAMES = { officer: 'DPD OFFICER', ped: 'BYSTANDER', drone: 'DITBURYOS DRONE', heli: 'DPD AIR ONE', guard: 'MADDOX SECURE', vip: 'PRESTON MADDOX' };
 
 export function freeRoamObjective(p) {
   if (p.mode === 'car') return { title: 'FREE ROAM', text: 'Cruise Ditbury. F to get out, Space to slide.' };
@@ -72,7 +72,7 @@ function vehicleLine(sim) {
   if (p.mode === 'passenger') return rideView(sim.robotaxis)?.line ?? '';
   if (p.mode !== 'car') return '';
   const car = p.car;
-  const name = car.spec.name.toUpperCase();
+  const name = car.spec.name.toUpperCase() + (car.armour ? ' · ARMOURED' : '');
   if (!car.hot) return name;
   if (plateFlagged(car, state.time)) return `${name} · HOT: PLATES FLAGGED`;
   return `${name} · REPORTED IN ${Math.ceil(car.hotAt - state.time)} S`;
@@ -86,6 +86,8 @@ export function buildHudView(sim, cam, blips, story, fov) {
   const cops = [];
   for (const car of police.units) cops.push({ x: car.x, z: car.z, id: car.id });
   for (const o of police.officers) if (o.mode !== 'out') cops.push({ x: o.x, z: o.z, id: 0 });
+  // MADDOX SECURE in a fight shows on the radar like officers do
+  if (sim.security.alerted) for (const g of sim.security.guards) if (g.mode === 'gunfight') cops.push({ x: g.x, z: g.z, id: 0 });
   const drones = sim.drones.list.filter((d) => d.mode === 'hunt');
   const heli = sim.helicopter.list[0];
   if (heli && heli.mode === 'hunt') w.view.response = `${'★'.repeat(w.view.stars)} DPD Air One overhead`;
@@ -96,7 +98,7 @@ export function buildHudView(sim, cam, blips, story, fov) {
   return {
     state,
     wanted: w.view,
-    response: policeResponseView(sim),
+    response: policeResponseView(sim) ?? securityResponseView(sim),
     objective: pickObjective(story, w, p),
     subtitle: subtitleFor(state, police),
     phone: phoneView(state.phone, state.time),

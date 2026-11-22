@@ -25,6 +25,7 @@ function makeContext(sim, run, mission) {
     slow: () => Math.abs(p.speed) < 2.5,
     stars: () => state.wanted.stars,
     stageTime: () => run.stageTime,
+    held: (action) => !!run.input?.held(action), // a key held down this step (E at a hack panel)
     wrecked: (car) => car.health <= RUNNER.wreck,
     pay: (amount) => { state.money += amount; },
     spawnCar(type, x, z, heading, paint) {
@@ -63,8 +64,10 @@ function enterStage(run, mission) {
   mission.stages[run.stage].enter?.(run.ctx);
 }
 
-// Cars and people the job spawned go away, except the car Andrei is sitting in.
+// Cars and people the job spawned go away, except the car Andrei is sitting in; a job with
+// its own cast (MADDOX SECURE, say) sends them home too.
 function cleanUp(sim, run) {
+  missionById(run.id).cleanUp?.(run.ctx);
   const p = sim.state.player;
   for (const car of run.cars) {
     car.persistent = false;
@@ -140,6 +143,7 @@ export function stepStory(sim, input, dt) {
   const stage = mission.stages[run.stage];
   run.time += dt;
   run.stageTime += dt;
+  run.input = input;
   const failed = stage.failIf?.(run.ctx) ?? mission.failIf?.(run.ctx);
   if (failed) { failMission(sim, failed); return; }
   const result = stage.update(run.ctx, dt);
@@ -171,10 +175,16 @@ export function storyView(sim) {
     const stage = mission.stages[run.stage];
     const goal = typeof stage.goal === 'function' ? stage.goal(run.ctx) : stage.goal;
     const target = stage.marker?.(run.ctx) ?? null;
+    // a stage against the clock shows what is left beside the job's title
+    const left = stage.timeLeft?.(run.ctx);
+    const clock = left === undefined ? '' : ` · ${Math.floor(Math.max(0, left) / 60)}:${String(Math.floor(Math.max(0, left) % 60)).padStart(2, '0')}`;
     return {
-      objective: { title: mission.title, text: goal },
+      objective: { title: mission.title + clock, text: goal },
       marker: target ? { x: target.x, z: target.z } : null,
       blip: target ? { x: target.x, z: target.z, kind: 'target', label: mission.title } : null,
+      // more places that count (OPEN SOURCE's three billboards), on the radar and the map
+      extraBlips: (stage.blips?.(run.ctx) ?? []).map((b) => ({ x: b.x, z: b.z, kind: 'target', label: b.label ?? mission.title })),
+      prompt: stage.prompt?.(run.ctx) ?? null, // the job's own floating key prompt, if it has one here
       job: mission.title,
     };
   }
@@ -198,3 +208,14 @@ export function storyView(sim) {
 }
 
 export const storyProgress = (story) => `${story.done.length}/${STORY_LENGTH}`;
+
+// What the story has done to how the city looks: the launch wall crashes in LIVE FIRE, and the
+// billboards go over to Preston's leaked chat at OPEN SOURCE's third hack. A job in progress can
+// show it early through its vars; once passed, it stays.
+export function storyLooks(story) {
+  const vars = story.active?.vars ?? {};
+  return {
+    launchCrashed: story.done.includes('live-fire') || !!vars.launchCrashed,
+    leaked: story.done.includes('open-source') || !!vars.leaked,
+  };
+}

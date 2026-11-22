@@ -1,8 +1,10 @@
 // The DPD + DitburyOS response panel under the wanted stars: every unit hunting Andrei, from the
 // live police state, with its callsign, how far off it is and what it is doing right now (Air One
 // on the searchlight, the lead cruiser ramming, the rest boxing him in, a roadblock holding the
-// crossing ahead, drones with their spotlights, officers firing from cover).
+// crossing ahead, drones with their spotlights, officers firing from cover). With no stars but a
+// MADDOX SECURE fight on (LIVE FIRE), the same panel lists the guards and where Preston is.
 import { POLICE } from '../ai/police.js';
+import { guardsUp } from '../ai/private-security.js';
 
 const MAX_ROWS = 5;
 
@@ -52,6 +54,26 @@ export function policeResponseView(sim) {
   const code = w.stars >= 3 ? 'CODE 3' : 'CODE 2';
   const near = police.units.filter((c) => Math.hypot(c.x - p.x, c.z - p.z) < POLICE.chaseRange).length;
   return { title: 'DPD + DITBURYOS RESPONSE', rows: rows.slice(0, MAX_ROWS), footer: `${units} UNIT${units === 1 ? '' : 'S'} · ${near} CLOSE · ${code}` };
+}
+
+const MADDOX_WHERE = { keynote: 'ON STAGE', flee: 'RUNNING', boat: 'ON HIS TENDER', aboard: 'ON HIS YACHT' };
+
+export function securityResponseView(sim) {
+  const sec = sim.security;
+  if (!sec.alerted || !sec.guards.length) return null;
+  const p = sim.state.player;
+  const away = (x, z) => Math.round(Math.hypot(x - p.x, z - p.z));
+  const rows = [];
+  const vip = sec.vips[0];
+  if (vip) rows.push({ name: 'PRESTON MADDOX', dist: away(vip.x, vip.z), what: MADDOX_WHERE[vip.mode] ?? '', hot: false, rank: 0 });
+  for (const g of sec.guards) {
+    const down = g.mode === 'out' || g.mode === 'knocked';
+    const what = down ? 'DOWN' : g.mode === 'escort' ? 'ESCORTING' : g.duck > 0 ? 'IN COVER' : g.role === 'flank' ? 'FLANKING' : 'FIRING';
+    rows.push({ name: `GUARD MS-${String(g.id).padStart(2, '0')}`, dist: away(g.x, g.z), what, hot: !down && what !== 'IN COVER', rank: down ? 2 : 1 });
+  }
+  rows.sort((a, b) => a.rank - b.rank || a.dist - b.dist);
+  const up = guardsUp(sec);
+  return { title: 'MADDOX SECURE · PRIVATE SECURITY', rows: rows.slice(0, MAX_ROWS), footer: `${up} GUARD${up === 1 ? '' : 'S'} UP · PHONES JAMMED · NO DPD` };
 }
 
 export function createResponseList(root) {

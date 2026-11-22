@@ -97,11 +97,14 @@ export function createWeaponProps(scene) {
         andreiKind = kind;
       }
       if (andreiGun) andreiGun.visible = p.mode !== 'car'; // holstered while he rides a bike
-      for (const o of sim.police.officers) {
-        if (!officerGuns.has(o)) officerGuns.set(o, holdIn(o.body, 'pistol'));
-        officerGuns.get(o).visible = o.mode === 'gunfight';
-      }
-      for (const o of officerGuns.keys()) if (!sim.police.officers.includes(o)) officerGuns.delete(o);
+      // DPD officers draw their Bayline 9 to fight; MADDOX SECURE carry Wasp SMGs on duty
+      const arm = (o, gun, shown) => {
+        if (!officerGuns.has(o)) officerGuns.set(o, holdIn(o.body, gun));
+        officerGuns.get(o).visible = shown;
+      };
+      for (const o of sim.police.officers) arm(o, 'pistol', o.mode === 'gunfight');
+      for (const g of sim.security.guards) arm(g, 'smg', g.mode === 'gunfight' || g.mode === 'post' || g.mode === 'escort');
+      for (const o of officerGuns.keys()) if (!sim.police.officers.includes(o) && !sim.security.guards.includes(o)) officerGuns.delete(o);
       const items = sim.pickups.items;
       for (const it of items) {
         if (!pickups.has(it)) {

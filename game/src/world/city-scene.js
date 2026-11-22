@@ -12,6 +12,7 @@ import { buildLandmarks } from './landmarks.js';
 import { buildShopSigns } from './shop-signs.js';
 import { buildNeonSigns } from './neon-signs.js';
 import { buildMarina } from './marina.js';
+import { buildLaunchStage } from './launch-stage.js';
 import { createDayNight } from '../render/day-night.js';
 
 export function buildCityScene(scene, renderer, seed) {
@@ -29,6 +30,7 @@ export function buildCityScene(scene, renderer, seed) {
     signs: buildShopSigns(city),
     neonSigns: buildNeonSigns(city),
     marina: buildMarina(city),
+    launch: buildLaunchStage(),
   };
   for (const layer of Object.values(layers)) scene.add(layer.group);
   let lastSignalUpdate = -1;
@@ -56,7 +58,14 @@ export function buildCityScene(scene, renderer, seed) {
         layers.signs.setNightGlow(sky.glow);
         layers.neonSigns.setNightGlow(sky.glow);
         layers.marina.setNightGlow(sky.glow);
+        layers.launch.setNightGlow(sky.glow);
       }
+    },
+    // what the story has done to the city's looks: the launch wall crashed after LIVE FIRE, every
+    // billboard on Preston's leaked chat after OPEN SOURCE
+    showStory({ launchCrashed, leaked }) {
+      layers.launch.setCrashed(launchCrashed);
+      layers.billboards.setLeaked(leaked);
     },
   };
 }

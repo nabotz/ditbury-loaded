@@ -82,9 +82,10 @@ export function createFleet(scene, meshes) {
 
 // Crash damage. Andrei's own car is built a little tougher, and a DPD ram hurts it less still
 // (arcade rules: a chase should end in a getaway or an arrest, not at the first lamp post).
+// An armoured car (MADDOX SECURE's black Veloras) takes a share of that on top.
 function crashDamage(car, impact, other) {
   const mine = car.driver === 'player' ? (other?.driver === 'police' ? 0.4 : 0.55) : 1;
-  return impact * 1.6 * mine * (car.spec.toughness ?? 1);
+  return impact * 1.6 * mine * (car.spec.toughness ?? 1) * (car.armour ?? 1);
 }
 
 function hit(state, a, b, impact) {

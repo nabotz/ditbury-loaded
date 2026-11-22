@@ -1,19 +1,28 @@
 // The feed under the objective: short cards for what just happened ("CARJACKED · Velora Pendant",
-// "HEAT LOST", texts from Charles). Each card lives a few seconds; at most three are shown.
+// "HEAT LOST", texts from Charles). Each card lives a few seconds; at most three are shown. A card
+// with a `key` replaces the newest card with the same key (three stars in a row are one WANTED
+// card that climbs, not three cards).
 
 const LIFETIME = 5;
 
 export function createNotificationFeed(el) {
   const cards = [];
   return {
-    push(title, body = '', kind = 'info', now = 0) {
+    push(title, body = '', kind = 'info', now = 0, key = null) {
+      const same = key && cards.find((c) => c.key === key);
+      if (same) {
+        same.card.firstChild.textContent = title;
+        same.card.lastChild.textContent = body;
+        same.born = now;
+        return;
+      }
       const card = document.createElement('div');
       card.className = `feed-card feed-${kind}`;
       card.innerHTML = '<b></b><span></span>';
       card.firstChild.textContent = title;
       card.lastChild.textContent = body;
       el.prepend(card);
-      cards.unshift({ card, born: now });
+      cards.unshift({ card, born: now, key });
       while (cards.length > 3) cards.pop().card.remove();
     },
     update(now) {

@@ -12,6 +12,8 @@ export const SPEAKERS = {
   DITBURYOS: '#ff4fd8',
   'AIR ONE': '#8fc4ff',
   GHOST: '#22e3ff',
+  PRESTON: '#ffd23f',
+  'RADIO DITBURY': '#ff9f6b',
 };
 
 export function createDialogue() {

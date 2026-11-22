@@ -23,8 +23,8 @@ export const AD_COPY = {
 };
 
 // Preston Maddox as a cartoon: silver swoop of hair, tan, very white teeth, a fleece vest.
-// A type, not a person: no real face is drawn from.
-function drawMaddox(ctx, x, y, s) {
+// A type, not a person: no real face is drawn from. (The launch stage's LED wall uses him too.)
+export function drawMaddox(ctx, x, y, s) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
@@ -142,6 +142,50 @@ export function adTexture(id) {
   }, { repeat: false });
 }
 
+// What OPEN SOURCE puts on every board in the city: Preston's private chat, leaked.
+export const LEAKED_CHAT = [
+  ['PRESTON MADDOX', '2:14 AM', 'lol the drivers will never notice'],
+  ['VP OF VIBES', '2:15 AM', 'should we tell them about the layoffs?'],
+  ['PRESTON MADDOX', '2:15 AM', 'call it an upgrade. they love upgrades'],
+];
+
+export function leakTexture() {
+  return canvasTexture(1024, 440, (ctx, w, h) => {
+    ctx.fillStyle = '#1a1d24';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#2b2f3a';
+    ctx.fillRect(0, 0, w, 64);
+    ctx.fillStyle = '#c9d1dc';
+    ctx.font = 'bold 34px "Trebuchet MS", sans-serif';
+    ctx.fillText('# founders-only  ·  DitburyOS internal chat', 28, 44, w - 56);
+    LEAKED_CHAT.forEach(([who, when, text], i) => {
+      const y = 112 + i * 106;
+      ctx.fillStyle = who === 'PRESTON MADDOX' ? '#e0a27a' : '#7fb3c4';
+      ctx.fillRect(28, y - 34, 56, 56);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px "Trebuchet MS", sans-serif';
+      ctx.fillText(who, 104, y - 8);
+      ctx.fillStyle = '#8b95a3';
+      ctx.font = '24px "Trebuchet MS", sans-serif';
+      ctx.fillText(when, 104 + ctx.measureText(who).width + 70, y - 8);
+      ctx.fillStyle = '#f2f5f8';
+      ctx.font = `bold ${i === 0 ? 52 : 40}px "Trebuchet MS", sans-serif`;
+      ctx.fillText(text, 104, y + 40, w - 140);
+    });
+    ctx.save();
+    ctx.translate(820, 360);
+    ctx.rotate(-0.18);
+    ctx.strokeStyle = '#ff2a4a';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(-150, -50, 300, 92);
+    ctx.fillStyle = '#ff2a4a';
+    ctx.font = 'bold 76px Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('LEAKED', 0, 24);
+    ctx.restore();
+  }, { repeat: false });
+}
+
 function wrap(ctx, text, x, y, maxW, lineH) {
   let line = '';
   for (const word of text.split(' ')) {
@@ -187,11 +231,24 @@ export function buildBillboards(city) {
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
   group.add(frames, new THREE.Mesh(lamps.build(), lampMat));
   const panels = group.children.filter((c) => c.isGroup).map((p) => p.children[0]);
+  let leak = null;
+  let leaked = false;
   return {
     group,
     setNightGlow(glow) {
       for (const p of panels) p.material.emissiveIntensity = 0.2 + glow * 1.1;
       lampMat.color.setScalar(0.6 + glow * 2.4);
+    },
+    // OPEN SOURCE: every board switches to the leaked chat (and back, for a new game)
+    setLeaked(on) {
+      if (on === leaked) return;
+      leaked = on;
+      leak ??= leakTexture();
+      city.billboards.forEach((b, i) => {
+        const m = panels[i].material;
+        m.map = m.emissiveMap = on ? leak : textures[b.ad];
+        m.needsUpdate = true;
+      });
     },
   };
 }

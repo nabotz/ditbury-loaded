@@ -45,7 +45,7 @@ export function knockOver(person, dx, dz) {
 // in is hit, a little of it reaches him through the glass.
 export function damageCar(sim, car, amount, x, z) {
   const before = car.health;
-  car.health = Math.max(0, car.health - amount * (car.spec.toughness ?? 1));
+  car.health = Math.max(0, car.health - amount * (car.spec.toughness ?? 1) * (car.armour ?? 1));
   if (car.driver === 'ai' && car.ai?.kind === 'traffic') panicTraffic(sim.traffic, car.x, car.z, 6, 6);
   const p = sim.state.player;
   if (p.mode === 'car' && p.car === car) hurtPlayer(sim.state, amount * 0.3, x, z, 'Shot through the windscreen');

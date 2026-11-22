@@ -45,7 +45,9 @@ export function buildBayAndHills(city) {
   const beach = new GeometryBuilder();
   const cone = new THREE.ConeGeometry(1.7, 0.7, 8, 1, true);
   const pole = new THREE.CylinderGeometry(0.04, 0.04, 2.4, 4);
+  const launch = city.landmarks.launch;
   for (const u of city.umbrellas) {
+    if (Math.abs(u.x - launch.x) < 34 && u.z < launch.z + 16) continue; // cleared for the launch stage and its crowd
     const y = 0.25 - (u.z - (CITY_HALF + 16)) * 0.02;
     beach.addGeometry(pole, new THREE.Matrix4().makeTranslation(u.x, y + 1.2, u.z), '#eeeeee');
     beach.addGeometry(cone, new THREE.Matrix4().makeTranslation(u.x, y + 2.5, u.z), u.colour);

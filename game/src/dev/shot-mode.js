@@ -14,6 +14,23 @@ import { receiveText } from '../story/phone.js';
 import { say } from '../story/dialogue.js';
 import { DRONES } from '../ai/drones.js';
 import { placeRoadblock } from '../ai/roadblocks.js';
+import { LAUNCH } from '../world/launch-plan.js';
+import { hitPerson } from '../combat/hit-reactions.js';
+
+// A job started the way it starts in play: Andrei walks into its ring in Charles's yard.
+function startJobAtYard(api, done) {
+  const { state, world } = api.sim;
+  state.story.done = done;
+  const yard = world.city.landmarks.towYard;
+  Object.assign(state.player, { x: yard.gate.x + 5, z: yard.gate.z + 7 });
+  run(api, 2);
+  state.story.card = null;
+  state.phone.call = null;
+  state.phone.raisedAt = -99; // Charles's text read, the phone back in the pocket
+  state.dialogue.queue.length = 0;
+  state.dialogue.line = null;
+  return state.story.active;
+}
 
 // A Glide robotaxi driving the lane at (x, z) in direction `dirName`, under traffic's own driver.
 function robotaxiAt(api, x, z, dirName, lane) {
@@ -169,8 +186,10 @@ const SHOTS = {
     sim.helicopter.list.push({ id: 0, x: 334, y: 22, z: 490, vx: 0, vy: 0, vz: 0, heading: Math.PI / 2, tilt: 0.1, bank: 0.15, rotor: 0, health: 220, mode: 'hunt', sees: true, fireTimer: 0.5, spinRate: 0, flinch: 0 });
     policeAt(api, 444, 474.75, -Math.PI / 2, 33);
     policeAt(api, 472, 478.25, -Math.PI / 2, 31);
-    droneAt(api, 400, 478, 1);
-    droneAt(api, 408, 470, 2);
+    // the drones come in ahead, over the road and the beach side: right beside the camera
+    // their spotlights wash out the hotels
+    droneAt(api, 376, 482, 1);
+    droneAt(api, 362, 488, 2);
     run(api, 46, (i) => {
       autopilot(api, car, (c) => ({ x: c.x - 30, z: 478.25 }));
       if (i === 30) say(state.dialogue, [['AIR ONE', 'THIS IS DPD AIR ONE. STOP THE VEHICLE. OUR FUEL IS NOT CHEAP.']]);
@@ -201,6 +220,63 @@ const SHOTS = {
     receiveText(state.phone, 'GLIDE', 'We miss you, Andrei! Rate your last 11,402 rides? Tap 5 stars.', state.time);
     receiveText(state.phone, 'CHARLES', 'The client says it was always that colour. Ghost Car is next, when you are ready.', state.time);
     state.story.card = { kind: 'passed', title: 'PAINT JOB', lines: ['+$2,000', 'Story 3/8'], time: state.time - 1.2 };
+    run(api, 20);
+  },
+  // LIVE FIRE at sunset: Andrei in the aisle at the DitburyOS launch with the Wasp SMG, MADDOX
+  // SECURE firing from behind their black Veloras, the crowd scattering, Preston running off his
+  // own stage under the LED wall, the guard list and the objective.
+  liveFire(api) {
+    const { sim } = api;
+    const { state } = sim;
+    const p = state.player;
+    state.hour = 17.85;
+    state.money = 6650;
+    startJobAtYard(api, ['final-shift', 'cold-start', 'paint-job', 'ghost-car']);
+    giveWeapon(p.arsenal, 'smg', 96);
+    selectWeapon(p.arsenal, 'smg');
+    // at the back of the crowd for the keynote (long enough for the district name to fade)
+    Object.assign(p, { mode: 'foot', x: LAUNCH.front.x - 1.5, z: LAUNCH.front.z - 16, heading: 0, health: 81, armor: 64 });
+    p.y = groundHeight(p.x, p.z);
+    sim.populate(14, 8);
+    run(api, 320);
+    // the front row: Preston points him out and MADDOX SECURE draws
+    Object.assign(p, { x: LAUNCH.front.x - 1.5, z: LAUNCH.front.z - 1 });
+    run(api, 3);
+    // a few seconds in: two guards already down on the sand, Preston halfway off his stage
+    for (const k of [0, 4]) hitPerson(sim, sim.security.guards[k], 'guard', 999, 'body', 0, 1, true);
+    Object.assign(p, { x: LAUNCH.front.x - 1.5, z: LAUNCH.front.z - 9.5, heading: 0.12 });
+    api.cam.yaw = 0.12;
+    api.cam.pitch = 0.02;
+    const hipFire = (i) => {
+      api.cam.yaw = 0.12;
+      api.cam.pitch = 0.02;
+      api.input.script = { aim: 1, fire: i % 16 < 4 ? 1 : 0 };
+    };
+    run(api, 110, hipFire);
+    // stop on a frame with both sides' tracers in the air
+    const fresh = (by) => state.shots.some((s) => s.by === by && state.time - s.time < 0.05);
+    for (let i = 0; i < 300 && !(fresh('guard') && fresh('player')); i++) run(api, 1, () => hipFire(i));
+  },
+  // OPEN SOURCE passed on the Sunpier boulevard at dusk: every board along the beach shows
+  // Preston's leaked chat, the job card with the pay and the story count, Charles's text, and
+  // Radio Ditbury breaking the news.
+  leakDone(api) {
+    const { sim } = api;
+    const { state } = sim;
+    const p = state.player;
+    state.hour = 18.35;
+    state.story.done = ['final-shift', 'cold-start', 'paint-job', 'ghost-car', 'live-fire', 'open-source'];
+    state.money = 14150;
+    state.stats.carsStolen = 7;
+    // east along the boardwalk: the leaked boards on the sand to the right of the card
+    Object.assign(p, { mode: 'foot', x: 96, z: 484, heading: 1.75 });
+    p.y = groundHeight(p.x, p.z);
+    api.cam.yaw = 1.75;
+    api.cam.pitch = -0.1;
+    sim.populate(18, 10);
+    run(api, 400);
+    say(state.dialogue, [['RADIO DITBURY', "Breaking news: every billboard in Ditbury is showing what looks like Preston Maddox's private chat."]]);
+    state.story.card = { kind: 'passed', title: 'OPEN SOURCE', lines: ['+$3,500', 'Story 6/8'], time: state.time - 1.2 };
     run(api, 20);
   },
   // Old cover: a two-star chase up the avenue towards HYPERFLOP Tower at golden hour.

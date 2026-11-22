@@ -5,14 +5,16 @@ import { FINAL_SHIFT } from './final-shift.js';
 import { COLD_START } from './cold-start.js';
 import { PAINT_JOB } from './paint-job.js';
 import { GHOST_CAR } from './ghost-car.js';
+import { LIVE_FIRE } from './live-fire.js';
+import { OPEN_SOURCE } from './open-source.js';
 
 export const MISSIONS = [
   FINAL_SHIFT,
   COLD_START,
   PAINT_JOB,
   GHOST_CAR,
-  { id: 'live-fire', number: 5, title: 'LIVE FIRE', brief: 'Crash the DitburyOS launch party on Sunpier Beach.' },
-  { id: 'open-source', number: 6, title: 'OPEN SOURCE', brief: "Hack three billboards before the timer runs out and show the city Preston's chat." },
+  LIVE_FIRE,
+  OPEN_SOURCE,
   { id: 'black-tie', number: 7, title: 'BLACK TIE', brief: "Take a speedboat to Preston Maddox's yacht party and lift the master keycard." },
   { id: 'kill-switch', number: 8, title: 'KILL SWITCH', brief: 'Break into HYPERFLOP Tower, shut DitburyOS down, and get out alive.' },
 ];

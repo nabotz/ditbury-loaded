@@ -7,6 +7,7 @@ import {
 } from './road-network.js';
 import { blockDistrict, DISTRICTS } from './districts.js';
 import { planMarina, shipObstacle } from './marina-plan.js';
+import { LAUNCH, launchColliders } from './launch-plan.js';
 
 export const LANDMARK_BLOCKS = {
   hyperflop: [5, 4],      // HYPERFLOP Tower, Downtown
@@ -66,6 +67,9 @@ export function generateCity(seed) {
   // boats: berths, Sunpier Marina and the hulls a boat must steer round (no random numbers)
   city.marina = planMarina();
   city.marina.obstacles.push(shipObstacle(city.landmarks.ship));
+  // the DitburyOS launch stage on the sand (LIVE FIRE), also without random numbers
+  city.landmarks.launch = LAUNCH;
+  city.colliders.push(...launchColliders());
   return city;
 }
 

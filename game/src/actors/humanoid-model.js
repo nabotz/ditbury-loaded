@@ -20,6 +20,10 @@ const SHOES = ['#f5f5f5', '#222222', '#8b5a2b', '#d94f4f', '#3a6fd9'];
 // Andrei: dark curly hair, stubble, teal bomber jacket over a white tee, dark jeans, white sneakers.
 export const ANDREI_LOOK = { skin: '#c98d66', hair: '#1a120d', top: '#1f8a8c', under: '#f4f1ea', bottom: '#1f2a3d', shoes: '#f2f2f2', jacket: true, stubble: true };
 export const COP_LOOK = { skin: '#d9a27c', hair: '#2a1d14', top: '#1b2f5e', under: '#1b2f5e', bottom: '#14213d', shoes: '#111111', cap: '#14213d', badge: true };
+// MADDOX SECURE: black suit, white shirt, dark glasses, a grey buzz cut.
+export const GUARD_LOOK = { skin: '#b97a52', hair: '#3d3d3d', top: '#15171c', under: '#f4f4f4', bottom: '#15171c', shoes: '#0b0b0b', jacket: true, shades: true, build: 1.12, height: 1.04 };
+// Preston Maddox: tan, a silver swoop of hair, a grey fleece vest over a white shirt, chinos.
+export const MADDOX_LOOK = { skin: '#e0a27a', hair: '#d7dbe0', top: '#5c6f8a', under: '#f4f6f8', bottom: '#c9b48a', shoes: '#f5f5f5', jacket: true, vest: true, height: 1.03 };
 
 export function randomLook(rng) {
   const top = rng.pick(TOPS);
@@ -71,6 +75,7 @@ export function buildHumanoid(look) {
   piece('head', 0, 0.09, 0.14, 0.035, 0.05, 0.03, look.skin);
   // stubble stands a few millimetres proud of the face: flush with it, the two flicker
   if (look.stubble) piece('head', 0, 0.03, 0.122, 0.2, 0.08, 0.04, '#7a5a46');
+  if (look.shades) piece('head', 0, 0.15, 0.142, 0.21, 0.05, 0.02, '#07080a');
   if (!look.bald) {
     piece('head', 0, 0.29, -0.005, 0.26, 0.08, 0.27, look.hair);
     piece('head', 0, 0.18, -0.115, 0.25, 0.2, 0.05, look.hair);
@@ -79,10 +84,12 @@ export function buildHumanoid(look) {
     piece('head', 0, 0.3, 0, 0.27, 0.07, 0.28, look.cap);
     piece('head', 0, 0.28, 0.17, 0.22, 0.02, 0.1, look.cap);
   }
-  const sleeve = look.jacket ? look.top : (look.shorts ? look.skin : look.under);
+  // a vest leaves the shirt sleeves showing
+  const coat = (look.jacket && !look.vest) || look.badge;
+  const sleeve = coat ? look.top : (look.shorts ? look.skin : look.under);
   for (const s of ['L', 'R']) {
-    piece(`upperArm${s}`, 0, -0.145, 0, 0.11, 0.31, 0.12, look.jacket || look.badge ? look.top : look.under);
-    piece(`lowerArm${s}`, 0, -0.13, 0, 0.095, 0.27, 0.1, look.jacket || look.badge ? look.top : sleeve);
+    piece(`upperArm${s}`, 0, -0.145, 0, 0.11, 0.31, 0.12, coat ? look.top : look.under);
+    piece(`lowerArm${s}`, 0, -0.13, 0, 0.095, 0.27, 0.1, coat ? look.top : sleeve);
     piece(`lowerArm${s}`, 0, -0.31, 0.01, 0.085, 0.1, 0.1, look.skin);
     piece(`thigh${s}`, 0, -0.22, 0, 0.15 * b, 0.46, 0.17, look.bottom);
     piece(`shin${s}`, 0, -0.2, 0, 0.13, 0.4, 0.14, look.shorts ? look.skin : look.bottom);

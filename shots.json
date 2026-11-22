@@ -2,17 +2,17 @@
   {
     "name": "1-ghost-chase.jpg",
     "query": "?shot=boulevardChase&seed=1",
-    "shows": "Cover: GHOST CAR chase west along the Sunpier beach boulevard at sunset at five stars: DPD Air One overhead with its searchlight on the car, a DPD roadblock ahead, cruisers ramming and boxing in, DitburyOS drones, the DPD + DitburyOS response list, objective, Air One's loudspeaker line, minimap, the bay and neon hotels"
+    "shows": "Cover: GHOST CAR chase west along the Sunpier beach boulevard at sunset at five stars: DPD Air One overhead with its searchlight on the car, a DPD roadblock ahead, cruisers ramming and boxing in, DitburyOS drones ahead over the road, the DPD + DitburyOS response list, one climbing WANTED card, objective, Air One's loudspeaker line, minimap, the bay and neon hotels"
   },
   {
-    "name": "2-job-done.jpg",
-    "query": "?shot=jobDone&seed=1",
-    "shows": "PAINT JOB passed card with +$2,000 and Story 3/8, Charles's texts on the phone"
+    "name": "2-open-source.jpg",
+    "query": "?shot=leakDone&seed=1",
+    "shows": "OPEN SOURCE passed on the Sunpier boardwalk at dusk: MISSION PASSED card with +$3,500 and Story 6/8, a beach billboard showing Preston's leaked chat \"lol the drivers will never notice\", Radio Ditbury breaking the news"
   },
   {
-    "name": "3-gunfight.jpg",
-    "query": "?shot=gunfight&seed=1",
-    "shows": "Gunfight with DPD officers in cover behind their cruisers, weapon HUD with ammo and wanted stars"
+    "name": "3-live-fire.jpg",
+    "query": "?shot=liveFire&seed=1",
+    "shows": "LIVE FIRE at the DitburyOS launch stage on Sunpier Beach: Andrei with the Wasp SMG in the aisle, MADDOX SECURE guards firing from behind black Veloras, the LED wall with Preston's face, the MADDOX SECURE guard list with Preston running, guards-left objective, Preston's line"
   },
   {
     "name": "4-title.jpg",

@@ -1,7 +1,7 @@
 // One simulation step of Ditbury, systems in a fixed order: Andrei (on foot, getting in, at the
 // wheel or in the back of a robotaxi) and his fists or gun, traffic drivers and Glide robotaxis,
 // the police with their roadblocks and gunfire, DitburyOS drones and the DPD helicopter Air One,
-// SprayDay's paint booth, every car's
+// MADDOX SECURE (when a job has posted them), SprayDay's paint booth, every car's
 // physics, hot plates, the crowd, hit reactions, pick-ups, the wanted level, the consequences of
 // what happened this step (crimes reported, people scared, officers and drones down, arrests,
 // FLATLINED), and last the story: the job in progress, its dialogue and Andrei's phone.
@@ -12,6 +12,7 @@ import { createPolice, stepPolice, policeWitness, dismissPolice } from '../ai/po
 import { createHelicopter, stepHelicopter, downHelicopter, dismissHelicopter } from '../ai/helicopter.js';
 import { createRoadblocks, stepRoadblocks, isRoadblockUnit, dismissRoadblocks } from '../ai/roadblocks.js';
 import { createRobotaxis, stepRobotaxis } from '../ai/robotaxis.js';
+import { createSecurity, stepSecurity } from '../ai/private-security.js';
 import { createRespray, stepRespray } from '../systems/respray.js';
 import { markHot, stepHotCars } from '../systems/hot-cars.js';
 import { canCarjack, startCarjack, finishCarjack } from '../vehicles/carjack.js';
@@ -57,7 +58,8 @@ export function createSimulation(scene, world, seed, carMeshes) {
   sim.roadblocks = createRoadblocks(createRng(seed * 43 + 31));
   sim.robotaxis = createRobotaxis(createRng(seed * 37 + 23));
   sim.respray = createRespray(world.city.landmarks.sprayShops);
-  sim.shootables = createTargets(state, crowd, police, sim.drones, sim.helicopter);
+  sim.security = createSecurity(scene, createRng(seed * 47 + 37));
+  sim.shootables = createTargets(state, crowd, police, sim.drones, sim.helicopter, sim.security);
   sim.pickups = createPickups(world.city.landmarks);
   // what the story may do to the world: put people in it, take them out, get Andrei out of a car
   sim.addPerson = (x, z, heading, mode, look) => addPersonAt(crowd, x, z, heading, mode, look);
@@ -109,6 +111,7 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
   const dronesSee = stepDrones(sim, dt);
   const heliSees = stepHelicopter(sim, dt);
   stepPoliceGunfire(sim, dt);
+  stepSecurity(sim, dt);
   if (p.mode === 'car') {
     if (p.dying > 0) Object.assign(p.car.controls, { throttle: 0, brake: 1, steer: 0 });
     else playerCarControls(input, p.car, dt);
@@ -132,9 +135,11 @@ function heardBy(sim, x, z, radius) {
   return bystanders(sim, x, z, radius, null) || policeWitness(sim.police, sim.world, x, z);
 }
 
-// Someone on their feet near (x, z), other than the victim, who could phone it in.
+// Someone on their feet near (x, z), other than the victim, who could phone it in (nobody can
+// while MADDOX SECURE's jammer is on).
 const UPRIGHT = new Set(['walk', 'idle', 'flee']);
 function bystanders(sim, x, z, radius, victim) {
+  if (sim.security.jammer) return false;
   for (const ped of sim.crowd.peds) {
     if (ped !== victim && UPRIGHT.has(ped.mode) && Math.abs(ped.x - x) < radius && Math.abs(ped.z - z) < radius) return true;
   }
@@ -183,9 +188,10 @@ function handleConsequences(sim) {
         break;
       case 'personHit':
         if (!e.byPlayer) break;
-        if (e.kind === 'ped') e.report = reportCrime(state, e.how === 'punch' ? 'assault' : 'shootCivilian', e.x, e.z, witness(e.x, e.z), sim.rng, e.how !== 'punch' || bystanders(sim, e.x, e.z, 30, e.who));
+        if (e.kind === 'ped') e.report = reportCrime(state, e.how === 'punch' ? 'assault' : 'shootCivilian', e.x, e.z, witness(e.x, e.z), sim.rng, (e.how !== 'punch' && !sim.security.jammer) || bystanders(sim, e.x, e.z, 30, e.who));
         else if (e.kind === 'officer') reportCrime(state, e.how === 'punch' ? 'hitOfficer' : e.killed ? 'downOfficer' : 'shootOfficer', e.x, e.z, true, sim.rng);
         if (e.killed && e.kind === 'officer') state.stats.officersDowned++;
+        if (e.killed && e.kind === 'guard') state.stats.guardsDowned = (state.stats.guardsDowned ?? 0) + 1;
         if (e.killed && e.kind === 'ped') state.stats.peopleKnocked++;
         if (e.killed && e.kind === 'drone') {
           downDrone(e.who);
@@ -202,6 +208,9 @@ function handleConsequences(sim) {
         break;
       case 'officerDown':
         dropRounds(sim.pickups, e.x + 0.7, e.z + 0.3, 'pistol', 12);
+        break;
+      case 'guardDown':
+        dropRounds(sim.pickups, e.x + 0.7, e.z + 0.3, 'smg', 30);
         break;
       case 'crash': {
         if (e.impact > 6) {
