@@ -30,7 +30,7 @@ Open <http://localhost:8123>. Browsers keep sound off until you do something, so
 | Q | | next radio station, then off |
 | F | get in, carjack, hijack a robotaxi | get out |
 | E | shops, races, taxi duty, posters, hail a robotaxi | |
-| T | phone (Charles's texts) | phone |
+| T | phone (Charles's texts); with it up, 1–3 call in a favour | phone |
 | C | | look back |
 | M | city map | city map |
 | Esc | pause, settings (mouse sensitivity, volume), save | |
@@ -56,9 +56,16 @@ Then Radio Ditbury reads the news about Preston, Andrei and Charles open Human T
 
 - **Five districts:** Old Ditbury (low-rise, the safehouse), Harborside (docks, cranes, Charles's yard), Downtown (glass towers, HYPERFLOP Tower), Sunpier Beach (neon hotels, boardwalk, pier, marina) and Palm Heights (hillside villas).
 - **Streets:** lane-following traffic with signals, Glide robotaxis that glitch, pedestrians who flee, carjacking, motorbikes and speedboats.
-- **Heat:** one to five stars. DPD cruisers chase and ram, officers shoot back and cuff you; DitburyOS drones join at three stars, roadblocks at four, the DPD Air One helicopter at five. A response list under the stars shows every unit and what it is doing. Lose them, or respray at SprayDay.
+- **Heat:** one to five stars. DPD cruisers chase and ram, officers shoot back and cuff you; DitburyOS drones join at three stars, roadblocks at four, the DPD Air One helicopter at five. A response list under the stars shows every unit and what it is doing, and the heat line says who has eyes on you (IN SIGHT) or how the search is going. Lose them, or respray at SprayDay.
+- **DPD tactics:** the lead cruiser rams from three stars; from four, two more box you in, one on each side; at five the lead lines up a PIT manoeuvre on a straight (it clips your rear quarter and the car spins out) and every roadblock lays a spike strip that bursts the tyres that cross it (TYRES 2/4 on the car panel, less grip and pace until a respray or Charles's repair).
+- **Heat memory:** at three stars the DPD puts a WANTED notice for your car (colour, model, plate, reward) on every third billboard. It stays up after the stars are gone; a respray takes it down.
+- **Driving combos:** near misses (more for a cruiser), stretches in the oncoming lane, held drifts, big hits and takedowns on the DPD chain together, the multiplier climbs to x5, and the chain banks as cash and STREET REP unless you crash.
+- **Charles's favours** on the phone: TOW TRUCK (a clean car dropped at the kerb), DITBURYOS BLIND SPOT (every drone loses you for ten seconds), SPRAY VOUCHER (your next respray is on him).
+- **City events:** between jobs, a Glide pile-up, a $DITCOIN crash crowd or (after dark) street racers happen a block or two away, with an orange ! on the radar.
 - **Combat:** fists, the Bayline 9 pistol, the Wasp SMG, the Breaker 12 shotgun and a Kevlite vest; cover, flanking and headshots. No blood.
 - **Day and night:** a full day–night cycle with golden hour, neon and bloom at night, and a sea that reflects it.
+
+The HUD shows the job (JOB 4/8, the stage bar, what comes NEXT), the weapon slots, the car panel (speed, gear, condition, tyres), a GPS line to the objective on the radar and the city map, and whoever is talking in a dialogue box with their portrait. The city map (M) numbers the eight jobs where they happen and shows how much of Ditbury is done; the pause menu is a STATS page; a passed job lists its own numbers (time, accuracy, takedowns, heat, best combo, REP).
 
 ## Side activities and STREET REP
 
@@ -92,19 +99,19 @@ game/                 the whole game, served as static files
   audio/radio/        the nine radio songs (MP3)
   audio/sfx/          the recorded sound effects (Ogg Vorbis)
   src/
-    main.js           wires everything together and runs the frame loop
+    main.js           builds the shared parts and starts the frame loop
     core/             fixed-step loop, game state, input, seeded random numbers
-    game/             the simulation step and hospital respawn
+    game/             the simulation step, the phases (title, play, pause, map), a step and a frame, hospital respawn
     world/            the city generator, roads, buildings, the bay, landmarks, signs, the marina
     render/           sky and day–night, post-processing (bloom), sea, cameras, effects
     actors/           the low-poly people and their animation
     player/           Andrei on foot, at the wheel, and his body in the scene
     vehicles/         car, bike and boat models and physics, getting in and carjacking
-    ai/               traffic, robotaxis, pedestrians, police, drones, Air One, roadblocks, MADDOX SECURE
+    ai/               traffic, robotaxis, pedestrians, police and their tactics, drones, Air One, roadblocks, MADDOX SECURE
     combat/           weapons, aiming, ballistics, cover and the police gunfight
-    systems/          wanted level, crimes, respray, save, progression, shops, upgrades
+    systems/          wanted level, heat memory, crimes, respray, save, progression, completion, job stats, combos, city events, shops, upgrades
     missions/         the mission runner and the eight jobs
-    story/            dialogue, the phone, the ending
+    story/            dialogue, the phone and Charles's favours, the ending
     activities/       Human Taxi, street races, the export list, posters
     radio/            the stations and the broadcast clock
     audio/            the sound engine, samples, engine, sirens, effects

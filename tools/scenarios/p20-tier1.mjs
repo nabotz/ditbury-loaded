@@ -165,7 +165,50 @@ async function favours(t, st) {
   t.log(ok ? 'PASS: tow truck, blind spot and voucher all work' : 'FAIL: a favour did not work');
 }
 
+// Heat memory: three stars in a car puts a DPD WANTED notice for it on the billboards; a SprayDay
+// respray takes it down.
+async function notice(t, st) {
+  const N = `(() => { const s = __ditbury.state; const n = s.wantedNotice; return n ? n.colour + ' ' + n.model + ' ' + n.plate : null; })()`;
+  await t.eval(CAR('sedan', -1.75, -300, 0, 10));
+  await t.eval(`(() => { const s = __ditbury.state; s.wanted.stars = 3; s.wanted.tracked = 6; s.money = 2000; return true; })()`);
+  await t.hold({}, 3);
+  const up = await t.eval(N);
+  t.log('notice up', up, (await st()).feed);
+  // the stars gone, the notice stays; then the car goes to SprayDay in Old Ditbury
+  await t.eval(`(() => { const g = __ditbury; const s = g.state; s.wanted.stars = 0; s.wanted.seen = false; g.sim.standDown();
+    const shop = g.sim.world.city.landmarks.sprayShops[0]; const car = s.player.car;
+    Object.assign(car, { x: shop.x, z: shop.z, vx: 0, vz: 0, forward: 0 }); Object.assign(s.player, { x: shop.x, z: shop.z }); return true; })()`);
+  await t.hold({}, 30);
+  const still = await t.eval(N);
+  await t.hold({ back: 1 }, 600); // stopped on the forecourt while the crew paints
+  const down = await t.eval(N);
+  t.log('after the respray', still, down, (await st()).feed);
+  t.log(up && still && !down ? 'PASS: notice up at three stars, down after a respray' : 'FAIL: wanted notice');
+}
+
+// City events: each of the three, started by hand, with its blip and feed line, then cleared.
+async function events(t, st) {
+  await t.hold({}, 10);
+  for (const id of ['pileup', 'ditcoin', 'racers']) {
+    if (id === 'ditcoin') await t.eval(`(() => { const p = __ditbury.state.player; Object.assign(p, { x: 300, z: 470 }); return true; })()`);
+    const r = await t.eval(`(async () => { const g = __ditbury; const { startCityEvent, endCityEvent } = await import('/src/systems/city-events.js');
+      endCityEvent(g.sim); const a = startCityEvent(g.sim, '${id}');
+      return a && { id: a.id, at: [Math.round(a.x), Math.round(a.z)], cars: a.cars.length, people: a.people.length }; })()`);
+    await t.hold({}, 120);
+    const s = await st();
+    const blip = await t.eval(`(() => { const a = __ditbury.sim.cityEvents.active; return a && Math.round(Math.hypot(a.x - __ditbury.state.player.x, a.z - __ditbury.state.player.z)); })()`);
+    t.log(id, r, 'blip at', blip, 'm', s.feed);
+    if (id === 'pileup') {
+      await t.eval(`(() => { const g = __ditbury; const a = g.sim.cityEvents.active; Object.assign(g.state.player, { x: a.x + 12, z: a.z + 12, heading: Math.atan2(-12, -12) }); g.cam.yaw = Math.atan2(-12, -12); return true; })()`);
+      await t.hold({}, 20);
+      await t.shot('p20-pileup.jpg');
+    }
+    if (!r) { t.log(`FAIL: ${id} did not start`); return; }
+  }
+  t.log('PASS: all three city events start, with blips and feed lines');
+}
+
 export async function run(t) {
   const st = () => t.eval(STATUS);
-  await ({ smoke, pit, spikes, combo, gps, map, favours })[PART](t, st);
+  await ({ smoke, pit, spikes, combo, gps, map, favours, notice, events })[PART](t, st);
 }

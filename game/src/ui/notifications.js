@@ -31,6 +31,9 @@ export function createNotificationFeed(el) {
         const age = now - cards[i].born;
         if (age > LIFETIME || age < 0) { cards[i].card.remove(); cards.splice(i, 1); } else cards[i].card.style.opacity = String(Math.min(1, (LIFETIME - age) * 2));
       }
+      // a card that does not fit whole in the column above the radar waits, rather than show cut off
+      const room = el.offsetParent?.clientHeight ?? Infinity;
+      for (const c of cards) c.card.style.visibility = c.card.offsetTop + c.card.offsetHeight <= room ? '' : 'hidden';
     },
   };
 }

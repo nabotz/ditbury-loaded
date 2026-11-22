@@ -21,6 +21,7 @@ const LEGEND = [
   ['#ffc312', 'T', 'DitCab rank'],
   ['#3ec6e0', 'B', 'Speedboats'],
   ['#ffd23f', 'Y', 'GOLDEN PARACHUTE'],
+  ['#ff9f43', '!', 'Happening now'],
   ['#ff2a3a', '', 'DPD units'],
   ['#ffe14d', '—', 'GPS route'],
 ];

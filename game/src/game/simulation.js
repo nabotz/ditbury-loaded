@@ -9,10 +9,10 @@
 import { createWanted, stepWanted } from '../systems/wanted.js';
 import { reportCrime } from '../systems/crimes.js';
 import { createDrones, stepDrones, downDrone, dismissDrones } from '../ai/drones.js';
+import { landPit, stepSpikeStrips } from '../ai/police-tactics.js';
 import { createPolice, stepPolice, policeWitness, dismissPolice } from '../ai/police.js';
 import { createHelicopter, stepHelicopter, downHelicopter, dismissHelicopter } from '../ai/helicopter.js';
 import { createRoadblocks, stepRoadblocks, isRoadblockUnit, dismissRoadblocks } from '../ai/roadblocks.js';
-import { landPit, stepSpikeStrips } from '../ai/police-tactics.js';
 import { createRobotaxis, stepRobotaxis } from '../ai/robotaxis.js';
 import {
   createSecurity, stepSecurity, postGuards, placeMaddox, alertSecurity, dismissSecurity, guardsUp, maddoxOf, maddoxGone,
@@ -43,6 +43,8 @@ import { createActivities, stepActivities } from '../activities/index.js';
 import { TAXI_RANKS } from '../activities/human-taxi.js';
 import { stepProgression } from '../systems/progression.js';
 import { stepDrivingCombos } from '../systems/driving-combos.js';
+import { stepHeatMemory } from '../systems/heat-memory.js';
+import { createCityEvents, stepCityEvents } from '../systems/city-events.js';
 import { createGameState, CLOCK_RATE, emit } from '../core/game-state.js';
 import { createRng } from '../core/seeded-rng.js';
 
@@ -75,6 +77,7 @@ export function createSimulation(scene, world, seed, carMeshes) {
   sim.shootables = createTargets(state, crowd, police, sim.drones, sim.helicopter, sim.security);
   sim.pickups = createPickups(world.city.landmarks);
   sim.activities = createActivities(sim, seed);
+  sim.cityEvents = createCityEvents(createRng(seed * 53 + 41));
   // what the story may do to the world: put people in it, take them out, get Andrei out of a car
   sim.addPerson = (x, z, heading, mode, look) => addPersonAt(crowd, x, z, heading, mode, look);
   sim.removePerson = (ped) => removePerson(crowd, ped);
@@ -149,6 +152,7 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
   }
   stepRespray(sim, dt);
   stepActivities(sim, input, dt); // after the player's controls: a race grid holds his car
+  stepCityEvents(sim, dt); // a pile-up, a $DITCOIN crowd, street racers: the city's own drama
   fleet.step(state, world, dt);
   stepSpikeStrips(sim); // a roadblock's stinger under his wheels
   if (p.mode === 'car') rideAlong(p, p.car, dt);
@@ -158,6 +162,7 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
   stepPickups(sim.pickups, state, dt);
   stepWanted(state, copsSee || dronesSee || heliSees, dt);
   handleConsequences(sim);
+  stepHeatMemory(sim); // the DPD's WANTED notice for his car, up at three stars, down at a respray
   stepDrivingCombos(sim, dt);
   stepStory(sim, input, dt);
   stepProgression(state);

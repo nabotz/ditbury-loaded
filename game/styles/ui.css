@@ -88,7 +88,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .shop-foot { font: bold 16px var(--text); color: #ffd27a; margin-top: 8px; letter-spacing: 0.5px; }
 
 /* the left column: the job box, the driving combo, the feed, stacked */
-.hud-left { position: absolute; top: 18px; left: 22px; width: 540px; max-height: 362px; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.hud-left { position: absolute; top: 18px; left: 22px; width: 540px; max-height: 368px; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .hud-objective { max-width: 540px; background: var(--glass); border-left: 6px solid var(--sun); padding: 8px 16px 10px; border-radius: 4px; box-sizing: border-box; }
 .obj-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .obj-title { font: 28px var(--title); letter-spacing: 1px; color: #ffd27a; text-shadow: 0 2px 0 #000; white-space: nowrap; }
@@ -105,13 +105,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .obj-next { font: bold 17px var(--text); color: #cfe3f5; margin-top: 4px; line-height: 1.2; }
 .obj-next b { font: 16px var(--title); letter-spacing: 1px; color: var(--sea); }
 /* the driving combo under the job box */
-.hud-combo { display: none; background: linear-gradient(90deg, rgba(90, 20, 110, 0.85), rgba(10, 14, 24, 0.55)); border-left: 6px solid #ff5fd2; border-radius: 4px; padding: 6px 16px 8px; min-width: 300px; }
+.hud-combo { display: none; background: linear-gradient(90deg, rgba(90, 20, 110, 0.85), rgba(10, 14, 24, 0.55)); border-left: 6px solid #ff5fd2; border-radius: 4px; padding: 5px 16px 7px; min-width: 300px; }
 .hud-combo.show { display: block; }
-.cb-lines div { font: 24px var(--title); letter-spacing: 1px; color: #fff; text-shadow: 0 2px 0 #000; line-height: 1.1; }
+.cb-lines div { font: 21px var(--title); letter-spacing: 1px; color: #fff; text-shadow: 0 2px 0 #000; line-height: 1.08; }
 .cb-lines div:last-child { color: #ffe08a; }
-.cb-total { display: flex; gap: 12px; align-items: baseline; margin-top: 2px; }
-.cb-total b { font: 30px var(--title); letter-spacing: 1px; color: #ff7be0; text-shadow: 0 2px 0 #000; }
-.cb-total span { font: 30px var(--title); color: var(--cash); text-shadow: 0 2px 0 #000; }
+.cb-total { display: flex; gap: 12px; align-items: baseline; margin-top: 1px; }
+.cb-total b { font: 28px var(--title); letter-spacing: 1px; color: #ff7be0; text-shadow: 0 2px 0 #000; }
+.cb-total span { font: 28px var(--title); color: var(--cash); text-shadow: 0 2px 0 #000; }
 .cb-time { height: 6px; margin-top: 4px; background: rgba(0, 0, 0, 0.5); border-radius: 3px; overflow: hidden; }
 .cb-time i { display: block; height: 100%; background: linear-gradient(90deg, #ff5fd2, #ffe08a); }
 .hud-combo.banked { border-left-color: var(--cash); background: linear-gradient(90deg, rgba(10, 80, 50, 0.85), rgba(10, 14, 24, 0.55)); }

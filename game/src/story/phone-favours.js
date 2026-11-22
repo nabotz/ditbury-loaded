@@ -81,9 +81,6 @@ export function stepFavours(sim, input) {
   for (const f of FAVOURS) if (input.tapped(`slot${f.key}`)) callFavour(sim, f);
 }
 
-// DitburyOS drones are blind to Andrei while the backdoor is open.
-export const dronesBlind = (state) => !!state.favours && state.time < state.favours.blindUntil;
-
 // What the phone shows under the texts: each favour with its key, price and how long until ready.
 export function favoursView(sim) {
   const { state } = sim;

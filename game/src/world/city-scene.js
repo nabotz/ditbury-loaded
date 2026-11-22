@@ -77,5 +77,7 @@ export function buildCityScene(scene, renderer, seed) {
     },
     // the Preston posters Andrei has torn down show as scraps and a tag
     showPosters(tornIds) { layers.activities.setTorn(tornIds); },
+    // the DPD's WANTED notice for his car on the billboards (systems/heat-memory.js), or none
+    showWantedNotice(notice) { layers.billboards.setWantedNotice(notice ?? null); },
   };
 }

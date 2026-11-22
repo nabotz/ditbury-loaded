@@ -149,6 +149,15 @@ export function feedForEvents(feed, events, time) {
       case 'tyresBurst':
         feed.push('SPIKE STRIP', `${e.count === 1 ? 'A tyre' : `${e.count} tyres`} gone · TYRES ${e.left}/4 · SprayDay or Charles will fit new ones`, 'crime', time, 'tyres');
         break;
+      case 'cityEvent':
+        feed.push(`HAPPENING NOW · ${e.name}`, `${e.line} (orange ! on the radar)`, 'info', time, 'event');
+        break;
+      case 'wantedNotice':
+        feed.push('DPD WANTED NOTICE', `${e.text} is on the billboards now. A respray takes it down.`, 'crime', time, 'notice');
+        break;
+      case 'wantedNoticeDown':
+        feed.push('WANTED NOTICE DOWN', 'New paint, new plates: the DPD is looking for a car that no longer exists.', 'good', time, 'notice');
+        break;
       case 'favour':
         feed.push(`FAVOUR · ${e.name}`, e.price ? `Charles is on it · -$${e.price}` : 'Charles is on it.', 'phone', time, 'favour');
         break;

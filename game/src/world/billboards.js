@@ -182,6 +182,58 @@ export function leakTexture() {
   }, { repeat: false });
 }
 
+// A DPD WANTED notice for a car (systems/heat-memory.js): the car in its own colour, its model and
+// plate, the reward, and the driver as the DPD has him on file.
+export function wantedTexture(notice) {
+  return canvasTexture(1024, 440, (ctx, w, h) => {
+    ctx.fillStyle = '#f3efe2';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#14213d';
+    ctx.fillRect(0, 0, w, 92);
+    ctx.fillStyle = '#ffd23f';
+    ctx.font = 'bold 30px "Trebuchet MS", sans-serif';
+    ctx.fillText('DITBURY POLICE DEPARTMENT', 32, 40);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 26px "Trebuchet MS", sans-serif';
+    ctx.fillText('SEEN THIS CAR? CALL 911-DPD · DitburyOS is already watching', 32, 76, w - 64);
+    ctx.fillStyle = '#c4122f';
+    ctx.font = 'bold 130px Impact, "Arial Black", sans-serif';
+    ctx.fillText('WANTED', 32, 220);
+    // the car, side on, in its own paint
+    ctx.save();
+    ctx.translate(560, 150);
+    ctx.fillStyle = notice.paint;
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, 90); ctx.lineTo(20, 50); ctx.lineTo(120, 40); ctx.lineTo(180, 0); ctx.lineTo(310, 0); ctx.lineTo(370, 44); ctx.lineTo(420, 52); ctx.lineTo(430, 90); ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1a2230';
+    ctx.fillRect(195, 12, 50, 32);
+    ctx.fillRect(255, 12, 50, 32);
+    for (const x of [90, 340]) {
+      ctx.beginPath();
+      ctx.fillStyle = '#111';
+      ctx.arc(x, 92, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#9aa3ad';
+      ctx.beginPath();
+      ctx.arc(x, 92, 14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = '#14213d';
+    ctx.font = 'bold 50px Impact, sans-serif';
+    ctx.fillText(`${notice.colour} ${notice.model}`, 32, 300, w - 64);
+    ctx.font = 'bold 36px "Trebuchet MS", sans-serif';
+    ctx.fillText(`PLATE ${notice.plate} · REWARD $${notice.reward.toLocaleString('en-US')}`, 32, 352, w - 64);
+    ctx.fillStyle = '#5a5f68';
+    ctx.font = 'italic 28px "Trebuchet MS", sans-serif';
+    ctx.fillText('The driver: described by witnesses as "rated 4.99".', 32, 400, w - 64);
+  }, { repeat: false });
+}
+
 function wrap(ctx, text, x, y, maxW, lineH) {
   let line = '';
   for (const word of text.split(' ')) {
@@ -229,6 +281,19 @@ export function buildBillboards(city) {
   const panels = group.children.filter((c) => c.isGroup).map((p) => p.children[0]);
   let leak = null;
   let leaked = false;
+  let notice = null;
+  let noticeTex = null;
+  // what a board shows: a DPD WANTED notice on every third board while one is up, else the leaked
+  // chat after OPEN SOURCE, else its ad
+  const refresh = () => {
+    city.billboards.forEach((b, i) => {
+      const m = panels[i].material;
+      const tex = noticeTex && i % 3 === 0 ? noticeTex : leaked ? leak : textures[b.ad];
+      if (m.map === tex) return;
+      m.map = m.emissiveMap = tex;
+      m.needsUpdate = true;
+    });
+  };
   return {
     group,
     setNightGlow(glow) {
@@ -240,11 +305,15 @@ export function buildBillboards(city) {
       if (on === leaked) return;
       leaked = on;
       leak ??= leakTexture();
-      city.billboards.forEach((b, i) => {
-        const m = panels[i].material;
-        m.map = m.emissiveMap = on ? leak : textures[b.ad];
-        m.needsUpdate = true;
-      });
+      refresh();
+    },
+    // a DPD WANTED notice for Andrei's car (systems/heat-memory.js), or null to take it down
+    setWantedNotice(n) {
+      if (n === notice) return;
+      notice = n;
+      noticeTex?.dispose();
+      noticeTex = n ? wantedTexture(n) : null;
+      refresh();
     },
   };
 }

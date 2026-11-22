@@ -68,6 +68,7 @@ export const BLIP_STYLE = {
   gunshop: { colour: '#ff7a3d', label: 'G', r: 9 },
   poster: { colour: '#ff9ad5', label: 'P', r: 7 },
   tow: { colour: '#2b6fd6', label: 'K', r: 10 }, // the car Charles's TOW TRUCK favour dropped, keys in
+  event: { colour: '#ff9f43', label: '!', r: 11 }, // something happening in the city (systems/city-events.js)
 };
 // far-off blips of these kinds are left off the radar's rim (the full map shows them all)
 const NEAR_ONLY = new Set(['pickup', 'poster', 'raceNext', 'cab', 'gunshop', 'raceStart']);
