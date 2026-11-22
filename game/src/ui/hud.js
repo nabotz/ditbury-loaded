@@ -2,7 +2,8 @@
 // police response in words and its unit list, cash, the clock, the current objective, the event feed, the radar with
 // health and armour, the district name, the speedometer of whatever Andrei is driving, on foot the
 // weapon panel with its crosshair, subtitles with the speaker's name, the phone and job cards,
-// the STREET REP bar with the side activities' tally and panel, and a shop counter's menu.
+// the STREET REP bar with the side activities' tally and panel, a shop counter's menu, and in a
+// vehicle the radio panel (station, song, artist).
 import { createMinimap } from './minimap.js';
 import { createNotificationFeed } from './notifications.js';
 import { createDistrictBanner } from './district-banner.js';
@@ -13,6 +14,7 @@ import { createInteractPrompt } from './interact-prompt.js';
 import { createResponseList } from './police-response.js';
 import { createActivityPanel } from './activity-panel.js';
 import { createShopMenu } from './shop-menu.js';
+import { createRadioPanel } from './radio-panel.js';
 import { kmh } from '../vehicles/car-catalog.js';
 
 const HUD_HTML = `
@@ -58,6 +60,7 @@ export function createHud(root, cityMap) {
   const units = createResponseList(root.querySelector('.hud-status'));
   const activity = createActivityPanel(root.querySelector('.hud-status'), root);
   const shop = createShopMenu(root);
+  const radio = createRadioPanel(root);
   const last = {};
   const set = (key, node, value, prop = 'textContent') => {
     if (last[key] === value) return;
@@ -111,6 +114,7 @@ export function createHud(root, cityMap) {
       prompt.update(view.prompt);
       activity.update(view.activity, view.phone.mode !== 'hidden');
       shop.update(view.activity.shop);
+      radio.update(view.radio, !!car);
     },
   };
 }

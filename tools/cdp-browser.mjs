@@ -26,7 +26,9 @@ export async function openBrowser({ width = 1280, height = 720, port = 9300 + Ma
   const proc = spawn(chrome, [
     '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
     `--window-size=${width},${height}`, '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
-    '--no-first-run', '--no-default-browser-check', '--mute-audio', '--hide-scrollbars', 'about:blank',
+    '--no-first-run', '--no-default-browser-check', '--mute-audio', '--hide-scrollbars',
+    '--autoplay-policy=no-user-gesture-required', // audio runs (muted) without a click, so tests can check it
+    'about:blank',
   ], { stdio: 'ignore' });
   let targets = null;
   for (let i = 0; i < 100 && !targets; i++) {

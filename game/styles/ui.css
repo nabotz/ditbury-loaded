@@ -115,7 +115,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .hitmarker.head .hm-x, .hitmarker.head .hm-text { color: #ff4d5e; }
 .hurt-edge { position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 90px 6px rgba(255, 30, 50, 0.7); }
 
-.hud-banner { position: absolute; right: 30px; bottom: 210px; text-align: right; opacity: 0; }
+.hud-banner { position: absolute; right: 30px; bottom: 266px; text-align: right; opacity: 0; }
+.shot-mode .hud-banner { display: none; } /* a staged scene: the radar already names the district */
+/* the radio over the speedometer: station, genre, song, artist */
+.hud-radio { position: absolute; right: 26px; bottom: 164px; width: 340px; text-align: right; background: var(--glass); border-right: 5px solid #ff5fd2;
+  border-radius: 4px; padding: 6px 12px 7px; display: none; }
+.radio-station { white-space: nowrap; }
+.radio-station b { font: 24px var(--title); letter-spacing: 1px; text-shadow: 0 2px 0 #000; }
+.radio-station span { font: bold 15px var(--text); color: #c8d2dc; margin-left: 8px; }
+.radio-now { font: bold 20px var(--text); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.radio-artist { font: italic bold 16px var(--text); color: #dfe8f0; }
+.radio-hint { font: bold 12px var(--text); color: #8a96a3; margin-top: 2px; letter-spacing: 0.5px; }
 .banner-name { font: 58px var(--title); letter-spacing: 2px; color: #fff; text-shadow: var(--outline), 0 0 24px rgba(255, 140, 60, 0.7); }
 .banner-tag { font: italic bold 22px var(--text); color: #ffe2b8; text-shadow: var(--outline); }
 .hud-subtitle { position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); width: max-content; max-width: 680px; text-align: center;

@@ -38,6 +38,12 @@ import { feedForEvents } from './ui/feed-lines.js';
 import { interactionHint } from './ui/interaction-hint.js';
 import { createCredits } from './ui/credits.js';
 import { creditsDue, closeCredits } from './story/ending.js';
+import { talking } from './story/dialogue.js';
+import { createRadio, updateRadio, radioView, tuneNext } from './radio/radio.js';
+import { createSoundEngine } from './audio/sound-engine.js';
+import { playEventSounds, phoneSounds } from './audio/sfx.js';
+import { createEngineSound, updateEngineSound } from './audio/engine-sound.js';
+import { createSirenSounds, updateSirenSounds } from './audio/sirens.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);
@@ -115,11 +121,21 @@ function placeJobMarker(story, activity) {
   }
 }
 
+// Sound: effects, engines and sirens synthesised live, and the car radio. Browsers open audio
+// only after the player presses something, so the first key or click unlocks it.
+const sound = createSoundEngine();
+const radio = createRadio();
+const engineSound = createEngineSound();
+const sirenSounds = createSirenSounds();
+const phoneMemo = {};
+for (const type of ['keydown', 'pointerdown']) window.addEventListener(type, () => sound.unlock());
+
 const settings = loadSettings();
 function applySettings(s) {
   cam.sensitivity = 0.0026 * s.sensitivity;
   cam.invertY = s.invertY;
   CAMERA_TUNING.fovBase = s.fov;
+  sound.setVolume(s.volume);
 }
 applySettings(settings);
 const settingsUi = createSettingsPanel(document.body, settings, (s) => { applySettings(s); storeSettings(s); });
@@ -238,7 +254,11 @@ function step(dt) {
     if (state.phase === 'title') input.script = null;
     if (state.phase === 'play') {
       feedForEvents(hud.feed, state.events, state.time);
+      playEventSounds(sound, state.events, state.player);
       stepSaving(state, safehouse, dt, onSaved);
+      // in a vehicle, Q (the next-weapon key on foot) turns the radio dial
+      const seated = state.player.mode === 'car' || state.player.mode === 'passenger';
+      if (seated && input.tapped('nextWeapon')) tuneNext(radio);
     }
     if (state.phase === 'result') {
       outcome = settleOutcome(sim, state.result.kind);
@@ -257,7 +277,7 @@ function step(dt) {
 }
 
 let lastFrame = performance.now();
-const api = { ready: false, shotReady: false, fixedFrames: false, sim, state, world, input, cam, hud, camera, renderer, scene, title, pause, mapUi, newGame, openMap, pauseGame };
+const api = { ready: false, shotReady: false, fixedFrames: false, sim, state, world, input, cam, hud, camera, renderer, scene, title, pause, mapUi, newGame, openMap, pauseGame, radio, sound };
 
 // The camera follows Andrei (or flies over the city on the title screen); its centre ray is the
 // crosshair the next simulation step aims along.
@@ -287,9 +307,16 @@ function render() {
   world.showPosters(state.progress.posters);
   markers.update(state.time);
   post.render(scene, camera);
+  updateEngineSound(sound, engineSound, state);
+  updateSirenSounds(sound, sirenSounds, sim, frameDt);
+  updateRadio(sound, radio, state, talking(state.dialogue));
+  phoneSounds(sound, state.phone, phoneMemo);
   if (state.phase !== 'title') {
     refreshBlips(story, activity);
     const view = buildHudView(sim, cam, blips, story, camera.fov, activity);
+    // the radio: its panel, and the host's links and the ads as subtitles when nobody else talks
+    view.radio = radioView(radio, state);
+    if (!view.subtitle && view.radio?.line) view.subtitle = view.radio.line;
     const hint = story.prompt ?? (story.job ? null : activity.prompt) ?? interactionHint(sim);
     view.prompt = hint && { ...hint, screen: toScreen(hint.x, hint.y, hint.z) };
     hud.update(view);

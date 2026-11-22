@@ -10,6 +10,7 @@ import { giveWeapon, selectWeapon } from '../combat/weapons.js';
 import { attachDriver } from '../ai/traffic.js';
 import { DIRS, laneRun, laneOffset, roadCoord, PITCH, CITY_HALF } from '../world/road-network.js';
 import { markHot } from '../systems/hot-cars.js';
+import { onAir } from '../radio/radio.js';
 import { receiveText } from '../story/phone.js';
 import { say } from '../story/dialogue.js';
 import { DRONES } from '../ai/drones.js';
@@ -418,6 +419,18 @@ SHOTS.title = (api) => {
   run(api, 240);
 };
 
+// The record a player would have by each staged scene: STREET REP from the jobs passed so far
+// (an eighth of their pay) plus the side activities' own REP, and those activities' counters.
+const posters = (n) => Array.from({ length: n }, (_, i) => (i * 7) % 24);
+const SHOT_RECORDS = {
+  // GHOST CAR: 3 jobs (450) + 6 fares (360) + a race won (300) + 3 exports (450) + 7 posters (280)
+  boulevardChase: { rep: 1840, fares: 6, bestStreak: 3, faresEarned: 520, racesWon: ['harbor-loop'], exported: ['hatch', 'van', 'taxi'], posters: posters(7) },
+  // LIVE FIRE: 4 jobs (825) + 9 fares + 2 races won and one lost + 4 exports + 11 posters
+  liveFire: { rep: 3095, fares: 9, bestStreak: 4, faresEarned: 790, racesWon: ['harbor-loop', 'sunpier-sprint'], exported: ['hatch', 'van', 'taxi', 'sedan'], posters: posters(11) },
+  // OPEN SOURCE passed: 6 jobs (1762) + 14 fares + all 3 races + 6 exports + 16 posters
+  leakDone: { rep: 5042, fares: 14, bestStreak: 5, faresEarned: 1260, racesWon: ['harbor-loop', 'sunpier-sprint', 'heights-climb'], exported: ['hatch', 'van', 'taxi', 'sedan', 'bike', 'truck'], posters: posters(16) },
+};
+
 export async function runShot(api, name) {
   const shot = SHOTS[name];
   if (!shot) throw new Error(`unknown shot ${name}`);
@@ -425,10 +438,14 @@ export async function runShot(api, name) {
   document.body.classList.add('shot-mode');
   api.state.phase = 'play';
   api.hud.show(true);
+  Object.assign(api.state.progress, structuredClone(SHOT_RECORDS[name] ?? {}));
   shot(api);
   // &hour=21 re-lights a finished shot at another time of day, for look checks
   const hour = new URLSearchParams(location.search).get('hour');
   if (hour !== null) api.state.hour = Number(hour);
+  // the car radio on a station that is playing a song at this moment, so its panel names one
+  const playing = [0, 1, 2].find((i) => onAir(i, api.state.time).seg.kind === 'song');
+  api.radio.station = playing ?? 0;
   api.input.script = null;
   for (let i = 0; i < 3; i++) api.render();
 }

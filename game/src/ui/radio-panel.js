@@ -1,0 +1,31 @@
+// The radio panel over the speedometer whenever Andrei is in a vehicle: the station in its own
+// colour with its genre, what is on air (song and artist, the host on the mic, or an ad break),
+// and the key that changes station. RADIO OFF when he has switched it off.
+
+export function createRadioPanel(root) {
+  const el = document.createElement('div');
+  el.className = 'hud-radio';
+  el.innerHTML = '<div class="radio-station"><b></b><span></span></div><div class="radio-now"></div><div class="radio-artist"></div><div class="radio-hint">Q · NEXT STATION</div>';
+  root.appendChild(el);
+  const name = el.querySelector('b');
+  const genre = el.querySelector('.radio-station span');
+  const now = el.querySelector('.radio-now');
+  const artist = el.querySelector('.radio-artist');
+  let last = '';
+  return {
+    // view: radioView() or null; `seated`: Andrei is in a vehicle (OFF shows then)
+    update(view, seated) {
+      const key = view ? `${view.name}|${view.now.title}|${view.now.artist}` : seated ? 'off' : '';
+      if (key === last) return;
+      last = key;
+      el.style.display = key ? 'block' : 'none';
+      if (!key) return;
+      name.textContent = view ? view.name : 'RADIO OFF';
+      name.style.color = view?.colour ?? '#9aa6b2';
+      genre.textContent = view ? view.genre : '';
+      now.textContent = view ? view.now.title : '';
+      artist.textContent = view ? view.now.artist : '';
+      el.style.borderRightColor = view?.colour ?? '#555';
+    },
+  };
+}
