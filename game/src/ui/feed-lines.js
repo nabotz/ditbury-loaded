@@ -14,9 +14,7 @@ export function feedForEvents(feed, events, time) {
       case 'pedHit':
         if (e.byPlayer) feed.push('PEDESTRIAN DOWN', 'They will live. Their phone will not.', 'crime', time);
         break;
-      case 'wantedUp':
-        feed.push(`${'★'.repeat(e.stars)} WANTED`, e.reason, 'crime', time, 'wanted');
-        break;
+      // 'wantedUp' has its own big banner (wanted-banner.js)
       case 'witnessCall':
         feed.push('WITNESS CALLED THE DPD', e.reason, 'crime', time);
         break;
@@ -144,6 +142,21 @@ export function feedForEvents(feed, events, time) {
         break;
       case 'tooDeep':
         feed.push('TOO DEEP TO SWIM', 'Andrei never learned. Pull up at the pier, the quay or the beach.', 'info', time);
+        break;
+      case 'pitManoeuvre':
+        feed.push('PIT MANOEUVRE', `${e.by} clipped your rear quarter. Steer into it.`, 'crime', time, 'pit');
+        break;
+      case 'tyresBurst':
+        feed.push('SPIKE STRIP', `${e.count === 1 ? 'A tyre' : `${e.count} tyres`} gone · TYRES ${e.left}/4 · SprayDay or Charles will fit new ones`, 'crime', time, 'tyres');
+        break;
+      case 'favour':
+        feed.push(`FAVOUR · ${e.name}`, e.price ? `Charles is on it · -$${e.price}` : 'Charles is on it.', 'phone', time, 'favour');
+        break;
+      case 'favourRefused':
+        feed.push(e.name, e.why, 'info', time, 'favour');
+        break;
+      case 'comboLost':
+        feed.push('COMBO LOST', e.why === 'CRASHED' ? 'You hit something that was not a cop.' : 'Busted mid-combo.', 'info', time, 'combo');
         break;
       default:
         break;

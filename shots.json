@@ -2,7 +2,7 @@
   {
     "name": "1-ghost-chase.jpg",
     "query": "?shot=boulevardChase&seed=1",
-    "shows": "Cover: GHOST CAR chase west along the Sunpier beach boulevard at sunset at five stars: DPD Air One overhead with its searchlight on the car, a DPD roadblock ahead, cruisers ramming and boxing in, DitburyOS drones over the road, the DPD + DitburyOS response list, STREET REP 3 WHEELMAN with its bar and the side-activity tally (fares, races, exports, posters), the car radio on RITMO 104.5 with song and artist, one climbing WANTED card, objective, Air One's loudspeaker line, minimap, the bay and neon hotels"
+    "shows": "Cover: GHOST CAR chase west along the Sunpier beach boulevard at sunset at five stars: DPD Air One low overhead with its searchlight on the car and IN SIGHT under the stars, two cruisers alongside (PIT MANOEUVRE on the right rear, BOXING IN on the beach side), a cruiser going up in flames against a palm, DitburyOS drones, a roadblock with its SPIKE STRIP ahead in the coloured response list, the job box (JOB 4/8 · GHOST CAR, STAGE 3/3, NEXT line), a NEAR MISS · ONCOMING · DRIFT combo x4, the weapon slot bar, STREET REP 3 and the activity tally, the car radio on RITMO 104.5, the car panel (speed, gear G4, condition, tyres), Charles on a hands-free call in the portrait dialogue box, minimap"
   },
   {
     "name": "2-open-source.jpg",
@@ -15,8 +15,8 @@
     "shows": "LIVE FIRE at the DitburyOS launch stage on Sunpier Beach: Andrei with the Wasp SMG in the aisle, MADDOX SECURE guards firing from behind black Veloras, the LED wall with Preston's face, the MADDOX SECURE guard list with Preston running, guards-left objective, Preston's line, STREET REP 4 FIXER and the activity tally"
   },
   {
-    "name": "4-title.jpg",
-    "query": "?shot=title&seed=1",
-    "shows": "Title screen: Ditbury Loaded over the bay city at sunset, its lights coming on, with the controls (shops, races, taxi duty, posters, radio)"
+    "name": "4-city-map.jpg",
+    "query": "?shot=cityMap&seed=1",
+    "shows": "The city map (M) after LIVE FIRE: the five districts named with the posters left in each, the eight story jobs numbered where they happen (five ticked, OPEN SOURCE next in yellow), the GPS route from Sunpier to Charles's yard, the DPD's search zone, side-activity places, STORY 5/8 and the share of the city complete, the job list, the activity counters and a legend"
   }
 ]

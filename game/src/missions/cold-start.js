@@ -28,6 +28,7 @@ export const COLD_START = {
   title: 'COLD START',
   brief: 'A buyer wants a Vortex GT. A Palm Heights villa has one.',
   where: "in Charles's yard, Harborside",
+  scene: { place: 'Palm Heights villas', at: targetDriveway },
   pay: 1200,
   startAt: (city) => ({ x: city.landmarks.towYard.gate.x + 5, z: city.landmarks.towYard.gate.z + 7 }),
   setup(ctx) {
@@ -86,6 +87,7 @@ export const COLD_START = {
       goal: (ctx) => (ctx.stars() > 0
         ? 'Police alerted: lose the DPD in the Vortex GT, then head for the yard'
         : "Deliver the Vortex GT to the garage in Charles's yard (Harborside)"),
+      then: (ctx) => (ctx.stars() > 0 ? "Deliver the Vortex GT to Charles's garage" : null),
       marker: (ctx) => (ctx.stars() > 0 ? null : ctx.vars.garage),
       update(ctx) {
         if (!ctx.driving(ctx.vars.car)) return false;

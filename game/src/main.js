@@ -5,10 +5,12 @@
 // traffic, crowds), then the side activities, then what is on screen, then the art.
 import * as THREE from 'three';
 import { storyView, endStory, storyLooks } from './missions/mission-runner.js';
+import { nextMission } from './missions/index.js';
 import { createSimulation } from './game/simulation.js';
-import { activityView, activityTally, stopActivities } from './activities/index.js';
+import { activityView, stopActivities } from './activities/index.js';
 import { STREET_RACES, startRing } from './activities/street-races.js';
 import { repView } from './systems/progression.js';
+import { completionView } from './systems/completion.js';
 import { createHud } from './ui/hud.js';
 import { buildHudView } from './ui/hud-view.js';
 import { paintCityMap } from './ui/minimap.js';
@@ -19,7 +21,8 @@ import { createTitleScreen } from './ui/title-screen.js';
 import { createPauseMenu } from './ui/pause-menu.js';
 import { createSettingsPanel } from './ui/settings.js';
 import { createCityMap } from './ui/city-map.js';
-import { saveGame, loadGame, describeSave, stepSaving, loadSettings, storeSettings } from './systems/save.js';
+import { saveGame, loadGame, describeSave, readSaveCard, stepSaving, loadSettings, storeSettings } from './systems/save.js';
+import { districtAt } from './world/districts.js';
 import { createChaseCamera, CAMERA_TUNING } from './render/chase-camera.js';
 import { flyoverCamera } from './render/flyover-camera.js';
 import { createMarkers } from './render/markers.js';
@@ -30,6 +33,7 @@ import { createVehicleEffects } from './render/vehicle-effects.js';
 import { createFrameBlend } from './render/frame-blend.js';
 import { createDroneArt } from './render/drone-models.js';
 import { createHelicopterArt } from './render/helicopter-model.js';
+import { createSpikeStripArt } from './render/spike-strip-model.js';
 import { createPostProcess } from './render/post-process.js';
 import { createAndreiBody } from './player/andrei.js';
 import { startFixedStepLoop, SIM_DT } from './core/fixed-step-loop.js';
@@ -77,7 +81,10 @@ const sim =createSimulation(scene, world, seed, { build: buildCarMesh, sync: syn
 const { state } = sim;
 const input = createInput(renderer.domElement);
 const cam = createChaseCamera(camera);
-const art = { andrei: createAndreiBody(scene), weapons: createWeaponProps(scene), effects: createCombatEffects(scene), drones: createDroneArt(scene), helicopter: createHelicopterArt(scene), vehicleFx: createVehicleEffects(scene) };
+const art = {
+  andrei: createAndreiBody(scene), weapons: createWeaponProps(scene), effects: createCombatEffects(scene), drones: createDroneArt(scene),
+  helicopter: createHelicopterArt(scene), vehicleFx: createVehicleEffects(scene), spikeStrips: createSpikeStripArt(scene),
+};
 const blend = createFrameBlend();
 const cityMap = paintCityMap(world.city);
 const hud = createHud(document.getElementById('hud-root'), cityMap);
@@ -100,6 +107,8 @@ function refreshBlips(story, activity) {
   blips.push(...fixedBlips);
   if (activity) blips.push(...activity.blips);
   for (const it of sim.pickups.items) if (!it.taken) blips.push({ x: it.x, z: it.z, kind: 'pickup' });
+  const towed = state.favours?.dropped?.car;
+  if (towed) blips.push({ x: towed.x, z: towed.z, kind: 'tow', label: "CHARLES'S CAR" });
   if (story.extraBlips) blips.push(...story.extraBlips);
   if (story.blip) blips.push(story.blip);
 }
@@ -151,7 +160,8 @@ function applySettings(s) {
 }
 applySettings(settings);
 const settingsUi = createSettingsPanel(document.body, settings, (s) => { applySettings(s); storeSettings(s); });
-const mapUi = createCityMap(document.body, cityMap);
+const mapUi = createCityMap(document.body, cityMap, world.city);
+let hudRoute = null; // the GPS route the HUD drew last, for the city map
 const title = createTitleScreen(document.body, { onNew: newGame, onContinue: continueGame, onSettings: () => settingsUi.open() });
 const pause = createPauseMenu(document.body, { onResume: resume, onMap: openMap, onSettings: () => settingsUi.open(), onQuit: quitToTitle });
 
@@ -162,7 +172,7 @@ function showTitle() {
   Object.assign(state.player, { x: hyperflop.x - 34, z: hyperflop.z - 39, mode: 'foot', car: null });
   sim.populate(10, 4);
   hud.show(false);
-  title.show(describeSave());
+  title.show(readSaveCard());
 }
 
 function startPlaying() {
@@ -187,6 +197,8 @@ function resetRun() {
   endStory(sim);
   stopActivities(sim);
   state.progress = fresh.progress;
+  state.combo = fresh.combo;
+  state.favours = null; // Charles's favours start fresh (story/phone-favours.js)
   state.story = fresh.story;
   state.dialogue = fresh.dialogue;
   state.phone = fresh.phone;
@@ -208,7 +220,8 @@ function continueGame() {
 function pauseGame() {
   if (state.phase !== 'play') return;
   state.phase = 'paused';
-  pause.show(state, describeSave() ?? 'Not saved yet. Walk into the green ring at Andrei\'s flat to save.', repView(state), activityTally(state, sim.activities.posters.list.length));
+  hud.show(false); // the STATS page has the screen to itself
+  pause.show(state, describeSave() ?? 'Not saved yet. Walk into the green ring at Andrei\'s flat to save.', repView(state), completionView(state, sim.activities.posters.list.length));
   document.exitPointerLock?.();
 }
 
@@ -218,12 +231,21 @@ function resume() {
   startPlaying();
 }
 
+// The city map: the plan with every job, activity and unit, the GPS route the HUD is following,
+// and how much of the city is done.
 function openMap() {
   if (state.phase === 'play') state.phase = 'paused';
   pause.hide();
   const police = sim.police.units.map((c) => ({ x: c.x, z: c.z }));
-  refreshBlips(storyView(sim), activityView(sim));
-  mapUi.open({ player: state.player, police, search: state.wanted.search, blips });
+  const story = storyView(sim);
+  refreshBlips(story, activityView(sim));
+  const posterList = sim.activities.posters.list;
+  mapUi.open({
+    player: state.player, police, search: state.wanted.search, blips, route: hudRoute,
+    done: state.story.done, active: state.story.active?.id ?? null, next: nextMission(state.story)?.id ?? null,
+    completion: completionView(state, posterList.length),
+    posters: posterList.map((p) => ({ x: p.x, z: p.z, district: p.district, torn: state.progress.posters.includes(p.id) })),
+  });
   document.exitPointerLock?.();
 }
 
@@ -253,6 +275,17 @@ document.addEventListener('pointerlockchange', () => {
   if (!document.pointerLockElement && state.phase === 'play' && !api.fixedFrames) pauseGame();
 });
 
+// What a save notes for the title's SAVE FILE card: the share of the city done, the district, the
+// next job.
+function saveCard() {
+  const next = nextMission(state.story);
+  return {
+    percent: completionView(state, sim.activities.posters.list.length).percent,
+    district: districtAt(state.player.x, state.player.z).name,
+    next: next ? `${next.number}/8 · ${next.title}` : null,
+  };
+}
+
 function onSaved(kind) {
   if (kind === 'auto') hud.feed.push('AUTOSAVED', 'Progress saved.', 'good', state.time);
   else if (kind === 'safehouse') hud.feed.push("SAVED AT ANDREI'S FLAT", '14 Calle Mango. The parrots approve.', 'good', state.time);
@@ -270,7 +303,7 @@ function step(dt) {
       playEventSounds(sound, state.events, state.player);
       art.vehicleFx.onEvents(state.events);
       cam.shakeForEvents(state.events, state.player);
-      stepSaving(state, safehouse, dt, onSaved);
+      stepSaving(state, safehouse, dt, onSaved, saveCard);
       // in a vehicle, Q (the next-weapon key on foot) turns the radio dial
       const seated = state.player.mode === 'car' || state.player.mode === 'passenger';
       if (seated && input.tapped('nextWeapon')) tuneNext(radio);
@@ -345,6 +378,7 @@ function drawFrame() {
   if (state.phase !== 'title') {
     refreshBlips(story, activity);
     const view = buildHudView(sim, cam, blips, story, camera.fov, activity);
+    hudRoute = view.route;
     // the radio: its panel, and the host's links and the ads as subtitles when nobody else talks
     view.radio = radioView(radio, state);
     if (!view.subtitle && view.radio?.line) view.subtitle = view.radio.line;
@@ -386,7 +420,7 @@ api.tick = () => {
   updateCamera(SIM_DT);
 };
 api.render = render;
-api.save = () => saveGame(state, 'safehouse');
+api.save = () => saveGame(state, 'safehouse', saveCard());
 window.__ditbury = api;
 
 if (params.has('shot')) {

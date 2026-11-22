@@ -1,7 +1,9 @@
 // The radar in the corner: a rotating, north-marked map of Ditbury painted once from the city plan
 // (districts, streets, buildings, beach and bay), with blips for Andrei, the police, the search
-// zone, the safehouse, Charles's yard and mission targets. The full-screen map reuses the painting.
+// zone, the safehouse, Charles's yard and mission targets, and the GPS line to the objective. The
+// full-screen map reuses the painting.
 import { BLOCKS, CITY_HALF, ROAD_HALF, roadCoord, LOT_HALF } from '../world/road-network.js';
+import { drawGpsRoute } from './gps-route.js';
 import { DISTRICTS } from '../world/districts.js';
 import { PIER, DOCK, EAST_SHORE } from '../world/ground.js';
 
@@ -65,6 +67,7 @@ export const BLIP_STYLE = {
   raceNext: { colour: '#8a5cc0', label: '', r: 6 },
   gunshop: { colour: '#ff7a3d', label: 'G', r: 9 },
   poster: { colour: '#ff9ad5', label: 'P', r: 7 },
+  tow: { colour: '#2b6fd6', label: 'K', r: 10 }, // the car Charles's TOW TRUCK favour dropped, keys in
 };
 // far-off blips of these kinds are left off the radar's rim (the full map shows them all)
 const NEAR_ONLY = new Set(['pickup', 'poster', 'raceNext', 'cab', 'gunshop', 'raceStart']);
@@ -97,6 +100,8 @@ export function createMinimap(canvas, cityMap) {
         g.fill();
         g.stroke();
       }
+      // the GPS line to the objective, along the streets
+      drawGpsRoute(g, view.route, (x, z) => { const [mx, mz] = toMap(x, z); return [mx - px, mz - pz]; }, 9);
       g.restore();
       // blips stay upright: place them by rotating their offset, draw unrotated
       const place = (x, z) => {

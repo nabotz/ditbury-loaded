@@ -25,6 +25,7 @@ export const GHOST_CAR = {
   title: 'GHOST CAR',
   brief: "HYPERFLOP's robotaxi prototype brakes for pedestrians. Be one, then take it.",
   where: "in Charles's yard, Harborside",
+  scene: { place: 'HYPERFLOP Tower test loop', at: (city) => city.landmarks.hyperflop },
   pay: 3000,
   startAt: (city) => ({ x: city.landmarks.towYard.gate.x + 5, z: city.landmarks.towYard.gate.z + 7 }),
   setup(ctx) {
@@ -86,6 +87,7 @@ export const GHOST_CAR = {
       goal: (ctx) => (ctx.stars() > 0
         ? `${ctx.stars() >= 5 ? 'Air One, drones' : 'DitburyOS drones'} and the DPD are on you: lose all ${['', 'one', 'two', 'three', 'four', 'five'][ctx.stars()]} star${ctx.stars() > 1 ? 's' : ''} in the Ghost`
         : "Deliver the Ghost to Charles's garage in Harborside"),
+      then: (ctx) => (ctx.stars() > 0 ? "Deliver the Ghost to Charles's garage in Harborside" : null),
       marker: (ctx) => (ctx.stars() > 0 ? null : ctx.vars.garage),
       update: (ctx) => ctx.driving(ctx.vars.ghost) && ctx.stars() === 0 && ctx.near(ctx.vars.garage, 6) && ctx.slow(),
     },

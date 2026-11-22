@@ -34,7 +34,10 @@ export function addWantedStar(state, count, reason, x, z, minStars = 0) {
   w.evade = 0;
   w.tracked = HEAT.tracked; // dispatch knows where the crime was reported: the units drive straight there
   if (!w.charges.includes(reason)) w.charges.push(reason);
-  if (w.stars !== before) emit(state, 'wantedUp', { stars: w.stars, reason });
+  if (w.stars !== before) {
+    w.raised = { stars: w.stars, reason, at: state.time }; // the HUD's WANTED banner
+    emit(state, 'wantedUp', { stars: w.stars, reason });
+  }
 }
 
 // One step: `seen` says whether any unit has eyes on Andrei this step.
@@ -83,7 +86,7 @@ export function clearWanted(state, escaped) {
 // objective line that tells the player how to get out of it.
 export function wantedView(w) {
   const level = WANTED_LEVELS[w.stars];
-  const view = { stars: w.stars, response: w.stars ? `${'★'.repeat(w.stars)} ${level.response}` : '', flashing: !!w.search };
+  const view = { stars: w.stars, response: level.response, flashing: !!w.search };
   if (!w.stars) return { view, objective: null };
   if (w.search) {
     const need = HEAT.evadeTime(w.stars);

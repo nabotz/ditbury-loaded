@@ -5,6 +5,7 @@
 import { clearWanted } from './wanted.js';
 import { emit } from '../core/game-state.js';
 import { hasPerk } from './progression.js';
+import { fitNewTyres } from '../vehicles/tyres.js';
 
 export const RESPRAY = {
   price: 150, reach: 5, seconds: 2.5,
@@ -15,7 +16,8 @@ export const RESPRAY = {
 };
 
 // HUSTLER REP (level 2) and SprayDay knows your face: $50 off.
-export const resprayPrice = (state) => RESPRAY.price - (hasPerk(state, 2) ? 50 : 0);
+// $150, $100 with REP 2, nothing with Charles's SPRAY VOUCHER (story/phone-favours.js)
+export const resprayPrice = (state) => (state.favours?.voucher ? 0 : RESPRAY.price - (hasPerk(state, 2) ? 50 : 0));
 
 export function createRespray(shops) {
   return { shops, job: null, served: null, next: 0 };
@@ -39,8 +41,10 @@ export function stepRespray(sim, dt) {
     const [name, hex] = RESPRAY.colours[r.next++ % RESPRAY.colours.length];
     fleet.repaint(r.job.car, hex);
     r.job.car.hot = false;
+    fitNewTyres(r.job.car); // the crew swaps any flats while the paint dries
     const price = resprayPrice(state);
     state.money -= price;
+    if (state.favours) state.favours.voucher = false; // a voucher is good for one
     clearWanted(state, false);
     emit(state, 'resprayed', { shop: r.job.shop.name, colour: name, car: r.job.car, price });
     r.job = null;

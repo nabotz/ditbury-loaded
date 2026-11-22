@@ -1,5 +1,6 @@
 // The feed under the objective: short cards for what just happened ("CARJACKED · Velora Pendant",
-// "HEAT LOST", texts from Charles). Each card lives a few seconds; at most three are shown. A card
+// "HEAT LOST", texts from Charles). Each card lives a few seconds; at most two are shown (the job
+// box and the combo sit above them, the radar below). A card
 // with a `key` replaces the newest card with the same key (three stars in a row are one WANTED
 // card that climbs, not three cards).
 
@@ -23,7 +24,7 @@ export function createNotificationFeed(el) {
       card.lastChild.textContent = body;
       el.prepend(card);
       cards.unshift({ card, born: now, key });
-      while (cards.length > 3) cards.pop().card.remove();
+      while (cards.length > 2) cards.pop().card.remove();
     },
     update(now) {
       for (let i = cards.length - 1; i >= 0; i--) {

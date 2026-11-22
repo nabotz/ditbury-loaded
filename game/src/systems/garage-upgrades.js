@@ -4,6 +4,7 @@
 // (grip and brakes), plus a repair for the car he drove in. The tune rides on the car he is
 // driving (car.tune), which car-physics.js, vehicles.js and hit-reactions.js read.
 import { emit } from '../core/game-state.js';
+import { fitNewTyres, tyresLeft } from '../vehicles/tyres.js';
 
 export const UPGRADES = [
   { id: 'engine', name: 'ENGINE TUNE', prices: [1000, 2500, 5000], per: 0.07, line: '+7% power and top speed a stage' },
@@ -39,7 +40,7 @@ export function workshopRows(state) {
     return { key: String(i + 1), name: `${u.name} ${stars(stage)}`, detail: maxed ? 'Fully fitted' : `Stage ${stage + 1}: ${u.line}`, price: maxed ? null : u.prices[stage], state: maxed ? 'max' : 'buy' };
   });
   const car = state.player.mode === 'car' ? state.player.car : null;
-  rows.push({ key: '4', name: 'REPAIR & POLISH', detail: car ? `${car.spec.name} at ${Math.round(car.health)}%` : 'Drive a car in first', price: WORKSHOP.repair, state: car && car.health < 99 ? 'buy' : 'max' });
+  rows.push({ key: '4', name: 'REPAIR & POLISH', detail: car ? `${car.spec.name} at ${Math.round(car.health)}% · tyres ${tyresLeft(car)}/4` : 'Drive a car in first', price: WORKSHOP.repair, state: car && (car.health < 99 || car.flats) ? 'buy' : 'max' });
   return rows;
 }
 
@@ -49,7 +50,7 @@ export function buyUpgrade(state, index) {
   if (row.state === 'max') { emit(state, 'shopRefused', { shop: WORKSHOP.name, reason: index === 3 ? 'Nothing to fix.' : 'That is as good as it gets, Andrei.' }); return; }
   if (state.money < row.price) { emit(state, 'shopRefused', { shop: WORKSHOP.name, reason: `Parts cost money: $${row.price.toLocaleString('en-US')}.` }); return; }
   state.money -= row.price;
-  if (index === 3) state.player.car.health = 100;
+  if (index === 3) { state.player.car.health = 100; fitNewTyres(state.player.car); }
   else state.progress.upgrades[UPGRADES[index].id]++;
   emit(state, 'shopBought', { shop: WORKSHOP.name, name: row.name.replace(/[■□ ]+$/, ''), price: row.price });
 }

@@ -25,6 +25,7 @@ export function createProgress() {
     exported: [],
     posters: [],
     upgrades: { engine: 0, armour: 0, grip: 0 },
+    bestCombo: 0, bestComboMult: 0, // the biggest driving combo banked (systems/driving-combos.js)
     hints: [], // which of Charles's how-to texts have been sent
   };
 }

@@ -5,6 +5,7 @@
 // a while) when a car or Air One goes up. Only cars near the camera's subject make any of it.
 import * as THREE from 'three';
 import { createParticles, lookRandom } from './particles.js';
+import { wheelPoints } from '../vehicles/tyres.js';
 
 const SKIDS = 900;               // quads in the skid ring
 const SKID_LIFE = 60;            // seconds before a mark has faded out
@@ -195,6 +196,10 @@ export function createVehicleEffects(scene) {
           }
           tracks.set(car, wheels);
         } else if (last) { tracks.delete(car); trails.delete(car); }
+        // burst tyres (a DPD spike strip): the bare rims grind sparks off the tarmac
+        if (puff && car.burst && speed > 6) {
+          wheelPoints(car).forEach(([x, z], i) => { if (car.burst[i] && rand() < 0.7) sparks(x, car.y + 0.12, z, 3, 2.5 + speed * 0.08); });
+        }
         // damage: grey smoke from the bonnet below 40%, black below 20%, flames below 12%
         if (puff && car.health > 0 && car.health < 40) {
           const n = nose(car, car.spec.length * 0.32);

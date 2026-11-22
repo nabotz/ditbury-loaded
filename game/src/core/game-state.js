@@ -30,10 +30,11 @@ export function createGameState(seed, spawn) {
     district: null,
     stats: {
       carsStolen: 0, distanceDriven: 0, peopleKnocked: 0, timesBooked: 0, timesFlatlined: 0, bestChaseSeconds: 0,
-      shotsFired: 0, headshots: 0, officersDowned: 0,
+      shotsFired: 0, shotsHit: 0, headshots: 0, officersDowned: 0,
     },
     story: createStory(),
     progress: createProgress(), // STREET REP and the side activities' record (systems/progression.js)
+    combo: null, // the driving combo chain under way, made on the first step (systems/driving-combos.js)
     dialogue: createDialogue(),
     phone: createPhone(),
     shots: [],  // recent bullets, for tracers and impact puffs (see combat/ballistics.js)

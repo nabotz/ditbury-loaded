@@ -25,6 +25,7 @@ export const OPEN_SOURCE = {
   title: 'OPEN SOURCE',
   brief: "Hack three billboards before the timer runs out and show the city Preston's chat.",
   where: "in Charles's yard, Harborside",
+  scene: { place: "Preston's billboards", at: (city) => createHack(city)[0] },
   pay: 3500,
   startAt: yardRing,
   setup(ctx) {
@@ -76,6 +77,7 @@ export const OPEN_SOURCE = {
       goal: (ctx) => (ctx.stars()
         ? `The whole city is reading Preston's chat. Lose ${theStars(ctx.stars())}`
         : "Back to Charles's yard in Harborside"),
+      then: (ctx) => (ctx.stars() ? "Back to Charles's yard in Harborside" : null),
       marker: (ctx) => (ctx.stars() ? null : yardRing(ctx.city)),
       update: (ctx) => ctx.stars() === 0 && ctx.near(yardRing(ctx.city), 7) && (ctx.state.player.mode === 'foot' || ctx.slow()),
     },

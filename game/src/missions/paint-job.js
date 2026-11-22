@@ -19,6 +19,7 @@ export const PAINT_JOB = {
   title: 'PAINT JOB',
   brief: 'A client\'s Velora is in the DPD impound. Get it out, cool it down, change its colour.',
   where: "in Charles's yard, Harborside",
+  scene: { place: 'DPD Precinct 4 impound', at: (city) => city.landmarks.precinct },
   pay: 2000,
   startAt: (city) => ({ x: city.landmarks.towYard.gate.x + 5, z: city.landmarks.towYard.gate.z + 7 }),
   setup(ctx) {

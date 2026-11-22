@@ -6,6 +6,7 @@
 // is switched off (KILL SWITCH) none lift off again.
 import { emit } from '../core/game-state.js';
 import { ditburyOffline } from '../systems/ditburyos.js';
+import { dronesBlind } from '../story/phone-favours.js';
 
 export const DRONES = {
   perStar: [0, 0, 0, 2, 3, 4], speed: 18, altitude: 12, sight: 42, health: 40,
@@ -78,7 +79,8 @@ export function stepDrones(sim, dt) {
     d.z += d.vz * dt;
     if (d.mode === 'leave' && d.y > 36) { drones.list.splice(i, 1); continue; }
     const range = Math.hypot(p.x - d.x, p.z - d.z, p.y + 1 - d.y);
-    d.sees = d.mode === 'hunt' && range < DRONES.sight && world.collision.raycast(d.x, d.z, p.x, p.z, d.y - 1) >= 0.999;
+    // blind while Charles's backdoor is open (story/phone-favours.js)
+    d.sees = d.mode === 'hunt' && !dronesBlind(state) && range < DRONES.sight && world.collision.raycast(d.x, d.z, p.x, p.z, d.y - 1) >= 0.999;
     if (d.sees) seen = true;
   }
   // the loudspeaker: one announcement every few seconds while a drone has him in its light

@@ -51,7 +51,10 @@ export function radioView(radio, state) {
   const now = seg.kind === 'song' ? { title: `"${seg.title}"`, artist: seg.artist } : { title: seg.kind === 'ad' ? 'AD BREAK' : `${st.host} ON THE MIC`, artist: '' };
   return {
     name: st.name, genre: st.genre, host: st.host, colour: st.colour, kind: seg.kind, now, left: Math.ceil(left),
-    line: seg.kind === 'song' ? null : { who: seg.kind === 'ad' ? `${st.name} AD` : st.host, colour: st.colour, text: seg.text },
+    line: seg.kind === 'song' ? null : {
+      who: seg.kind === 'ad' ? `${st.name} AD` : st.host, colour: st.colour, text: seg.text,
+      role: seg.kind === 'ad' ? `PAID FOR · ${st.genre.toUpperCase()}` : `HOST · ${st.name}`, radio: st.id,
+    },
   };
 }
 

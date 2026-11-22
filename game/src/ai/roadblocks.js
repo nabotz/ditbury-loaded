@@ -1,9 +1,11 @@
 // DPD roadblocks, from four stars: dispatch picks the crossing Andrei is heading for, two or three
 // blocks out, and parks two cruisers nose to nose across the road before it, officers out behind
-// them with guns drawn. The gap at each kerb is too narrow for a car (a motorbike just fits).
-// Ram through, turn off before it, or go round. Once he is past, or the heat drops below four
+// them with guns drawn, and at five stars a spike strip across the road in front (police-tactics.js). The gap
+// at each kerb is too narrow for a car (a motorbike just fits). Ram through, turn off before it,
+// or go round. Once he is past, or the heat drops below four
 // stars, the units pull out and join the chase.
 import { deployOfficers } from './police.js';
+import { layStrip } from './police-tactics.js';
 import { nearestNode, nodePos, nodeExists } from '../world/road-network.js';
 
 export const ROADBLOCKS = { stars: 4, every: 20, firstAfter: 4, max: 2, setBack: 11, half: 3.2, minDist: 70, pastBy: 45, clearDist: 240 };
@@ -57,6 +59,7 @@ export function placeRoadblock(sim, c) {
     deployOfficers(police, car);
     block.cars.push(car);
   }
+  block.strip = layStrip(block, state.wanted.stars); // at five stars, a stinger across the road in front
   sim.roadblocks.list.push(block);
   return block;
 }

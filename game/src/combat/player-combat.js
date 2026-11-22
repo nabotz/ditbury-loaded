@@ -38,7 +38,8 @@ export function stepPlayerCombat(sim, input, ray, dt) {
 
 function chooseWeapon(state, input, a) {
   const before = a.current;
-  for (let s = 1; s <= WEAPON_ORDER.length; s++) if (input.tapped(`slot${s}`)) selectWeapon(a, WEAPON_ORDER[s - 1]);
+  // with the phone up, the number keys call Charles's favours instead (story/phone-favours.js)
+  if (!state.phone.open) for (let s = 1; s <= WEAPON_ORDER.length; s++) if (input.tapped(`slot${s}`)) selectWeapon(a, WEAPON_ORDER[s - 1]);
   if (input.tapped('nextWeapon')) cycleWeapon(a, 1);
   if (input.wheel) {
     cycleWeapon(a, Math.sign(input.wheel));
@@ -61,11 +62,13 @@ function fireGun(sim, p, w) {
   let dz = aim.z - oz;
   const len = Math.hypot(dx, dy, dz) || 1;
   dx /= len; dy /= len; dz /= len;
+  let landed = false;
   for (let i = 0; i < w.pellets; i++) {
     const d = spreadDirection(dx, dy, dz, aim.spread, sim.rng);
     const h = castShot(sim, ox, oy, oz, d.x, d.y, d.z, w.range, p);
     logShot(state, ox, oy, oz, h, 'player');
     if (h.kind === 'person') {
+      landed = true;
       const part = h.part;
       const kind = h.group.kind;
       const target = h.ref;
@@ -77,5 +80,6 @@ function fireGun(sim, p, w) {
     }
   }
   state.stats.shotsFired = (state.stats.shotsFired ?? 0) + 1;
+  if (landed) state.stats.shotsHit = (state.stats.shotsHit ?? 0) + 1; // a shot that hit someone, for accuracy
   emit(state, 'gunshot', { x: p.x, z: p.z, weapon: w.id, byPlayer: true });
 }

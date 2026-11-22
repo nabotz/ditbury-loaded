@@ -1,13 +1,21 @@
-// The heads-up display, sized to stay legible when the screen is shrunk: wanted stars with the
-// police response in words and its unit list, cash, the clock, the current objective, the event feed, the radar with
-// health and armour, the district name, the speedometer of whatever Andrei is driving, on foot the
-// weapon panel with its crosshair, subtitles with the speaker's name, the phone and job cards,
-// the STREET REP bar with the side activities' tally and panel, a shop counter's menu, and in a
-// vehicle the radio panel (station, song, artist).
+// The heads-up display, sized to stay legible when the screen is shrunk. Top left: the job box
+// (JOB 4/8 · GHOST CAR, the countdown, the goal, a STAGE bar and the NEXT line), the driving combo
+// under it, then the event feed. Top right: the wanted stars with the response and the heat line
+// (IN SIGHT / SEARCHING), cash and clock, the weapon slot bar, the STREET REP bar with the
+// activities' tally, and the DPD + DitburyOS unit list or a side activity's panel. Bottom left:
+// the district, the radar with the GPS line and the distance by road, health and armour. Bottom
+// right: the radio panel over the car panel (speed, gear, condition, tyres), or on foot the weapon
+// panel with its crosshair. Bottom centre: the dialogue box with the speaker's portrait. And the
+// WANTED banner, the phone, job cards, key prompts and shop menus.
 import { createMinimap } from './minimap.js';
 import { createNotificationFeed } from './notifications.js';
 import { createDistrictBanner } from './district-banner.js';
 import { createWeaponHud } from './weapon-hud.js';
+import { createWeaponSlots } from './weapon-slots.js';
+import { createVehiclePanel } from './vehicle-panel.js';
+import { createDialogueBox } from './dialogue-box.js';
+import { createWantedBanner } from './wanted-banner.js';
+import { createComboPopup } from './combo-popup.js';
 import { createPhoneScreen } from './phone-screen.js';
 import { createMissionCard } from './mission-card.js';
 import { createInteractPrompt } from './interact-prompt.js';
@@ -15,36 +23,44 @@ import { createResponseList } from './police-response.js';
 import { createActivityPanel } from './activity-panel.js';
 import { createShopMenu } from './shop-menu.js';
 import { createRadioPanel } from './radio-panel.js';
-import { kmh } from '../vehicles/car-catalog.js';
+import { roadDistance } from './gps-route.js';
 
 const HUD_HTML = `
 <div class="hud-status">
   <div class="hud-stars" id="hud-stars"></div>
   <div class="hud-response" id="hud-response"></div>
-  <div class="hud-money" id="hud-money"></div>
-  <div class="hud-clock" id="hud-clock"></div>
+  <div class="hud-heat" id="hud-heat"><b></b><span></span></div>
+  <div class="hud-cashline"><div class="hud-money" id="hud-money"></div><div class="hud-clock" id="hud-clock"></div></div>
 </div>
-<div class="hud-objective" id="hud-objective"><div class="obj-head"><div class="obj-title"></div><div class="obj-meta"></div></div><div class="obj-text"></div></div>
-<div class="hud-feed" id="hud-feed"></div>
+<div class="hud-left">
+  <div class="hud-objective" id="hud-objective">
+    <div class="obj-head"><div class="obj-title"></div><div class="obj-clock"></div></div>
+    <div class="obj-text"></div>
+    <div class="obj-stage"></div>
+    <div class="obj-next"></div>
+  </div>
+  <div class="hud-combo-slot"></div>
+  <div class="hud-feed" id="hud-feed"></div>
+</div>
 <div class="hud-radar">
-  <div class="hud-district" id="hud-district"></div>
+  <div class="hud-radar-head"><div class="hud-district" id="hud-district"></div><div class="hud-gps" id="hud-gps"></div></div>
   <canvas id="hud-minimap" width="250" height="250"></canvas>
   <div class="hud-bars"><div class="bar bar-health"><i></i></div><div class="bar bar-armor"><i></i></div></div>
 </div>
-<div class="hud-vehicle" id="hud-vehicle"><div class="veh-speed"><b>0</b><span>KM/H</span></div><div class="veh-name"></div><div class="bar bar-damage"><i></i></div></div>
-<div class="hud-banner" id="hud-banner"><div class="banner-name"></div><div class="banner-tag"></div></div>
-<div class="hud-subtitle" id="hud-subtitle"><b class="sub-who"></b><span class="sub-text"></span></div>`;
+<div class="hud-banner" id="hud-banner"><div class="banner-name"></div><div class="banner-tag"></div></div>`;
 
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
-// Where a job sits in the story, beside its title: "JOB 4/8", and in a job one pip per stage,
-// lit up to the stage Andrei is on.
-function storyProgress(progress) {
-  if (!progress) return '';
-  const pips = progress.stages
-    ? `<span class="obj-pips">${Array.from({ length: progress.stages }, (_, i) => `<i class="${i < progress.stage ? 'on' : ''}"></i>`).join('')}</span>`
-    : '';
-  return `JOB ${progress.job}/${progress.of}${pips}`;
+// The job box's head: "JOB 4/8 · GHOST CAR" in a job or on the way to the next one, else the title.
+function jobTitle(o) {
+  return o.progress ? `<em>JOB ${o.progress.job}/${o.progress.of}</em> · ${o.title}` : o.title;
+}
+
+// "STAGE 3/4" and a bar with one segment per stage, lit up to the stage Andrei is on.
+function stageBar(progress) {
+  if (!progress?.stages) return '';
+  const segs = Array.from({ length: progress.stages }, (_, i) => `<i class="${i < progress.stage ? 'on' : ''}${i === progress.stage - 1 ? ' now' : ''}"></i>`).join('');
+  return `<b>STAGE ${progress.stage}/${progress.stages}</b><span class="obj-segs">${segs}</span>`;
 }
 
 export function createHud(root, cityMap) {
@@ -52,23 +68,28 @@ export function createHud(root, cityMap) {
   root.classList.add('hud');
   const $ = (id) => root.querySelector(id);
   const el = {
-    stars: $('#hud-stars'), response: $('#hud-response'), money: $('#hud-money'), clock: $('#hud-clock'),
-    objTitle: $('.obj-title'), objMeta: $('.obj-meta'), objText: $('.obj-text'), objective: $('#hud-objective'), district: $('#hud-district'),
-    health: $('.bar-health i'), armor: $('.bar-armor i'), vehicle: $('#hud-vehicle'), speed: $('.veh-speed b'),
-    carName: $('.veh-name'), damage: $('.bar-damage i'), subtitle: $('#hud-subtitle'),
-    subWho: $('.sub-who'), subText: $('.sub-text'),
+    stars: $('#hud-stars'), response: $('#hud-response'), heat: $('#hud-heat'), heatState: $('#hud-heat b'), heatText: $('#hud-heat span'),
+    money: $('#hud-money'), clock: $('#hud-clock'),
+    objTitle: $('.obj-title'), objClock: $('.obj-clock'), objText: $('.obj-text'), objStage: $('.obj-stage'), objNext: $('.obj-next'),
+    district: $('#hud-district'), gps: $('#hud-gps'), health: $('.bar-health i'), armor: $('.bar-armor i'),
   };
   for (let i = 0; i < 5; i++) el.stars.insertAdjacentHTML('beforeend', '<span class="star">★</span>');
   const starEls = [...el.stars.children];
+  const status = root.querySelector('.hud-status');
   const minimap = createMinimap($('#hud-minimap'), cityMap);
   const feed = createNotificationFeed($('#hud-feed'));
   const banner = createDistrictBanner($('#hud-banner'));
+  const slots = createWeaponSlots(status);
+  const activity = createActivityPanel(status, root);
+  const units = createResponseList(status);
+  const combo = createComboPopup(root.querySelector('.hud-combo-slot'));
   const weapon = createWeaponHud(root);
+  const vehicle = createVehiclePanel(root);
+  const dialogue = createDialogueBox(root);
+  const wanted = createWantedBanner(root);
   const phone = createPhoneScreen(root);
   const card = createMissionCard(root);
   const prompt = createInteractPrompt(root);
-  const units = createResponseList(root.querySelector('.hud-status'));
-  const activity = createActivityPanel(root.querySelector('.hud-status'), root);
   const shop = createShopMenu(root);
   const radio = createRadioPanel(root);
   const last = {};
@@ -83,7 +104,7 @@ export function createHud(root, cityMap) {
     banner,
     minimap,
     show(visible) { root.style.display = visible ? '' : 'none'; },
-    // view: { state, wanted: {stars, response, flashing}, objective: {title, text}, subtitle, radar }
+    // view: buildHudView() in hud-view.js, plus radio and prompt from main.js
     update(view) {
       const { state } = view;
       const p = state.player;
@@ -91,41 +112,44 @@ export function createHud(root, cityMap) {
       starEls.forEach((s, i) => s.classList.toggle('on', i < w.stars));
       set('flash', el.stars, w.flashing ? 'hud-stars flashing' : 'hud-stars', 'className');
       set('response', el.response, w.response);
+      const heat = view.heat;
+      set('heatShow', el.heat.style, heat ? '' : 'none', 'display');
+      set('heatClass', el.heat, `hud-heat${heat?.hot ? ' hot' : ''}`, 'className');
+      set('heatState', el.heatState, heat?.state ?? '');
+      set('heatText', el.heatText, heat?.text ?? '');
       set('money', el.money, `$${Math.floor(state.money).toLocaleString('en-US')}`);
       const h = Math.floor(state.hour);
       const m = Math.floor((state.hour - h) * 60);
       const hhmm = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
       set('clock', el.clock, `${DAYS[Math.floor(state.time / 1440 + 4) % 7]} ${hhmm}`);
-      set('objTitle', el.objTitle, view.objective.title);
-      set('objMeta', el.objMeta, storyProgress(view.objective.progress), 'innerHTML');
-      set('objText', el.objText, view.objective.text);
+      const o = view.objective;
+      set('objTitle', el.objTitle, jobTitle(o), 'innerHTML');
+      set('objClock', el.objClock, o.clock ? `⏱ ${o.clock}` : '');
+      set('objText', el.objText, o.text);
+      set('objStage', el.objStage, stageBar(o.progress), 'innerHTML');
+      set('objNext', el.objNext, o.next ? `<b>NEXT ▸</b> ${o.next}` : '', 'innerHTML');
       const d = banner.update(p.x, p.z, state.time);
       set('district', el.district, d.name.toUpperCase());
+      set('gps', el.gps, view.route ? `GPS ${roadDistance(view.route.metres)}` : '');
+      set('gpsColour', el.gps.style, view.route?.colour ?? '#fff', 'color');
       set('health', el.health.style, `${Math.max(0, p.health)}%`, 'width');
       set('armor', el.armor.style, `${Math.max(0, p.armor)}%`, 'width');
-      const car = p.mode === 'car' || p.mode === 'passenger' ? p.car : null;
-      set('vehicle', el.vehicle.style, car ? '1' : '0', 'opacity');
-      if (car) {
-        set('speed', el.speed, String(kmh(car.forward)));
-        set('carName', el.carName, view.vehicleLine);
-        set('damage', el.damage.style, `${Math.round(car.health)}%`, 'width');
-      }
-      // subtitle: { who, colour, text }, the speaker's name in their colour
-      const sub = view.subtitle;
-      set('subWho', el.subWho, sub?.who ? `${sub.who}: ` : '');
-      set('subColour', el.subWho.style, sub?.colour ?? '#fff', 'color');
-      set('subText', el.subText, sub?.text ?? '');
-      set('subtitleShow', el.subtitle.style, sub ? '1' : '0', 'opacity');
       feed.update(state.time);
       minimap.draw(view.radar);
+      const phoneUp = view.phone.mode !== 'hidden';
+      slots.update(view.slots);
       weapon.update(view.weapon);
+      vehicle.update(view.vehicle);
+      dialogue.update(view.subtitle, state.time);
+      wanted.update(view.banner, state.time);
+      combo.update(view.combo);
       phone.update(view.phone, hhmm);
-      units.update(view.response, view.phone.mode !== 'hidden');
+      units.update(view.response, phoneUp);
       card.update(view.card, state);
       prompt.update(view.prompt);
-      activity.update(view.activity, view.phone.mode !== 'hidden');
+      activity.update(view.activity, phoneUp);
       shop.update(view.activity.shop);
-      radio.update(view.radio, !!car, view.phone.mode !== 'hidden', state.time);
+      radio.update(view.radio, !!view.vehicle, phoneUp, state.time);
     },
   };
 }

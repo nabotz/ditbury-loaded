@@ -2,9 +2,13 @@
 // through the street grid towards Andrei with its siren on, switches to a direct chase (and rams)
 // once it has eyes on him, backs out when it gets stuck, and drops two officers when he stops.
 // Officers run him down and cuff him if he stays put: that is a BOOKED card. When they are
-// allowed to shoot (combat/police-gunfire.js) they stop further out and fight from cover.
+// allowed to shoot (combat/police-gunfire.js) they stop further out and fight from cover. From
+// three stars the cruisers work as a team (police-tactics.js, DPD_TACTICS): ramming, a PIT
+// manoeuvre, boxing him in, spike strips at the roadblocks.
 import { placeOnLane, steerTowards, speedControl, pursuitPoint } from './traffic.js';
 import { officersOpenFire } from '../combat/police-gunfire.js';
+import { assignTactics, tacticAim } from './police-tactics.js';
+export { DPD_TACTICS } from './police-tactics.js';
 import { nearestNode, nodePos, exitsFrom, laneRun, turnPath } from '../world/road-network.js';
 import { buildHumanoid } from '../actors/humanoid-model.js';
 import { COP_LOOK } from '../actors/cast-looks.js';
@@ -110,6 +114,12 @@ function driveUnit(police, car, state, world, dt) {
     const gunfight = p.mode === 'foot' && officersOpenFire(state);
     const stopHere = gunfight ? dist < POLICE.gunfightDeploy && playerSpeed < 8 : dist < POLICE.deployDist && playerSpeed < 3;
     speedControl(car, stopHere ? 0 : pursuitSpeed(police, car, state, dist, playerSpeed));
+    // from three stars a cruiser may have a job (police-tactics.js): a PIT, or boxing him in
+    const t = !stopHere && tacticAim(car, state);
+    if (t) {
+      c.steer = steerTowards(car, t.x, t.z, Math.max(6, Math.hypot(t.x - car.x, t.z - car.z)));
+      speedControl(car, Math.min(car.spec.top * (t.capped ? PURSUIT.topShare[state.wanted.stars] : 1), t.speed));
+    }
     ai.offRoute = true;
     if (stopHere && Math.abs(car.forward) < 1.2 && !ai.deployed) deployOfficers(police, car);
   } else {
@@ -223,6 +233,7 @@ export function stepPolice(police, state, world, fleet, dt) {
   for (const u of police.units) {
     if (u.ai.mode === 'pursuit' && u.ai.los && u.ai.dist < leadDist) { leadDist = u.ai.dist; police.lead = u; }
   }
+  assignTactics(police, state);
   if (police.dispatch <= 0) {
     police.dispatch = 0.8;
     if (active < POLICE.carsPerStar[w.stars]) spawnPoliceUnit(police, fleet, p);

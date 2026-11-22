@@ -17,6 +17,22 @@ export const SPEAKERS = {
   'MADDOX SECURE': '#c9ced6',
 };
 
+// Who each speaker is, on the line under their name in the dialogue box.
+export const SPEAKER_ROLES = {
+  ANDREI: 'EX-RIDESHARE DRIVER · RATED 4.99',
+  CHARLES: 'TOW & SALVAGE · PARTNER',
+  GLIDE: 'GLIDE ROBOTAXI · ONBOARD AI',
+  PASSENGER: 'FARE · BACK SEAT',
+  OWNER: 'THE CAR\'S OWNER',
+  DPD: 'DITBURY POLICE DEPARTMENT',
+  DITBURYOS: 'POLICE DRONE · LOUDSPEAKER',
+  'AIR ONE': 'DPD HELICOPTER · LOUDSPEAKER',
+  GHOST: 'HYPERFLOP PROTOTYPE · ONBOARD AI',
+  PRESTON: 'EX-CHIEF VISION OFFICER · HYPERFLOP',
+  'RADIO DITBURY': 'NEWS DESK · RADIO DITBURY',
+  'MADDOX SECURE': "PRIVATE SECURITY · PRESTON'S DETAIL",
+};
+
 export function createDialogue() {
   return { queue: [], line: null, left: 0 };
 }

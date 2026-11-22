@@ -1,5 +1,6 @@
 // The phone on screen, right-hand side: a call with the caller's name, business and a running
-// timer, or the message thread with the newest texts from Charles and the Glide driver app.
+// timer, or the message thread with the newest texts from Charles and the Glide driver app; held
+// up (T), it also lists Charles's favours on their number keys, each READY or counting down.
 import { CONTACTS } from '../story/phone.js';
 
 export function createPhoneScreen(root) {
@@ -16,7 +17,7 @@ export function createPhoneScreen(root) {
       el.classList.toggle('show', view.mode !== 'hidden');
       clock.textContent = clockText;
       if (view.mode === 'hidden') return; // keep the last screen while the phone slides away
-      const key = view.mode === 'call' ? `call:${view.from}:${Math.floor(view.seconds)}` : `texts:${view.texts.map((t) => t.time).join(',')}`;
+      const key = view.mode === 'call' ? `call:${view.from}:${Math.floor(view.seconds)}` : `texts:${view.texts.map((t) => t.time).join(',')}|${(view.favours ?? []).map((f) => f.state).join(',')}`;
       if (key === lastKey) return;
       lastKey = key;
       body.replaceChildren();
@@ -36,6 +37,14 @@ export function createPhoneScreen(root) {
           const bubble = node('div', 'text-bubble');
           bubble.append(node('b', '', c.name, c.colour), node('span', '', t.body));
           body.append(bubble);
+        }
+        if (view.favours) {
+          body.append(node('div', 'phone-title favours-title', "CHARLES'S FAVOURS"));
+          for (const f of view.favours) {
+            const row = node('div', `favour ${f.state === 'READY' ? 'ready' : ''}`);
+            row.append(node('i', '', String(f.key)), node('b', '', f.name), node('em', '', f.state === 'READY' && f.price ? `$${f.price}` : f.state), node('span', '', f.line));
+            body.append(row);
+          }
         }
       }
     },

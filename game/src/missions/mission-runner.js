@@ -1,16 +1,18 @@
 // The story runner. Between jobs it puts the next job's start ring (a yellow '!') on the map;
 // walking or driving into it with no stars on Andrei starts the job. A job is a list of stages,
 // each with an objective in words, a marker, and a check that says done, failed (with the reason
-// in words) or not yet. Passing pays out and shows MISSION PASSED with the story count; failing
+// in words) or not yet. Passing pays out and shows MISSION PASSED with the story count, the job's
+// numbers (time, accuracy, takedowns, heat, combo, REP) and the next job; failing
 // shows MISSION FAILED with the reason and gives ten seconds to press E and try again. BOOKED
 // and FLATLINED fail the job in progress.
-import { STORY_LENGTH, missionById, nextMission, playable } from './index.js';
+import { STORY_LENGTH, MISSIONS, missionById, nextMission, playable } from './index.js';
 import { say, clearDialogue } from '../story/dialogue.js';
 import { receiveText, startCall } from '../story/phone.js';
 import { emit } from '../core/game-state.js';
 import { ditburyOffline } from '../systems/ditburyos.js';
+import { startJobStats, stepJobStats, jobStatsRows } from '../systems/job-stats.js';
 
-export const RUNNER = { ringRadius: 3.2, rearm: 7, retryWindow: 10, cardSeconds: 4.5, wreck: 8 };
+export const RUNNER = { ringRadius: 3.2, rearm: 7, retryWindow: 10, cardSeconds: 4.5, passedSeconds: 7, wreck: 8 };
 
 // What a job's stages see: the world, its own scratch space, and verbs for the story.
 function makeContext(sim, run, mission) {
@@ -50,7 +52,7 @@ function makeContext(sim, run, mission) {
 function startMission(sim, mission) {
   const { state } = sim;
   const story = state.story;
-  const run = { id: mission.id, stage: 0, time: 0, stageTime: 0, vars: {}, cars: [], people: [] };
+  const run = { id: mission.id, stage: 0, time: 0, stageTime: 0, vars: {}, cars: [], people: [], stats: startJobStats(state) };
   story.active = run;
   story.retry = null;
   run.ctx = makeContext(sim, run, mission);
@@ -86,7 +88,13 @@ function passMission(sim, mission) {
   mission.passed?.(run.ctx);
   state.money += mission.pay;
   story.done.push(mission.id);
-  story.card = { kind: 'passed', title: mission.title, lines: [`+$${mission.pay.toLocaleString('en-US')}`, `Story ${story.done.length}/${STORY_LENGTH}`], time: state.time };
+  // the card: pay and story count, the job's own numbers, and the job that comes next
+  const following = MISSIONS[mission.number];
+  story.card = {
+    kind: 'passed', title: mission.title, lines: [`+$${mission.pay.toLocaleString('en-US')}`, `Story ${story.done.length}/${STORY_LENGTH}`], time: state.time,
+    stats: jobStatsRows(run.stats, state, mission.pay),
+    next: following ? { label: `NEXT · JOB ${following.number}/${STORY_LENGTH}`, title: following.title, line: following.brief } : { label: 'NEXT', title: 'THE ENDING', line: 'Charles has a plan for what comes after.' },
+  };
   cleanUp(sim, run);
   story.active = null;
   story.ringArmed = false;
@@ -145,6 +153,7 @@ export function stepStory(sim, input, dt) {
   run.time += dt;
   run.stageTime += dt;
   run.input = input;
+  stepJobStats(run.stats, state);
   const failed = stage.failIf?.(run.ctx) ?? mission.failIf?.(run.ctx);
   if (failed) { failMission(sim, failed); return; }
   const result = stage.update(run.ctx, dt);
@@ -166,6 +175,24 @@ function watchStartRing(sim, story) {
   if (story.ringArmed && !story.retry && d < RUNNER.ringRadius && sim.state.wanted.stars === 0 && p.mode !== 'entering') startMission(sim, mission);
 }
 
+// The job box's NEXT line: what the stage itself says comes next (a heat stage: the delivery),
+// else the next stage's goal, else the pay and the job after this one.
+function upNext(run, mission) {
+  const stage = mission.stages[run.stage];
+  const then = typeof stage.then === 'function' ? stage.then(run.ctx) : stage.then;
+  if (then) return then;
+  const after = mission.stages[run.stage + 1];
+  if (after) {
+    try {
+      return typeof after.goal === 'function' ? after.goal(run.ctx) : after.goal;
+    } catch {
+      return null; // that stage's goal needs what its own start sets up
+    }
+  }
+  const following = MISSIONS[mission.number];
+  return `Payday: +$${mission.pay.toLocaleString('en-US')}${following ? `, then JOB ${following.number}/${STORY_LENGTH} ${following.title}` : ', then the ending'}`;
+}
+
 // What the HUD, the radar and the map show of the story this frame.
 export function storyView(sim) {
   const { state } = sim;
@@ -178,10 +205,14 @@ export function storyView(sim) {
     const target = stage.marker?.(run.ctx) ?? null;
     // a stage against the clock shows what is left beside the job's title
     const left = stage.timeLeft?.(run.ctx);
-    const clock = left === undefined ? '' : ` · ${Math.floor(Math.max(0, left) / 60)}:${String(Math.floor(Math.max(0, left) % 60)).padStart(2, '0')}`;
+    const clock = left === undefined ? null : `${Math.floor(Math.max(0, left) / 60)}:${String(Math.floor(Math.max(0, left) % 60)).padStart(2, '0')}`;
     return {
-      // with where the job sits in the story and how far into it Andrei is: JOB 4/8, stage 3 of 4
-      objective: { title: mission.title + clock, text: goal, progress: { job: mission.number, of: STORY_LENGTH, stage: run.stage + 1, stages: mission.stages.length } },
+      // with where the job sits in the story, how far into it Andrei is (JOB 4/8, stage 3 of 4),
+      // the clock if there is one, and what comes after this stage
+      objective: {
+        title: mission.title, text: goal, clock, next: upNext(run, mission),
+        progress: { job: mission.number, of: STORY_LENGTH, stage: run.stage + 1, stages: mission.stages.length },
+      },
       marker: target ? { x: target.x, z: target.z } : null,
       blip: target ? { x: target.x, z: target.z, kind: 'target', label: mission.title } : null,
       // more places that count (OPEN SOURCE's three billboards), on the radar and the map
@@ -202,7 +233,7 @@ export function storyView(sim) {
   }
   const at = next.startAt(sim.world.city);
   return {
-    objective: { title: 'NEXT JOB', text: `${next.title}: the yellow ! ${next.where}`, progress: { job: next.number, of: STORY_LENGTH } },
+    objective: { title: next.title, text: `Next job: the yellow ! ${next.where}`, next: next.brief, progress: { job: next.number, of: STORY_LENGTH } },
     marker: { x: at.x, z: at.z },
     blip: { x: at.x, z: at.z, kind: 'mission', label: next.title },
     job: null,

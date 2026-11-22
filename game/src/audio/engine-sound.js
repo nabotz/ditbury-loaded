@@ -4,19 +4,7 @@
 // throttle; a tyre-screech loop that rises when the car slides or the handbrake is on; and on
 // foot, a footstep on each stride, left and right a touch apart, heavier when he sprints.
 import { playSample, loopVoice, steerLoop, wobble } from './sample-bank.js';
-
-const GEARS = [0, 0.16, 0.32, 0.52, 0.74, 1.01]; // share of top speed where each gear runs out
-const IDLE = 0.18;
-
-// Revs 0..1 at a forward speed for a car with top speed `top`.
-export function revsAt(speed, top) {
-  const v = Math.min(1, Math.abs(speed) / top);
-  let gear = 1;
-  while (gear < GEARS.length - 1 && v > GEARS[gear]) gear++;
-  const t = Math.min(1, (v - GEARS[gear - 1]) / (GEARS[gear] - GEARS[gear - 1]));
-  // first gear climbs from idle; every later gear picks up at 45% revs after the change
-  return { gear, revs: gear === 1 ? IDLE + (1 - IDLE) * t : 0.45 + 0.55 * t };
-}
+import { revsAt, IDLE } from '../vehicles/gearbox.js';
 
 // Each engine loop was recorded at a steady middle rpm: playback rate at idle and at the red line.
 const ENGINE_NOTES = {

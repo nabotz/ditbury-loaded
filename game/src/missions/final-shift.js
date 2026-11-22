@@ -17,6 +17,7 @@ export const FINAL_SHIFT = {
   title: 'FINAL SHIFT',
   brief: 'One last Glide ride. Five stars or nothing.',
   where: "at Andrei's flat",
+  scene: { place: 'Plaza Tamarind', at: () => PLAZA_PICKUP }, // where the job happens, on the city map
   pay: 400,
   startAt: (city) => city.landmarks.safehouse,
   setup(ctx) {

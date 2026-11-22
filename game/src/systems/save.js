@@ -20,11 +20,13 @@ export function hasSave() {
   return !!store.read(SAVE_KEY);
 }
 
-export function saveGame(state, where) {
+// `card`: what the title screen's SAVE FILE card shows of this save beyond the state itself
+// (the share of the city done, the district, the next job), made by the caller.
+export function saveGame(state, where, card = null) {
   const p = state.player;
   const a = p.arsenal;
   const snapshot = {
-    version: 1, where, time: state.time, hour: state.hour, money: state.money,
+    version: 1, where, time: state.time, hour: state.hour, money: state.money, card,
     player: { x: p.x, z: p.z, heading: p.heading, health: p.health, armor: p.armor, driveDistance: p.driveDistance ?? 0 },
     arsenal: { current: a.current, owned: a.owned, clip: a.clip, spare: a.spare },
     stats: state.stats,
@@ -69,18 +71,32 @@ export function describeSave() {
   return `Last save: ${where}, ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} · $${Math.floor(s.money).toLocaleString('en-US')}`;
 }
 
-// Autosave timer and the safehouse door: saving there needs a clean record.
-export function stepSaving(state, safehouse, dt, onSaved) {
+// The title screen's SAVE FILE card: where and when, cash, the story so far, STREET REP, and what
+// the save itself noted (share of the city done, district, next job). Null with no save.
+export function readSaveCard() {
+  const s = store.read(SAVE_KEY);
+  if (!s) return null;
+  const h = Math.floor(s.hour);
+  const m = Math.floor((s.hour - h) * 60);
+  return {
+    where: s.where === 'safehouse' ? "Andrei's flat, 14 Calle Mango" : 'Autosave', clock: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
+    money: Math.floor(s.money), story: s.story?.done?.length ?? 0, rep: s.progress?.rep ?? 0, ...(s.card ?? {}),
+  };
+}
+
+// Autosave timer and the safehouse door: saving there needs a clean record. `cardFor()` makes
+// the save's title-card summary.
+export function stepSaving(state, safehouse, dt, onSaved, cardFor = () => null) {
   state.autosaveIn = (state.autosaveIn ?? AUTOSAVE_EVERY) - dt;
   if (state.autosaveIn <= 0) {
     state.autosaveIn = AUTOSAVE_EVERY;
-    if (state.wanted.stars === 0 && state.player.mode !== 'entering' && saveGame(state, 'auto')) onSaved('auto');
+    if (state.wanted.stars === 0 && state.player.mode !== 'entering' && saveGame(state, 'auto', cardFor())) onSaved('auto');
   }
   const p = state.player;
   const atDoor = p.mode === 'foot' && Math.hypot(p.x - safehouse.x, p.z - safehouse.z) < 2.2;
   if (atDoor && !state.atSafehouse) {
     if (state.wanted.stars > 0) onSaved('hot');
-    else if (saveGame(state, 'safehouse')) onSaved('safehouse');
+    else if (saveGame(state, 'safehouse', cardFor())) onSaved('safehouse');
   }
   state.atSafehouse = atDoor;
 }

@@ -1,7 +1,7 @@
 // Screenshot mode (?shot=name&seed=n): sets up a seeded scene through the game's own systems,
 // runs a fixed number of simulation steps with scripted controls, and leaves the frame on screen
 // for tools/take-screenshots.mjs. Loaded only by that query, last in the page's module graph.
-import { addWantedStar } from '../systems/wanted.js';
+import { addWantedStar, HEAT } from '../systems/wanted.js';
 import { spawnPoliceUnit } from '../ai/police.js';
 import { steerTowards } from '../ai/traffic.js';
 import { addPersonAt } from '../ai/pedestrians.js';
@@ -17,6 +17,10 @@ import { DRONES } from '../ai/drones.js';
 import { placeRoadblock } from '../ai/roadblocks.js';
 import { LAUNCH } from '../world/launch-plan.js';
 import { hitPerson } from '../combat/hit-reactions.js';
+import { addTrick } from '../systems/driving-combos.js';
+import { layStrip } from '../ai/police-tactics.js';
+import { jobStatsRows } from '../systems/job-stats.js';
+import { readSaveCard } from '../systems/save.js';
 
 // A job started the way it starts in play: Andrei walks into its ring in Charles's yard.
 function startJobAtYard(api, done) {
@@ -172,6 +176,8 @@ const SHOTS = {
     addWantedStar(state, 0, 'Stole the HYPERFLOP Ghost prototype', car.x, car.z, 3);
     addWantedStar(state, 1, 'Shot down a DitburyOS drone', car.x, car.z);
     addWantedStar(state, 1, 'Running the lockdown', car.x, car.z);
+    // five stars now: the roadblock's crew rolls out its spike strip
+    for (const b of sim.roadblocks.list) b.strip = layStrip(b, state.wanted.stars);
     state.story.card = null;
     state.phone.call = null;
     state.dialogue.queue.length = 0;
@@ -182,21 +188,47 @@ const SHOTS = {
     }
     robotaxiAt(api, 352, 480, 'east', 0);
     robotaxiAt(api, 330, 480, 'west', 0);
-    // five stars: a DPD roadblock across the next crossing west, Air One over the boardwalk with
-    // its searchlight on the Ghost, a cruiser alongside, one on his bumper, drones swooping in
+    // he has the Bayline 9 from his flat and the Wasp from the yard, the Wasp in his lap
+    giveWeapon(p.arsenal, 'pistol', 36);
+    giveWeapon(p.arsenal, 'smg', 96);
+    selectWeapon(p.arsenal, 'smg');
+    // five stars: a DPD roadblock with its spike strip across the next crossing west, Air One low
+    // over the boulevard with its searchlight on the Ghost, the lead cruiser lining up a PIT on
+    // his right rear, two more boxing him in, drones strung out over the road ahead
     sim.helicopter.list.push({ id: 0, x: 334, y: 22, z: 490, vx: 0, vy: 0, vz: 0, heading: Math.PI / 2, tilt: 0.1, bank: 0.15, rotor: 0, health: 220, mode: 'hunt', sees: true, fireTimer: 0.5, spinRate: 0, flinch: 0 });
-    policeAt(api, 444, 474.75, -Math.PI / 2, 33);
-    policeAt(api, 472, 478.25, -Math.PI / 2, 31);
-    // the drones come in ahead, over the road and the beach side: right beside the camera
-    // their spotlights wash out the hotels
-    droneAt(api, 376, 482, 1);
-    droneAt(api, 362, 488, 2);
+    const cruisers = [policeAt(api, 463, 474.9, -Math.PI / 2, 31.5), policeAt(api, 458, 481.8, -Math.PI / 2, 30.5), policeAt(api, 471, 478.4, -Math.PI / 2, 31)];
+    // one that did not make it: a cruiser that goes into a palm on the hotel side and up in flames
+    const wreckHeading = Math.atan2(-5, -4);
+    const wreck = sim.fleet.spawn('police', 406, 476.2, wreckHeading);
+    wreck.health = 1.5;
+    droneAt(api, 398, 474, 1);
+    droneAt(api, 391, 483, 2);
+    droneAt(api, 384, 477, 3);
     run(api, 46, (i) => {
       autopilot(api, car, (c) => ({ x: c.x - 30, z: 478.25 }));
-      if (i === 30) say(state.dialogue, [['AIR ONE', 'THIS IS DPD AIR ONE. STOP THE VEHICLE. OUR FUEL IS NOT CHEAP.']]);
+      if (i === 12) Object.assign(wreck, { vx: Math.sin(wreckHeading) * 14, vz: Math.cos(wreckHeading) * 14, forward: 14 });
+      // style points on the way: a cruiser skimmed, a stretch in the oncoming lane, a slide
+      if (i === 20) addTrick(state, 'nearMissCop');
+      if (i === 26 || i === 32) addTrick(state, 'oncoming');
+      if (i === 38) addTrick(state, 'drift');
     });
-    // Air One swoops in low over the boardwalk ahead, nose towards him, light on the Ghost
-    Object.assign(sim.helicopter.list[0], { x: 386, y: 15, z: 477, heading: Math.PI / 2 + 0.5, tilt: 0.14, bank: 0.22, sees: true });
+    // the last moment, set by hand: the lead cruiser on his right rear quarter lining up the PIT,
+    // one alongside on the beach side boxing him in, one closing behind; then a few steps, so each
+    // unit's job and tag come from the DPD's own tactics
+    const fx = Math.sin(car.heading);
+    const fz = Math.cos(car.heading);
+    const near = (along, side) => ({ x: car.x + fx * along - fz * side, z: car.z + fz * along + fx * side });
+    [[-2.6, 2.7], [0.6, -3.7], [-10, 0.3]].forEach(([along, side], i) => {
+      Object.assign(cruisers[i], near(along, side), { heading: car.heading, vx: car.vx, vz: car.vz, forward: car.forward, yawRate: 0 });
+    });
+    run(api, 3, () => autopilot(api, car, (c) => ({ x: c.x - 30, z: 478.25 })));
+    // Air One swoops in low over the boulevard just ahead, nose towards him, light on the Ghost
+    Object.assign(sim.helicopter.list[0], { x: car.x - 16, y: 10.5, z: 476.8, heading: Math.PI / 2 + 0.45, tilt: 0.18, bank: 0.14, sees: true });
+    state.wanted.raised.at -= 30; // the fifth star came half a minute ago: its banner is gone
+    // Charles on the car's speakers
+    state.phone.call = { from: 'CHARLES', start: state.time - 4, end: state.time + 8 };
+    state.dialogue.line = { who: 'CHARLES', text: 'Air One has you lit up like a billboard. Spike strip at the next crossing: take the boardwalk!', seconds: 9 };
+    state.dialogue.left = 9;
   },
   // Shot 2: PAINT JOB passed in Charles's yard: the job card with the pay and the story count,
   // Charles's texts on the phone, the resprayed Velora behind Andrei.
@@ -269,6 +301,11 @@ const SHOTS = {
     state.story.done = ['final-shift', 'cold-start', 'paint-job', 'ghost-car', 'live-fire', 'open-source'];
     state.money = 14150;
     state.stats.carsStolen = 7;
+    // the guns he has picked up by now: the Bayline 9, the Wasp from the yard, Rick's Breaker 12
+    giveWeapon(p.arsenal, 'pistol', 36);
+    giveWeapon(p.arsenal, 'smg', 96);
+    giveWeapon(p.arsenal, 'shotgun', 12);
+    selectWeapon(p.arsenal, 'pistol');
     // east along the boardwalk: the leaked boards on the sand to the right of the card
     Object.assign(p, { mode: 'foot', x: 96, z: 484, heading: 1.75 });
     p.y = groundHeight(p.x, p.z);
@@ -277,7 +314,14 @@ const SHOTS = {
     sim.populate(18, 10);
     run(api, 400);
     say(state.dialogue, [['RADIO DITBURY', "Breaking news: every billboard in Ditbury is showing what looks like Preston Maddox's private chat."]]);
-    state.story.card = { kind: 'passed', title: 'OPEN SOURCE', lines: ['+$3,500', 'Story 6/8'], time: state.time - 1.2 };
+    // the job as it went: 6:52 on the clock, two drones shot down on the way out (15 of 24 shots
+    // home), 4.3 km of driving, three stars at worst, a $540 combo shaking them, 180 REP of fares
+    const s = state.stats;
+    const job = { at: state.time - 412, shots: s.shotsFired - 24, hits: s.shotsHit - 15, downed: -2, distance: (p.driveDistance ?? 0) - 4300, rep: state.progress.rep - 180, stars: 3, combo: 540 };
+    state.story.card = {
+      kind: 'passed', title: 'OPEN SOURCE', lines: ['+$3,500', 'Story 6/8'], time: state.time - 1.2, stats: jobStatsRows(job, state, 3500),
+      next: { label: 'NEXT · JOB 7/8', title: 'BLACK TIE', line: "Take a speedboat to Preston Maddox's yacht party and lift the master keycard." },
+    };
     run(api, 20);
   },
   // BLACK TIE at night: Andrei among Preston's guests on GOLDEN PARACHUTE's party deck, looking
@@ -396,6 +440,47 @@ const SHOTS = {
     api.cam.pitch = 0.06;
     run(api, 8, () => autopilot(api, car, (c) => ({ x: c.x + 30, z: 481.75 })));
   },
+  // The city map (M) after LIVE FIRE: five jobs ticked where they happened, OPEN SOURCE next at
+  // Charles's yard with the GPS route from Sunpier, two stars and the DPD's search zone, every side
+  // activity's place, the posters left in each district, and how much of Ditbury is done.
+  cityMap(api) {
+    const { sim } = api;
+    const { state } = sim;
+    const p = state.player;
+    state.hour = 18.4;
+    state.story.done = ['final-shift', 'cold-start', 'paint-job', 'ghost-car', 'live-fire'];
+    state.money = 14150;
+    giveWeapon(p.arsenal, 'pistol', 48);
+    giveWeapon(p.arsenal, 'smg', 128);
+    const car = putInCar(api, 'sports', 330, 478.25, -Math.PI / 2, 22, '#ff3b30');
+    sim.populate(20, 8);
+    addWantedStar(state, 2, 'Speeding past a DPD cruiser', car.x, car.z);
+    run(api, 90, () => autopilot(api, car, (c) => ({ x: c.x - 30, z: 478.25 })));
+    // out of their sight now: the units search round where they last saw him
+    Object.assign(state.wanted, { seen: false, tracked: 0, unseen: 4, search: { x: car.x + 30, z: 455, r: HEAT.searchRadius(2) } });
+    api.openMap();
+  },
+  // The pause menu's STATS page after OPEN SOURCE: 6/8 jobs, the completion ring and checklist,
+  // the career numbers, over the boardwalk at dusk.
+  stats(api) {
+    const { sim } = api;
+    const { state } = sim;
+    const p = state.player;
+    state.hour = 18.5;
+    state.story.done = ['final-shift', 'cold-start', 'paint-job', 'ghost-car', 'live-fire', 'open-source'];
+    state.money = 14150;
+    Object.assign(state.stats, { carsStolen: 23, bestChaseSeconds: 214, officersDowned: 17, dronesDowned: 6, headshots: 31, timesBooked: 2, timesFlatlined: 3 });
+    p.driveDistance = 61400;
+    giveWeapon(p.arsenal, 'pistol', 36);
+    giveWeapon(p.arsenal, 'smg', 96);
+    giveWeapon(p.arsenal, 'shotgun', 12);
+    Object.assign(p, { mode: 'foot', x: 96, z: 484, heading: 1.75 });
+    api.cam.yaw = 1.75;
+    sim.populate(18, 10);
+    run(api, 120);
+    api.save();
+    api.pauseGame();
+  },
   // Driving: flat out west along the beach boulevard into the setting sun.
   drive(api) {
     const { sim } = api;
@@ -406,16 +491,25 @@ const SHOTS = {
   },
 };
 
-// The title screen as a player first sees it, over the fly-over at sunset: the sun on the bay's
-// horizon and the city's lights coming on.
+// The title screen as a returning player sees it, over the fly-over at sunset: the sun on the
+// bay's horizon, the city's lights coming on, and the SAVE FILE card of a game saved at Andrei's
+// flat after OPEN SOURCE (6/8, $14,150, REP 4 FIXER, BLACK TIE next).
 SHOTS.title = (api) => {
   const { sim } = api;
-  sim.state.hour = 18.62;
+  const { state } = sim;
+  state.story.done = ['final-shift', 'cold-start', 'paint-job', 'ghost-car', 'live-fire', 'open-source'];
+  state.money = 14150;
+  state.hour = 18.47;
+  Object.assign(state.player, { x: sim.world.city.landmarks.safehouse.x, z: sim.world.city.landmarks.safehouse.z });
+  giveWeapon(state.player.arsenal, 'pistol', 36);
+  giveWeapon(state.player.arsenal, 'smg', 96);
+  api.save();
+  state.hour = 18.62;
   api.state.phase = 'title';
-  Object.assign(sim.state.player, { x: 14, z: -87 });
+  Object.assign(state.player, { x: 14, z: -87 });
   sim.populate(10, 4);
   api.hud.show(false);
-  api.title.show(null);
+  api.title.show(readSaveCard());
   run(api, 240);
 };
 
@@ -427,6 +521,12 @@ const SHOT_RECORDS = {
   boulevardChase: { rep: 1840, fares: 6, bestStreak: 3, faresEarned: 520, racesWon: ['harbor-loop'], exported: ['hatch', 'van', 'taxi'], posters: posters(7) },
   // LIVE FIRE: 4 jobs (825) + 9 fares + 2 races won and one lost + 4 exports + 11 posters
   liveFire: { rep: 3095, fares: 9, bestStreak: 4, faresEarned: 790, racesWon: ['harbor-loop', 'sunpier-sprint'], exported: ['hatch', 'van', 'taxi', 'sedan'], posters: posters(11) },
+  // the map after LIVE FIRE: 5 jobs (1325) + 11 fares + 2 races + 5 exports + 13 posters, two upgrades
+  cityMap: { rep: 3960, fares: 11, bestStreak: 4, faresEarned: 980, racesWon: ['harbor-loop', 'sunpier-sprint'], exported: ['hatch', 'van', 'taxi', 'sedan', 'bike'], posters: posters(13), upgrades: { engine: 1, armour: 1, grip: 0 }, bestCombo: 1375, bestComboMult: 5 },
+  // the STATS page: the same record, with upgrades and a best combo
+  stats: { rep: 5042, fares: 14, bestStreak: 5, faresEarned: 1260, racesWon: ['harbor-loop', 'sunpier-sprint', 'heights-climb'], exported: ['hatch', 'van', 'taxi', 'sedan', 'bike', 'truck'], posters: posters(16), upgrades: { engine: 2, armour: 1, grip: 1 }, bestCombo: 1375, bestComboMult: 4 },
+  // the title's save: the same record as OPEN SOURCE passed, two upgrades fitted
+  title: { rep: 5042, fares: 14, bestStreak: 5, faresEarned: 1260, racesWon: ['harbor-loop', 'sunpier-sprint', 'heights-climb'], exported: ['hatch', 'van', 'taxi', 'sedan', 'bike', 'truck'], posters: posters(16), upgrades: { engine: 2, armour: 1, grip: 1 } },
   // OPEN SOURCE passed: 6 jobs (1762) + 14 fares + all 3 races + 6 exports + 16 posters
   leakDone: { rep: 5042, fares: 14, bestStreak: 5, faresEarned: 1260, racesWon: ['harbor-loop', 'sunpier-sprint', 'heights-climb'], exported: ['hatch', 'van', 'taxi', 'sedan', 'bike', 'truck'], posters: posters(16) },
 };

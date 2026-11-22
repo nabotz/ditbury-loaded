@@ -33,6 +33,7 @@ export const KILL_SWITCH = {
   title: 'KILL SWITCH',
   brief: 'Break into HYPERFLOP Tower, shut DitburyOS down, and get out alive.',
   where: "in Charles's yard, Harborside",
+  scene: { place: 'DitburyOS core, HYPERFLOP Tower', at: (city) => city.landmarks.core.pylon },
   pay: 10000,
   startAt: yardRing,
   setup(ctx) {
@@ -96,6 +97,7 @@ export const KILL_SWITCH = {
       goal: (ctx) => (ctx.stars()
         ? `DitburyOS is dead. The DPD is not: lose all ${STARS[ctx.stars()]} star${ctx.stars() > 1 ? 's' : ''}`
         : "Back to Charles's yard in Harborside"),
+      then: (ctx) => (ctx.stars() ? "Back to Charles's yard in Harborside" : null),
       marker: (ctx) => (ctx.stars() ? (ctx.driving(ctx.vars.bike) ? null : ctx.vars.bike) : yardRing(ctx.city)),
       enter(ctx) {
         const p = ctx.state.player;

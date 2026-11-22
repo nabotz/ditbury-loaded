@@ -41,6 +41,7 @@ export const BLACK_TIE = {
   title: 'BLACK TIE',
   brief: "Take a speedboat to Preston Maddox's yacht party and lift the master keycard.",
   where: "in Charles's yard, Harborside",
+  scene: { place: 'GOLDEN PARACHUTE, Sunpier Marina', at: () => YACHT },
   pay: 5000,
   startAt: (city) => ({ x: city.landmarks.towYard.gate.x + 5, z: city.landmarks.towYard.gate.z + 7 }),
   setup(ctx) {
@@ -123,6 +124,7 @@ export const BLACK_TIE = {
       goal: (ctx) => (ctx.stars()
         ? `DitburyOS sent its drones out over the water: lose ${ctx.stars() === 1 ? 'the star' : ctx.stars() === 2 ? 'both stars' : `all ${['', '', '', 'three', 'four', 'five'][ctx.stars()]} stars`}`
         : 'Bring the keycard to Charles at the Harborside quay'),
+      then: (ctx) => (ctx.stars() ? 'Bring the keycard to Charles at the Harborside quay' : null),
       marker: (ctx) => (ctx.stars() ? null : QUAY),
       enter(ctx) {
         const p = ctx.state.player;

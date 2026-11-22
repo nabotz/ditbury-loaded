@@ -45,6 +45,7 @@ export const LIVE_FIRE = {
   title: 'LIVE FIRE',
   brief: 'Crash the DitburyOS launch party on Sunpier Beach.',
   where: "in Charles's yard, Harborside",
+  scene: { place: 'DitburyOS launch, Sunpier Beach', at: () => LAUNCH },
   pay: 4000,
   startAt: yardRing,
   setup(ctx) {

@@ -2,15 +2,17 @@
 // wheel or in the back of a robotaxi) and his fists or gun, traffic drivers and Glide robotaxis,
 // the police with their roadblocks and gunfire, DitburyOS drones and the DPD helicopter Air One,
 // MADDOX SECURE (when a job has posted them), SprayDay's paint booth, every car's
-// physics, hot plates, the crowd, hit reactions, pick-ups, the wanted level, the consequences of
-// what happened this step (crimes reported, people scared, officers and drones down, arrests,
-// FLATLINED), and last the story: the job in progress, its dialogue and Andrei's phone.
+// physics, the roadblocks' spike strips, hot plates, the crowd, hit reactions, pick-ups, the
+// wanted level, the consequences of what happened this step (crimes reported, people scared,
+// officers and drones down, a PIT that spins him out, arrests, FLATLINED), his driving combos, and
+// last the story: the job in progress, its dialogue and Andrei's phone.
 import { createWanted, stepWanted } from '../systems/wanted.js';
 import { reportCrime } from '../systems/crimes.js';
 import { createDrones, stepDrones, downDrone, dismissDrones } from '../ai/drones.js';
 import { createPolice, stepPolice, policeWitness, dismissPolice } from '../ai/police.js';
 import { createHelicopter, stepHelicopter, downHelicopter, dismissHelicopter } from '../ai/helicopter.js';
 import { createRoadblocks, stepRoadblocks, isRoadblockUnit, dismissRoadblocks } from '../ai/roadblocks.js';
+import { landPit, stepSpikeStrips } from '../ai/police-tactics.js';
 import { createRobotaxis, stepRobotaxis } from '../ai/robotaxis.js';
 import {
   createSecurity, stepSecurity, postGuards, placeMaddox, alertSecurity, dismissSecurity, guardsUp, maddoxOf, maddoxGone,
@@ -36,9 +38,11 @@ import { playerCarControls, rideAlong } from '../player/driving.js';
 import { stepStory, storyView } from '../missions/mission-runner.js';
 import { stepDialogue, say } from '../story/dialogue.js';
 import { stepPhone } from '../story/phone.js';
+import { stepFavours } from '../story/phone-favours.js';
 import { createActivities, stepActivities } from '../activities/index.js';
 import { TAXI_RANKS } from '../activities/human-taxi.js';
 import { stepProgression } from '../systems/progression.js';
+import { stepDrivingCombos } from '../systems/driving-combos.js';
 import { createGameState, CLOCK_RATE, emit } from '../core/game-state.js';
 import { createRng } from '../core/seeded-rng.js';
 
@@ -129,6 +133,7 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
   } else {
     stepEnterExit(state, input, fleet, world, dt);
   }
+  stepFavours(sim, input); // with the phone up, 1-3 call in one of Charles's favours
   stepPlayerCombat(sim, input, aimRay, dt);
   stepTraffic(traffic, state, world, fleet, crowd.peds, dt);
   stepRobotaxis(sim, input, dt);
@@ -145,6 +150,7 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
   stepRespray(sim, dt);
   stepActivities(sim, input, dt); // after the player's controls: a race grid holds his car
   fleet.step(state, world, dt);
+  stepSpikeStrips(sim); // a roadblock's stinger under his wheels
   if (p.mode === 'car') rideAlong(p, p.car, dt);
   stepHotCars(sim);
   stepCrowd(crowd, state, world, fleet, dt);
@@ -152,6 +158,7 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
   stepPickups(sim.pickups, state, dt);
   stepWanted(state, copsSee || dronesSee || heliSees, dt);
   handleConsequences(sim);
+  stepDrivingCombos(sim, dt);
   stepStory(sim, input, dt);
   stepProgression(state);
   stepDialogue(state.dialogue, dt);
@@ -246,6 +253,8 @@ function handleConsequences(sim) {
           panicTraffic(traffic, e.x, e.z, 30, 4);
         }
         const rammed = e.other && ((e.car.driver === 'player' && e.other.driver === 'police') || (e.other.driver === 'player' && e.car.driver === 'police'));
+        // a cruiser lining up a PIT clips his rear quarter: the car spins out
+        if (rammed) landPit(police, state, e.car.driver === 'police' ? e.car : e.other, e.car.driver === 'player' ? e.car : e.other);
         if (rammed && state.time - sim.lastRam > 4) {
           sim.lastRam = state.time;
           if (state.wanted.stars < 2 && (e.car.driver === 'player' || e.impact > 5)) reportCrime(state, 'ramPolice', e.x, e.z, true, sim.rng);
