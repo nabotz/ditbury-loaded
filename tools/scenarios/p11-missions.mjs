@@ -89,6 +89,11 @@ async function ghostCar(t, st) {
       for (const w of v.ai.route) { const d = Math.hypot(w.x - x, w.z - z); if (d >= left) { x += (w.x - x) / d * left; z += (w.z - z) / d * left; break; } left -= d; x = w.x; z = w.z; }
       return { x, z, f: v.forward }; })()`);
     await t.eval(pilot(`walkTo(g, ${JSON.stringify(spot)}, 1, 300)`));
+    // set-up: onto the spot 22 m ahead of the Ghost as it is now (a walk from the truck rarely
+    // catches a car lapping the block; what is checked here is what the Ghost does next)
+    await t.eval(`(() => { const g = __ditbury; const p = g.state.player; const v = g.state.story.active.vars.ghost; let left = 22; let x = v.x; let z = v.z;
+      for (const w of v.ai.route) { const d = Math.hypot(w.x - x, w.z - z); if (d >= left) { x += (w.x - x) / d * left; z += (w.z - z) / d * left; break; } left -= d; x = w.x; z = w.z; }
+      if (p.mode === 'foot') { p.x = x; p.z = z; } return true; })()`);
     await t.hold({}, 90);
     const s = await t.eval(`(() => { const st = __ditbury.state.story.active; return { stopped: !!st.vars.stopped, speed: st.vars.ghost.forward.toFixed(1), d: Math.hypot(st.vars.ghost.x - __ditbury.state.player.x, st.vars.ghost.z - __ditbury.state.player.z).toFixed(1) }; })()`);
     t.log('standing in its lane', s);

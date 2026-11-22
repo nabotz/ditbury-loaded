@@ -5,6 +5,15 @@ import { groundHeight } from '../world/ground.js';
 
 export const NO_CONTROLS = Object.freeze({ throttle: 0, brake: 0, steer: 0, handbrake: false });
 
+// How firmly the tyres hold under Andrei (rated 4.99, the best driver in Ditbury): a multiple of
+// each model's `grip`, how much of it is lost as a slide grows, and engine braking when he is off
+// the pedals. The handbrake keeps the model's own `driftGrip`, so the tail still steps out on
+// purpose; without it his car goes where the nose points instead of skating on (the first tuning
+// felt like ice). Traffic and the DPD keep the looser `AI_HANDLING` their driving and the chase
+// balance were tuned on.
+export const HANDLING = { gripHold: 1.7, slideLoss: 0.025, engineBraking: 1.2 };
+const AI_HANDLING = { gripHold: 1, slideLoss: 0.08, engineBraking: 1.2 };
+
 export function createCar(id, type, spec, x, z, heading, paint) {
   return {
     id, type, spec, paint, x, z, y: groundHeight(x, z), heading,
@@ -43,11 +52,12 @@ export function stepCarPhysics(car, c, dt) {
     else f = Math.max(-s.reverse, f - s.accel * 0.6 * c.brake * dt);
   }
   if (c.handbrake) f -= Math.sign(f) * Math.min(Math.abs(f), 5 * dt);
-  if (c.throttle === 0 && c.brake === 0) f -= Math.sign(f) * Math.min(Math.abs(f), 1.2 * dt);
+  const h = car.driver === 'player' ? HANDLING : AI_HANDLING;
+  if (c.throttle === 0 && c.brake === 0) f -= Math.sign(f) * Math.min(Math.abs(f), h.engineBraking * dt);
   f -= f * Math.abs(f) * s.drag * dt;
 
-  let grip = c.handbrake ? s.driftGrip : s.grip;
-  grip /= 1 + Math.abs(r) * 0.08;
+  let grip = c.handbrake ? s.driftGrip : s.grip * h.gripHold;
+  grip /= 1 + Math.abs(r) * (c.handbrake ? 0.08 : h.slideLoss);
   r *= Math.exp(-grip * dt);
 
   car.vx = fx * f - fz * r;
