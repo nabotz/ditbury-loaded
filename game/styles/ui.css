@@ -175,3 +175,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .map-side li { font: bold 22px var(--text); margin: 10px 0; display: flex; align-items: center; gap: 12px; }
 .map-side li i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #111; display: inline-block; }
 .map-hint { margin-top: 22px; font: bold 18px var(--text); color: rgba(255, 255, 255, 0.7); }
+/* the credits after KILL SWITCH: a dark veil, lines rolling up the middle */
+.credits { position: fixed; inset: 0; z-index: 6; overflow: hidden; pointer-events: none;
+  background: linear-gradient(180deg, rgba(6, 4, 18, 0.9), rgba(20, 6, 30, 0.82) 60%, rgba(40, 12, 20, 0.86)); }
+.credits-roll { position: absolute; left: 0; right: 0; top: 0; text-align: center; color: var(--ink); text-shadow: var(--outline); }
+.credits-title { font: 110px var(--title); letter-spacing: 8px; color: var(--star); }
+.credits-head { font: 34px var(--title); letter-spacing: 3px; color: var(--sun); margin-top: 10px; }
+.credits-line { font: bold 26px var(--text); line-height: 1.55; }
+.credits-gap { height: 44px; }

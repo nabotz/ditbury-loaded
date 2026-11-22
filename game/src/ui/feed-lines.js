@@ -34,7 +34,7 @@ export function feedForEvents(feed, events, time) {
         else if (e.kind === 'guard') feed.push(e.part === 'head' ? 'GUARD DOWN · HEADSHOT' : 'GUARD DOWN', 'MADDOX SECURE will bill the shareholders.', 'good', time, 'guard');
         break;
       case 'securityAlert':
-        feed.push('MADDOX SECURE JAMMER ON', 'No signal on the beach: nobody can call the DPD. Not even the DPD.', 'crime', time);
+        feed.push('MADDOX SECURE JAMMER ON', 'No signal for a block around: nobody can call the DPD. Not even the DPD.', 'crime', time);
         break;
       case 'billboardHacked':
         feed.push(`BILLBOARD HACKED ${e.done}/${e.of}`, e.done < e.of ? 'DitburyOS felt that. It is tracing the panel.' : "Every screen in Ditbury now shows Preston's chat.", e.done < e.of ? 'crime' : 'good', time);

@@ -8,6 +8,8 @@ import {
 import { blockDistrict, DISTRICTS } from './districts.js';
 import { planMarina, shipObstacle } from './marina-plan.js';
 import { LAUNCH, launchColliders } from './launch-plan.js';
+import { YACHT_DECK } from './ground.js';
+import { planCore, coreColliders } from './core-plan.js';
 
 export const LANDMARK_BLOCKS = {
   hyperflop: [5, 4],      // HYPERFLOP Tower, Downtown
@@ -67,9 +69,12 @@ export function generateCity(seed) {
   // boats: berths, Sunpier Marina and the hulls a boat must steer round (no random numbers)
   city.marina = planMarina();
   city.marina.obstacles.push(shipObstacle(city.landmarks.ship));
-  // the DitburyOS launch stage on the sand (LIVE FIRE), also without random numbers
+  // the DitburyOS launch stage on the sand (LIVE FIRE) and the core cage at the foot of
+  // HYPERFLOP Tower (KILL SWITCH), also without random numbers
   city.landmarks.launch = LAUNCH;
   city.colliders.push(...launchColliders());
+  city.landmarks.core = planCore(city.landmarks.hyperflop);
+  city.colliders.push(...coreColliders(city.landmarks.core));
   return city;
 }
 
@@ -473,7 +478,13 @@ function addCityBounds(city) {
   city.colliders.push({ minX: E, minZ: -E, maxX: E + 40, maxZ: 700 });
   city.colliders.push({ minX: -E, minZ: 549, maxX: 0, maxZ: 700 });
   city.colliders.push({ minX: 0, minZ: 576, maxX: 293, maxZ: 700 });
-  city.colliders.push({ minX: 307, minZ: 576, maxX: E, maxZ: 700 });
+  // east of the pier the bay is a wall too, except for GOLDEN PARACHUTE's open deck: its
+  // four sides are the rails Andrei can walk up to (and step down into a boat from)
+  const d = YACHT_DECK;
+  city.colliders.push({ minX: 307, minZ: 576, maxX: E, maxZ: d.z0 });
+  city.colliders.push({ minX: 307, minZ: d.z1, maxX: E, maxZ: 700 });
+  city.colliders.push({ minX: 307, minZ: d.z0, maxX: d.x0, maxZ: d.z1 });
+  city.colliders.push({ minX: d.x1, minZ: d.z0, maxX: E, maxZ: d.z1 });
   city.colliders.push({ minX: 293, minZ: 702, maxX: 307, maxZ: 720 });
 }
 

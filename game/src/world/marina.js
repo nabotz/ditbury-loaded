@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GeometryBuilder } from '../render/geometry-builder.js';
 import { canvasTexture } from '../render/canvas-textures.js';
 import { createLightPools } from '../render/light-pools.js';
-import { SEA_LEVEL } from './ground.js';
+import { SEA_LEVEL, YACHT_DECK } from './ground.js';
 import { MARINA_WALK } from './marina-plan.js';
 
 const DECK_Y = SEA_LEVEL + 0.45;
@@ -53,23 +53,36 @@ function cabinCruiser(m, g) {
   g.box(cab.x, SEA_LEVEL + 3.6, cab.z, 0.12, 2, 0.12, '#c9ccd1');
 }
 
-// GOLDEN PARACHUTE: long side to the shore, so its name reads from the beach.
+// GOLDEN PARACHUTE: long side to the shore, so its name reads from the beach. Her stern is an
+// open party deck (YACHT_DECK in ground.js, where people can walk): teak, rails, a bar against
+// the saloon and a DJ booth; the three-deck superstructure stands forward of it.
 function superyacht(y, g, glass) {
   const L = y.length;
   const B = y.beam;
   const s = SEA_LEVEL;
+  const stern = y.x - L / 2;
+  const d = YACHT_DECK;
   g.box(y.x, s + 1.4, y.z, L, 3.2, B, '#fbfbf8');                    // hull
   g.box(y.x + L / 2 + 3, s + 1.6, y.z, 6, 2.4, B * 0.7, '#fbfbf8');  // raked bow
   g.box(y.x, s + 2.4, y.z, L + 0.1, 0.35, B + 0.1, '#d9a520');        // gold stripe
-  g.box(y.x - 2, s + 4.2, y.z, L * 0.82, 2.4, B * 0.92, '#f6f6f2');   // main deck
-  g.box(y.x - 5, s + 6.5, y.z, L * 0.62, 2.2, B * 0.82, '#f2f2ee');   // upper deck
-  g.box(y.x - 8, s + 8.6, y.z, L * 0.38, 2.0, B * 0.7, '#eeeeea');    // sun deck and bridge
-  g.box(y.x - 8, s + 11.2, y.z, 0.6, 3.4, 0.6, '#d0d4d8');            // radar mast
-  g.box(y.x - 8, s + 12.6, y.z, 3.2, 0.3, 0.5, '#d0d4d8');
-  glass.box(y.x - 2, s + 4.3, y.z, L * 0.83, 1.0, B * 0.93, '#101820');
-  glass.box(y.x - 5, s + 6.6, y.z, L * 0.63, 0.9, B * 0.83, '#101820');
-  glass.box(y.x - 8, s + 8.7, y.z, L * 0.39, 0.8, B * 0.71, '#101820');
-  g.box(y.x - 18, s + 7.75, y.z, 5, 0.3, 4, '#36c3d6');                // hot tub on the upper deck
+  const sx = (d.x1 + y.x + L / 2 - 6) / 2;                              // superstructure centre
+  const sl = y.x + L / 2 - 6 - d.x1;
+  g.box(sx, s + 4.2, y.z, sl, 2.4, B * 0.92, '#f6f6f2');               // main deck saloon
+  g.box(sx - 1, s + 6.5, y.z, sl * 0.74, 2.2, B * 0.82, '#f2f2ee');    // upper deck
+  g.box(sx - 2, s + 8.6, y.z, sl * 0.45, 2.0, B * 0.7, '#eeeeea');     // sun deck and bridge
+  g.box(sx - 2, s + 11.2, y.z, 0.6, 3.4, 0.6, '#d0d4d8');              // radar mast
+  g.box(sx - 2, s + 12.6, y.z, 3.2, 0.3, 0.5, '#d0d4d8');
+  glass.box(sx, s + 4.3, y.z, sl + 0.05, 1.0, B * 0.93, '#101820');
+  glass.box(sx - 1, s + 6.6, y.z, sl * 0.74 + 0.05, 0.9, B * 0.83, '#101820');
+  glass.box(sx - 2, s + 8.7, y.z, sl * 0.45 + 0.05, 0.8, B * 0.71, '#101820');
+  g.box(sx - sl * 0.3, s + 7.75, y.z, 4, 0.3, 3.4, '#36c3d6');          // hot tub on the upper deck
+  // the party deck: teak, a low rail round the stern, the bar and the DJ booth
+  g.box((stern + d.x1) / 2, d.y - 0.04, y.z, d.x1 - stern, 0.1, B - 0.3, '#b07a4a');
+  for (const z of [y.z - B / 2 + 0.15, y.z + B / 2 - 0.15]) g.box((stern + d.x1) / 2, d.y + 0.5, z, d.x1 - stern, 1, 0.08, '#e9e4dc');
+  g.box(stern + 0.15, d.y + 0.5, y.z, 0.08, 1, B - 0.3, '#e9e4dc');
+  g.box(d.x1 - 0.7, d.y + 0.55, y.z - 2.5, 1.2, 1.1, 4.5, '#2b1d14');    // the bar
+  g.box(stern + 3, d.y + 0.6, y.z + B / 2 - 1.6, 2.4, 1.2, 1.4, '#14141c'); // the DJ booth
+  g.box(stern + 3, d.y + 1.25, y.z + B / 2 - 1.6, 2.5, 0.08, 1.5, '#ff3fa4');
 }
 
 export function buildMarina(city) {

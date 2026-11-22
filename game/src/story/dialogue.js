@@ -14,6 +14,7 @@ export const SPEAKERS = {
   GHOST: '#22e3ff',
   PRESTON: '#ffd23f',
   'RADIO DITBURY': '#ff9f6b',
+  'MADDOX SECURE': '#c9ced6',
 };
 
 export function createDialogue() {

@@ -5,12 +5,13 @@
 // he is needed, charging by the kilometre; F on the way gets him out early. F at the kerb instead
 // hijacks the cab, which reports itself at once (see vehicles/carjack.js). They also film every
 // plate they pass (systems/hot-cars.js).
-import { spawnTrafficCar } from './traffic.js';
+import { spawnTrafficCar, speedControl } from './traffic.js';
 import { planRoute } from './route-planner.js';
 import { doorPoint } from '../vehicles/enter-exit.js';
 import { nearestNode, nodePos } from '../world/road-network.js';
 import { groundHeight } from '../world/ground.js';
 import { emit } from '../core/game-state.js';
+import { ditburyOffline } from '../systems/ditburyos.js';
 
 export const ROBOTAXI = {
   minCount: 7, hailReach: 9, hailSpeed: 12,
@@ -128,18 +129,31 @@ function stepRide(sim, rt, input, dt) {
 export function stepRobotaxis(sim, input, dt) {
   const { state, traffic, fleet } = sim;
   const rt = sim.robotaxis;
+  // with DitburyOS switched off no new Glide comes out, and the ones on the street stop dead
+  const offline = ditburyOffline(state.story);
   rt.clock += dt;
-  if (rt.clock > 1) {
+  if (rt.clock > 1 && !offline) {
     rt.clock = 0;
     let n = 0;
     for (const car of traffic.drivers) if (isRobotaxi(car)) n++;
     if (n < ROBOTAXI.minCount) spawnTrafficCar(traffic, fleet, state.player, undefined, 'robotaxi');
   }
   for (const car of traffic.drivers) {
-    if (isRobotaxi(car) && car.driver === 'ai' && car.ai?.kind === 'traffic') glitch(car, rt.rng, dt);
+    if (!isRobotaxi(car) || car.driver !== 'ai' || car.ai?.kind !== 'traffic') continue;
+    if (offline) stall(car, rt.rng);
+    else glitch(car, rt.rng, dt);
   }
   if (rt.ride) stepRide(sim, rt, input, dt);
-  else if (state.player.mode === 'foot' && !state.story.retry && input.tapped('interact')) hail(sim, rt);
+  else if (!offline && state.player.mode === 'foot' && !state.story.retry && input.tapped('interact')) hail(sim, rt);
+}
+
+// No DitburyOS, no driving: brake to a stop and stay there (holding the brake at a standstill
+// would be reverse), RECALCULATING on the roof, forever.
+function stall(car, rng) {
+  glitch(car, rng, 0);
+  Object.assign(car.glide, { kind: 'stall', glitch: 1 });
+  car.controls.steer = 0;
+  speedControl(car, 0);
 }
 
 // What the HUD shows of a ride: the meter and where it is going.

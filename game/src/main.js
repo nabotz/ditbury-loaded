@@ -32,6 +32,8 @@ import { createGameState } from './core/game-state.js';
 import { buildCarMesh, syncCarMesh, repaintCarMesh, setCarLightsGlow } from './vehicles/car-models.js';
 import { feedForEvents } from './ui/feed-lines.js';
 import { interactionHint } from './ui/interaction-hint.js';
+import { createCredits } from './ui/credits.js';
+import { creditsDue, closeCredits } from './story/ending.js';
 
 const params = new URLSearchParams(location.search);
 const seed = Number(params.get('seed') ?? 1);
@@ -58,6 +60,7 @@ const art = { andrei: createAndreiBody(scene), weapons: createWeaponProps(scene)
 const cityMap = paintCityMap(world.city);
 const hud = createHud(document.getElementById('hud-root'), cityMap);
 const resultCard = createResultCard(document.body);
+const credits = createCredits(document.body);
 const { safehouse, towYard, hyperflop } = world.city.landmarks;
 const fixedBlips = [
   { ...safehouse, kind: 'safehouse' }, { ...towYard, kind: 'yard' },
@@ -188,6 +191,8 @@ window.addEventListener('keydown', (e) => {
     else if (state.phase === 'play') openMap();
   } else if (e.code === 'Enter' && state.phase === 'title') {
     if (describeSave()) continueGame(); else newGame();
+  } else if (e.code === 'Enter' && creditsDue(state)) {
+    closeCredits(state); // the end: free roam goes on
   }
 });
 document.addEventListener('pointerlockchange', () => {
@@ -261,6 +266,7 @@ function render() {
     view.prompt = hint && { ...hint, screen: toScreen(hint.x, hint.y, hint.z) };
     hud.update(view);
   }
+  credits.update(creditsDue(state) ? state.time - state.story.ending.creditsAt : null);
 }
 
 // A world point on screen, in CSS pixels, or null when it is behind the camera.

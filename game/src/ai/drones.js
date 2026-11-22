@@ -2,8 +2,10 @@
 // stars, three at four, four at five) and hunt Andrei from twelve metres up at 18 m/s. A drone
 // sees over anything lower than itself, 42 m around, and lights him up with a spotlight; while one
 // has him, the DPD knows where he is. It reads out DitburyOS announcements through a loudspeaker.
-// Drones can be shot down (40 health): they drop out of the sky trailing sparks.
+// Drones can be shot down (40 health): they drop out of the sky trailing sparks. Once DitburyOS
+// is switched off (KILL SWITCH) none lift off again.
 import { emit } from '../core/game-state.js';
+import { ditburyOffline } from '../systems/ditburyos.js';
 
 export const DRONES = {
   perStar: [0, 0, 0, 2, 3, 4], speed: 18, altitude: 12, sight: 42, health: 40,
@@ -37,7 +39,7 @@ export function stepDrones(sim, dt) {
   const drones = sim.drones;
   const p = state.player;
   const w = state.wanted;
-  const want = DRONES.perStar[w.stars];
+  const want = ditburyOffline(state.story) ? 0 : DRONES.perStar[w.stars];
   const flying = drones.list.filter((d) => d.mode === 'hunt').length;
   drones.cooldown -= dt;
   if (flying < want && drones.cooldown <= 0) {

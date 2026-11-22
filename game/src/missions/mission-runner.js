@@ -8,6 +8,7 @@ import { STORY_LENGTH, missionById, nextMission, playable } from './index.js';
 import { say, clearDialogue } from '../story/dialogue.js';
 import { receiveText, startCall } from '../story/phone.js';
 import { emit } from '../core/game-state.js';
+import { ditburyOffline } from '../systems/ditburyos.js';
 
 export const RUNNER = { ringRadius: 3.2, rearm: 7, retryWindow: 10, cardSeconds: 4.5, wreck: 8 };
 
@@ -209,13 +210,15 @@ export function storyView(sim) {
 
 export const storyProgress = (story) => `${story.done.length}/${STORY_LENGTH}`;
 
-// What the story has done to how the city looks: the launch wall crashes in LIVE FIRE, and the
-// billboards go over to Preston's leaked chat at OPEN SOURCE's third hack. A job in progress can
-// show it early through its vars; once passed, it stays.
+// What the story has done to how the city looks: the launch wall crashes in LIVE FIRE, the
+// billboards go over to Preston's leaked chat at OPEN SOURCE's third hack, and the DitburyOS core
+// goes dark at KILL SWITCH. A job in progress can show it early through its vars; once passed,
+// it stays.
 export function storyLooks(story) {
   const vars = story.active?.vars ?? {};
   return {
     launchCrashed: story.done.includes('live-fire') || !!vars.launchCrashed,
     leaked: story.done.includes('open-source') || !!vars.leaked,
+    coreDead: ditburyOffline(story),
   };
 }

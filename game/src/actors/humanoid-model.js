@@ -22,6 +22,16 @@ export const ANDREI_LOOK = { skin: '#c98d66', hair: '#1a120d', top: '#1f8a8c', u
 export const COP_LOOK = { skin: '#d9a27c', hair: '#2a1d14', top: '#1b2f5e', under: '#1b2f5e', bottom: '#14213d', shoes: '#111111', cap: '#14213d', badge: true };
 // MADDOX SECURE: black suit, white shirt, dark glasses, a grey buzz cut.
 export const GUARD_LOOK = { skin: '#b97a52', hair: '#3d3d3d', top: '#15171c', under: '#f4f4f4', bottom: '#15171c', shoes: '#0b0b0b', jacket: true, shades: true, build: 1.12, height: 1.04 };
+// Charles: grey hair under an orange tow-yard cap, an orange work jacket over a dark shirt.
+export const CHARLES_LOOK = { skin: '#8d5a3b', hair: '#9a9a9a', top: '#e8892b', under: '#2f3338', bottom: '#2c3e5c', shoes: '#3a2a1e', jacket: true, cap: '#e8892b', build: 1.08 };
+// GOLDEN PARACHUTE's guests: black tie, or a long gown in one colour.
+export function partyLook(i) {
+  const skin = SKIN[(i * 3) % SKIN.length];
+  const hair = HAIR[(i * 5) % HAIR.length];
+  if (i % 2 === 0) return { skin, hair, top: '#121216', under: '#f4f4f4', bottom: '#121216', shoes: '#0b0b0b', jacket: true };
+  const gown = ['#b0123a', '#d9a520', '#0f6f73', '#6a2bb5'][(i >> 1) % 4];
+  return { skin, hair, top: gown, under: gown, bottom: gown, shoes: gown, build: 0.94 };
+}
 // Preston Maddox: tan, a silver swoop of hair, a grey fleece vest over a white shirt, chinos.
 export const MADDOX_LOOK = { skin: '#e0a27a', hair: '#d7dbe0', top: '#5c6f8a', under: '#f4f6f8', bottom: '#c9b48a', shoes: '#f5f5f5', jacket: true, vest: true, height: 1.03 };
 

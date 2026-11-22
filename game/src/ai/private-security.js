@@ -43,17 +43,19 @@ export function postGuards(security, posts, face, rally) {
   });
 }
 
-// Preston at the podium (`stage` is the deck height he stands on), with his exit and his boat.
-export function placeMaddox(security, at, stageTop, exit, tender, route) {
+// Preston where the job wants him: `at` and `heading`, `floor(x, z)` the height he stands on
+// along his way out, `exit` the points of his run, and optionally a `tender` (a boat that takes
+// him away along `route`); without one he simply goes inside at the end of his run.
+export function placeMaddox(security, { at, heading = Math.PI, floor, exit, tender = null, route = [] }) {
   const body = buildHumanoid(MADDOX_LOOK);
   security.scene.add(body.root);
   security.vips.push({
-    body, x: at.x, z: at.z, y: stageTop, heading: Math.PI, mode: 'keynote', exit: exit.slice(), stageTop,
+    body, x: at.x, z: at.z, y: floor(at.x, at.z), heading, mode: 'keynote', exit: exit.slice(), floor,
     health: SECURITY.unflinching, flinch: 0, phase: 0, gait: 0, down: 0, wave: 0,
   });
   security.tender = tender;
   security.route = route.slice();
-  tender.driver = 'mission'; // locked and crewed: nobody takes Preston's boat from the beach
+  if (tender) tender.driver = 'mission'; // locked and crewed: nobody takes Preston's boat
 }
 
 export const maddoxOf = (security) => security.vips[0] ?? null;
@@ -182,7 +184,7 @@ function stepMaddox(sim, sec, vip, dt) {
   }
   if (vip.mode === 'flee') {
     const next = vip.exit[0];
-    if (!next) { vip.mode = 'boat'; return; }
+    if (!next) { vip.mode = boat ? 'boat' : 'aboard'; return; }
     const dx = next.x - vip.x;
     const dz = next.z - vip.z;
     const d = Math.hypot(dx, dz);
@@ -191,8 +193,7 @@ function stepMaddox(sim, sec, vip, dt) {
     vip.x += (dx / d) * step;
     vip.z += (dz / d) * step;
     vip.heading = Math.atan2(dx, dz);
-    const onDeck = vip.exit.length === 3; // the first leg crosses the deck to the back steps
-    vip.y += ((onDeck ? vip.stageTop : Math.max(groundHeight(vip.x, vip.z), -0.9)) - vip.y) * Math.min(1, dt * 10);
+    vip.y += (vip.floor(vip.x, vip.z) - vip.y) * Math.min(1, dt * 10);
     vip.gait = 1.8;
     vip.phase += (SECURITY.maddoxRun / 1.35) * Math.PI * dt;
     return;

@@ -279,6 +279,31 @@ const SHOTS = {
     state.story.card = { kind: 'passed', title: 'OPEN SOURCE', lines: ['+$3,500', 'Story 6/8'], time: state.time - 1.2 };
     run(api, 20);
   },
+  // BLACK TIE at night: Andrei among Preston's guests on GOLDEN PARACHUTE's party deck, looking
+  // past Preston and MADDOX SECURE to the neon hotels across the water.
+  blackTie(api) {
+    const { sim } = api;
+    const { state } = sim;
+    const p = state.player;
+    state.hour = 21.2;
+    state.money = 14150;
+    startJobAtYard(api, ['final-shift', 'cold-start', 'paint-job', 'ghost-car', 'live-fire', 'open-source']);
+    // he came out by speedboat, nosed in at her stern, and steps aboard the way a player does
+    putInCar(api, 'speedboat', 440.6, 676, Math.PI / 2, 0, '#ff3b30');
+    run(api, 2);
+    sim.leaveCar();
+    run(api, 2);
+    state.dialogue.queue.length = 0;
+    Object.assign(p, { x: 455.5, z: 679.2, heading: Math.PI + 0.5 });
+    p.y = groundHeight(p.x, p.z);
+    api.cam.yaw = Math.PI + 0.62;
+    api.cam.pitch = 0.04;
+    sim.populate(10, 6);
+    run(api, 260);
+    state.phone.raisedAt = -99;
+    say(state.dialogue, [['PRESTON', 'To DitburyOS! And to the drivers, who will never notice!']]);
+    run(api, 20);
+  },
   // Old cover: a two-star chase up the avenue towards HYPERFLOP Tower at golden hour.
   chase(api) {
     const { sim } = api;

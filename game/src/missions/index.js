@@ -7,6 +7,8 @@ import { PAINT_JOB } from './paint-job.js';
 import { GHOST_CAR } from './ghost-car.js';
 import { LIVE_FIRE } from './live-fire.js';
 import { OPEN_SOURCE } from './open-source.js';
+import { BLACK_TIE } from './black-tie.js';
+import { KILL_SWITCH } from './kill-switch.js';
 
 export const MISSIONS = [
   FINAL_SHIFT,
@@ -15,8 +17,8 @@ export const MISSIONS = [
   GHOST_CAR,
   LIVE_FIRE,
   OPEN_SOURCE,
-  { id: 'black-tie', number: 7, title: 'BLACK TIE', brief: "Take a speedboat to Preston Maddox's yacht party and lift the master keycard." },
-  { id: 'kill-switch', number: 8, title: 'KILL SWITCH', brief: 'Break into HYPERFLOP Tower, shut DitburyOS down, and get out alive.' },
+  BLACK_TIE,
+  KILL_SWITCH,
 ];
 
 export const STORY_LENGTH = MISSIONS.length;

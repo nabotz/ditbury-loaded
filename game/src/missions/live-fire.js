@@ -7,6 +7,7 @@ import { giveWeapon, GUNS } from '../combat/weapons.js';
 import { postGuards, placeMaddox, alertSecurity, dismissSecurity, guardsUp, maddoxGone } from '../ai/private-security.js';
 import { LAUNCH, GUARD_POSTS, GUARD_RALLY, SECURITY_CARS, MADDOX_EXIT, TENDER, TENDER_ROUTE, audienceSpots } from '../world/launch-plan.js';
 import { clearDialogue } from '../story/dialogue.js';
+import { groundHeight } from '../world/ground.js';
 
 // MADDOX SECURE drives black Veloras: low enough to shoot over, which is the point of them
 const SECURITY_BLACK = '#15171c';
@@ -21,6 +22,13 @@ const KEYNOTE = [
 ];
 
 const yardRing = (city) => ({ x: city.landmarks.towYard.gate.x + 5, z: city.landmarks.towYard.gate.z + 7 });
+
+// Where Preston's feet are: the stage deck, else the sand (or knee-deep in the shallows)
+function onStageOrSand(x, z) {
+  const { deck } = LAUNCH;
+  if (Math.abs(x - LAUNCH.x) < deck.w / 2 && Math.abs(z - LAUNCH.z) < deck.d / 2 + 0.6) return deck.top;
+  return Math.max(groundHeight(x, z), -0.9);
+}
 
 function nearestGuard(ctx) {
   const p = ctx.state.player;
@@ -46,7 +54,7 @@ export const LIVE_FIRE = {
     for (const v of SECURITY_CARS) ctx.spawnCar('sedan', v.x, v.z, v.heading, SECURITY_BLACK).armour = SECURITY_ARMOUR;
     const tender = ctx.spawnCar('speedboat', TENDER.x, TENDER.z, TENDER.heading, '#f5f5f5');
     postGuards(sec, GUARD_POSTS, LAUNCH.front, GUARD_RALLY);
-    placeMaddox(sec, LAUNCH.podium, LAUNCH.deck.top, MADDOX_EXIT, tender, TENDER_ROUTE);
+    placeMaddox(sec, { at: LAUNCH.podium, floor: onStageOrSand, exit: MADDOX_EXIT, tender, route: TENDER_ROUTE });
     for (const s of audienceSpots()) ctx.spawnPerson(s.x, s.z, s.heading, 'idle');
     // Charles's loaner, if Andrei has no gun of his own, and a vest from a DPD surplus auction
     const p = ctx.state.player;

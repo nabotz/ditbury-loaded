@@ -8,6 +8,7 @@ import { phoneView } from '../story/phone.js';
 import { rideView } from '../ai/robotaxis.js';
 import { plateFlagged } from '../systems/hot-cars.js';
 import { policeResponseView, securityResponseView } from './police-response.js';
+import { ditburyOffline } from '../systems/ditburyos.js';
 
 const TARGET_NAMES = { officer: 'DPD OFFICER', ped: 'BYSTANDER', drone: 'DITBURYOS DRONE', heli: 'DPD AIR ONE', guard: 'MADDOX SECURE', vip: 'PRESTON MADDOX' };
 
@@ -93,6 +94,7 @@ export function buildHudView(sim, cam, blips, story, fov) {
   if (heli && heli.mode === 'hunt') w.view.response = `${'★'.repeat(w.view.stars)} DPD Air One overhead`;
   else if (sim.roadblocks.list.length) w.view.response = `${'★'.repeat(w.view.stars)} Roadblock ahead`;
   else if (drones.length) w.view.response = `${'★'.repeat(w.view.stars)} ${drones.length} DitburyOS drone${drones.length > 1 ? 's' : ''} overhead`;
+  else if (w.view.stars >= 3 && ditburyOffline(state.story)) w.view.response = `${'★'.repeat(w.view.stars)} DPD only: DitburyOS is down`;
   if (w.view.stars && police.officers.some((o) => o.mode === 'gunfight')) w.view.response += ' · SHOTS FIRED';
   for (const b of sim.roadblocks.list) cops.push({ x: b.x, z: b.z, id: -1 });
   return {

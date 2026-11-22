@@ -13,6 +13,7 @@ import { buildShopSigns } from './shop-signs.js';
 import { buildNeonSigns } from './neon-signs.js';
 import { buildMarina } from './marina.js';
 import { buildLaunchStage } from './launch-stage.js';
+import { buildDitburyCore } from './ditburyos-core.js';
 import { createDayNight } from '../render/day-night.js';
 
 export function buildCityScene(scene, renderer, seed) {
@@ -31,6 +32,7 @@ export function buildCityScene(scene, renderer, seed) {
     neonSigns: buildNeonSigns(city),
     marina: buildMarina(city),
     launch: buildLaunchStage(),
+    core: buildDitburyCore(city.landmarks.core),
   };
   for (const layer of Object.values(layers)) scene.add(layer.group);
   let lastSignalUpdate = -1;
@@ -59,13 +61,15 @@ export function buildCityScene(scene, renderer, seed) {
         layers.neonSigns.setNightGlow(sky.glow);
         layers.marina.setNightGlow(sky.glow);
         layers.launch.setNightGlow(sky.glow);
+        layers.core.setNightGlow(sky.glow);
       }
     },
     // what the story has done to the city's looks: the launch wall crashed after LIVE FIRE, every
-    // billboard on Preston's leaked chat after OPEN SOURCE
-    showStory({ launchCrashed, leaked }) {
+    // billboard on Preston's leaked chat after OPEN SOURCE, the DitburyOS core dark after KILL SWITCH
+    showStory({ launchCrashed, leaked, coreDead }) {
       layers.launch.setCrashed(launchCrashed);
       layers.billboards.setLeaked(leaked);
+      layers.core.setDead(coreDead);
     },
   };
 }
