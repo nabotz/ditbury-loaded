@@ -174,15 +174,19 @@ function driveTraffic(car, state, fleet, peds, rng, dt) {
     if (w.stop ? d < 1 || (behind && d < 6) : d < 3.2 || (behind && d < 8)) ai.route.shift();
     else break;
   }
-  if (ai.route.length < 3 && !ai.goal) planNextManeuver(car, rng);
+  // a street racer (activities/street-races.js) plans its own route, runs every light, brakes
+  // later for corners and carries more speed through them
+  const racing = !!ai.race;
+  if (ai.route.length < 3 && !ai.goal && !racing) planNextManeuver(car, rng);
   const stopIdx = ai.route.findIndex((w) => w.stop);
   const stop = ai.route[stopIdx];
   const distStop = stop ? Math.hypot(stop.x - car.x, stop.z - car.z) : Infinity;
-  const panicking = ai.panic > 0;
-  let target = panicking ? TRAFFIC.panicCruise : ai.cruise;
+  const panicking = ai.panic > 0 || racing;
+  let target = racing ? ai.cruise : panicking ? TRAFFIC.panicCruise : ai.cruise;
+  const turnSpeed = racing ? ai.race.turn : TRAFFIC.turnSpeed;
   const turnNext = ai.route[stopIdx + 1]?.turn;
-  if (turnNext && distStop < 34) target = Math.min(target, TRAFFIC.turnSpeed + distStop * 0.25);
-  if (ai.route[0]?.turn) target = Math.min(target, TRAFFIC.turnSpeed + 1);
+  if (turnNext && distStop < (racing ? 70 : 34)) target = Math.min(target, turnSpeed + distStop * (racing ? 0.3 : 0.25));
+  if (ai.route[0]?.turn) target = Math.min(target, turnSpeed + 1);
   let waitingAtLine = false;
   const room = distStop - car.spec.length / 2 - 0.4;
   const holdAtLine = () => {
@@ -203,7 +207,9 @@ function driveTraffic(car, state, fleet, peds, rng, dt) {
   }
   if (ai.hold > 0) { ai.hold -= dt; target = 0; } // told to wait (the Ghost, polite to pedestrians)
   const block = clearAhead(car, fleet, state, peds, ai.passing?.car);
-  if (block.gap < Infinity) target = Math.min(target, Math.max(0, (block.gap - TRAFFIC.gap) * 0.9));
+  if (racing && block.car && !ai.passing && block.gap < 28 && block.car.forward < car.forward - 2) ai.passing = { car: block.car, left: 2.5 };
+  if (racing && block.car && ai.passing) block.gap = Infinity; // going round it, not braking for it
+  if (block.gap < Infinity) target = Math.min(target, Math.max(0, (block.gap - TRAFFIC.gap) * 0.9) + (racing && block.car ? Math.max(0, block.car.forward) : 0));
   // don't block the box: with a queue standing just past the crossing, wait at the line
   if (stop && stopIdx === 0 && block.car && block.gap > room - 0.5 && block.gap < room + 24 && Math.hypot(block.car.vx, block.car.vz) < 2) holdAtLine();
   if (block.person && block.gap < 10) {
@@ -225,7 +231,7 @@ function driveTraffic(car, state, fleet, peds, rng, dt) {
   // passing: aim one lane over, towards the centre from the outer lane, out from the inner one
   const shift = ai.passing ? (ai.lane === 1 ? -3.5 : 3.5) : 0;
   car.controls.steer = steerTowards(car, aim.x - fz * shift, aim.z + fx * shift, look);
-  if (ai.passing) target = Math.min(target, TRAFFIC.turnSpeed);
+  if (ai.passing && !racing) target = Math.min(target, TRAFFIC.turnSpeed);
   speedControl(car, target);
   // stuck: not moving while wanting to, or waiting for anything but a light for too long
   const waiting = Math.abs(car.forward) < 0.5 && (target > 2 || !waitingAtLine);

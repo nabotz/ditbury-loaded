@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { canvasTexture } from '../render/canvas-textures.js';
 import { GeometryBuilder } from '../render/geometry-builder.js';
+import { LEAKED_CHAT } from '../systems/billboard-hack.js';
 
 export const AD_COPY = {
   'maddox-os': { bg: ['#0f1b3d', '#2b5fd9'], head: 'DitburyOS', line: 'The first AI-run city. Relax, we have got this.', sign: 'PRESTON MADDOX, Founder', art: 'maddox' },
@@ -142,13 +143,8 @@ export function adTexture(id) {
   }, { repeat: false });
 }
 
-// What OPEN SOURCE puts on every board in the city: Preston's private chat, leaked.
-export const LEAKED_CHAT = [
-  ['PRESTON MADDOX', '2:14 AM', 'lol the drivers will never notice'],
-  ['VP OF VIBES', '2:15 AM', 'should we tell them about the layoffs?'],
-  ['PRESTON MADDOX', '2:15 AM', 'call it an upgrade. they love upgrades'],
-];
-
+// What OPEN SOURCE puts on every board in the city: Preston's private chat (LEAKED_CHAT, in
+// systems/billboard-hack.js), leaked.
 export function leakTexture() {
   return canvasTexture(1024, 440, (ctx, w, h) => {
     ctx.fillStyle = '#1a1d24';

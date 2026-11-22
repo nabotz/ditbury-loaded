@@ -1,9 +1,13 @@
 // Ditbury Loaded: boot the renderer, build the city from the seed, start the simulation and the
 // fixed-step loop. Systems live in their own modules; this file wires them together and moves
 // the game between its phases: title, play, paused (menu, map, settings) and result cards.
-// Imports run story first, then what is on screen, then the rules of the street, then the art.
+// Imports run story first, then the side activities, then what is on screen, then the rules of
+// the street, then the art.
 import * as THREE from 'three';
 import { storyView, endStory, storyLooks } from './missions/mission-runner.js';
+import { activityView, activityTally, stopActivities } from './activities/index.js';
+import { STREET_RACES, startRing } from './activities/street-races.js';
+import { repView } from './systems/progression.js';
 import { createHud } from './ui/hud.js';
 import { buildHudView } from './ui/hud-view.js';
 import { paintCityMap } from './ui/minimap.js';
@@ -70,25 +74,45 @@ const fixedBlips = [
   { x: world.city.marina.yacht.x, z: world.city.marina.yacht.z, kind: 'yacht', label: 'GOLDEN PARACHUTE' },
 ];
 const blips = [];
-// the radar's blips this frame: the fixed places, every pick-up still lying there, and the
-// story's '!' (next job) or '★' (the current objective), drawn last so it sits on top
-function refreshBlips(story) {
+// the radar's blips this frame: the fixed places, the side activities' places, every pick-up
+// still lying there, and the story's '!' (next job) or '★' (the current objective), drawn last
+// so it sits on top
+function refreshBlips(story, activity) {
   blips.length = 0;
   blips.push(...fixedBlips);
+  if (activity) blips.push(...activity.blips);
   for (const it of sim.pickups.items) if (!it.taken) blips.push({ x: it.x, z: it.z, kind: 'pickup' });
   if (story.extraBlips) blips.push(...story.extraBlips);
   if (story.blip) blips.push(story.blip);
 }
 const markers = createMarkers(scene);
 markers.add(safehouse.x, 0.18, safehouse.z, '#3ddc84');
+// purple rings on each street race's grid, orange at Rick's hatch and Charles's workshop door
+const raceMarkers = STREET_RACES.map((race) => {
+  const r = startRing(race);
+  const m = markers.add(r.x, 0.05, r.z, '#b45cff');
+  m.group.scale.set(2.2, 0.7, 2.2);
+  return m;
+});
+markers.add(world.city.landmarks.gunShop.door.x, 0.05, world.city.landmarks.gunShop.door.z, '#ff7a3d');
+markers.add(towYard.garage.x, 0.05, towYard.garage.z, '#ff7a3d').group.scale.set(2.4, 1, 2.4);
 const jobMarker = markers.add(0, 0.18, 0, '#ffe14d');
+const activityMarker = markers.add(0, 0.18, 0, '#7dffb2');
 let outcome = null;
 
-// The yellow ring and light column on the street: the next job's start, or where to go now.
-function placeJobMarker(story) {
+// The yellow ring and light column on the street: the next job's start, or where to go now. A
+// side activity under way has its own green one (a fare's kerb, a race's next checkpoint).
+function placeJobMarker(story, activity) {
   const m = story.marker;
   jobMarker.group.visible = !!m && state.phase !== 'title';
   if (m) jobMarker.group.position.set(m.x, 0.23, m.z);
+  const a = !story.job && activity.marker;
+  activityMarker.group.visible = !!a && state.phase !== 'title';
+  for (const rm of raceMarkers) rm.group.visible = !sim.activities.races.race && !story.job;
+  if (a) {
+    activityMarker.group.position.set(a.x, 0.23, a.z);
+    activityMarker.group.scale.set(activity.markerSize, Math.min(2, activity.markerSize), activity.markerSize);
+  }
 }
 
 const settings = loadSettings();
@@ -133,6 +157,8 @@ function resetRun() {
   state.atSafehouse = true; // starting on the doorstep is not a reason to save
   Object.assign(state.stats, fresh.stats);
   endStory(sim);
+  stopActivities(sim);
+  state.progress = fresh.progress;
   state.story = fresh.story;
   state.dialogue = fresh.dialogue;
   state.phone = fresh.phone;
@@ -154,7 +180,7 @@ function continueGame() {
 function pauseGame() {
   if (state.phase !== 'play') return;
   state.phase = 'paused';
-  pause.show(state, describeSave() ?? 'Not saved yet. Walk into the green ring at Andrei\'s flat to save.');
+  pause.show(state, describeSave() ?? 'Not saved yet. Walk into the green ring at Andrei\'s flat to save.', repView(state), activityTally(state, sim.activities.posters.list.length));
   document.exitPointerLock?.();
 }
 
@@ -168,7 +194,7 @@ function openMap() {
   if (state.phase === 'play') state.phase = 'paused';
   pause.hide();
   const police = sim.police.units.map((c) => ({ x: c.x, z: c.z }));
-  refreshBlips(storyView(sim));
+  refreshBlips(storyView(sim), activityView(sim));
   mapUi.open({ player: state.player, police, search: state.wanted.search, blips });
   document.exitPointerLock?.();
 }
@@ -255,14 +281,16 @@ function render() {
   setCarLightsGlow(world.sky.glow);
   art.andrei.root.visible &&= state.phase !== 'title';
   const story = storyView(sim);
-  placeJobMarker(story);
+  const activity = activityView(sim);
+  placeJobMarker(story, activity);
   world.showStory(storyLooks(state.story));
+  world.showPosters(state.progress.posters);
   markers.update(state.time);
   post.render(scene, camera);
   if (state.phase !== 'title') {
-    refreshBlips(story);
-    const view = buildHudView(sim, cam, blips, story, camera.fov);
-    const hint = story.prompt ?? interactionHint(sim);
+    refreshBlips(story, activity);
+    const view = buildHudView(sim, cam, blips, story, camera.fov, activity);
+    const hint = story.prompt ?? (story.job ? null : activity.prompt) ?? interactionHint(sim);
     view.prompt = hint && { ...hint, screen: toScreen(hint.x, hint.y, hint.z) };
     hud.update(view);
   }

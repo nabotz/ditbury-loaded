@@ -5,8 +5,8 @@ import { FINAL_SHIFT } from './final-shift.js';
 import { COLD_START } from './cold-start.js';
 import { PAINT_JOB } from './paint-job.js';
 import { GHOST_CAR } from './ghost-car.js';
-import { LIVE_FIRE } from './live-fire.js';
 import { OPEN_SOURCE } from './open-source.js';
+import { LIVE_FIRE } from './live-fire.js';
 import { BLACK_TIE } from './black-tie.js';
 import { KILL_SWITCH } from './kill-switch.js';
 

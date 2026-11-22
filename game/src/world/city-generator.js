@@ -10,6 +10,7 @@ import { planMarina, shipObstacle } from './marina-plan.js';
 import { LAUNCH, launchColliders } from './launch-plan.js';
 import { YACHT_DECK } from './ground.js';
 import { planCore, coreColliders } from './core-plan.js';
+import { GUN_SHOP, gunShopColliders, gunShopSign } from './gun-shop-plan.js';
 
 export const LANDMARK_BLOCKS = {
   hyperflop: [5, 4],      // HYPERFLOP Tower, Downtown
@@ -75,6 +76,10 @@ export function generateCity(seed) {
   city.colliders.push(...launchColliders());
   city.landmarks.core = planCore(city.landmarks.hyperflop);
   city.colliders.push(...coreColliders(city.landmarks.core));
+  // RICOCHET RICK'S gun shop on the dock apron, also fixed
+  city.landmarks.gunShop = GUN_SHOP;
+  city.colliders.push(...gunShopColliders());
+  city.signs.push(gunShopSign());
   return city;
 }
 

@@ -15,7 +15,8 @@ export function stepPlayerCombat(sim, input, ray, dt) {
   const a = p.arsenal;
   stepPunch(sim, p, dt);
   if (stepArsenal(a, dt, !input.held('fire'))) emit(state, 'reloaded', { weapon: a.current });
-  if (p.mode !== 'foot' || p.dying > 0) {
+  // in a car, going down, or at a shop counter with its menu open (1-4 buy there)
+  if (p.mode !== 'foot' || p.dying > 0 || sim.activities.shop) {
     p.aim.raised = false;
     return;
   }

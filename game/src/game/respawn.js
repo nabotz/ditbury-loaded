@@ -5,6 +5,7 @@ import { blockCentre, BLOCK_HALF } from '../world/road-network.js';
 import { clearWanted } from '../systems/wanted.js';
 import { exitCar } from '../vehicles/enter-exit.js';
 import { confiscateGuns, loseHalfSpare } from '../combat/weapons.js';
+import { hasPerk } from '../systems/progression.js';
 
 export const PRECINCT = { name: 'DPD Precinct 4', x: blockCentre(3), z: blockCentre(3) + BLOCK_HALF - 2, heading: 0 };
 export const HOSPITAL = { name: 'Ditbury General', x: blockCentre(6), z: blockCentre(5) - BLOCK_HALF + 2, heading: Math.PI };
@@ -41,6 +42,7 @@ export function settleOutcome(sim, kind) {
       p.heading = place.heading;
       p.vx = p.vz = 0;
       p.health = 100;
+      if (hasPerk(state, 5)) p.armor = Math.max(p.armor, 50); // LOCAL HERO: the nurses slip him a vest
       p.down = 0;
       p.dying = 0;
       p.flinch = 0;

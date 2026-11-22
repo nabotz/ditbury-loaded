@@ -1,5 +1,6 @@
 // Saving Ditbury: an autosave every minute of play and a proper save at Andrei's flat in Old
-// Ditbury, both in localStorage. Settings live in their own key so a new game keeps them.
+// Ditbury, both in localStorage, with the story, the arsenal, STREET REP, the workshop upgrades
+// and the side activities' record. Settings live in their own key so a new game keeps them.
 
 export const SAVE_KEY = 'ditbury-loaded/save-v1';
 export const SETTINGS_KEY = 'ditbury-loaded/settings-v1';
@@ -28,6 +29,7 @@ export function saveGame(state, where) {
     arsenal: { current: a.current, owned: a.owned, clip: a.clip, spare: a.spare },
     stats: state.stats,
     story: { done: state.story.done }, // a job in progress is not saved: it restarts from its ring
+    progress: state.progress, // STREET REP, upgrades and every side activity's record
   };
   return store.write(SAVE_KEY, snapshot);
 }
@@ -42,6 +44,10 @@ export function loadGame(state) {
   if (s.arsenal) Object.assign(state.player.arsenal, s.arsenal, { cooldown: 0, reloading: 0, bloom: 0 });
   Object.assign(state.stats, s.stats);
   state.story.done = [...(s.story?.done ?? [])];
+  if (s.progress) {
+    const pr = state.progress;
+    Object.assign(pr, s.progress, { upgrades: { ...pr.upgrades, ...s.progress.upgrades } });
+  }
   return s.where;
 }
 

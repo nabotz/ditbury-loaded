@@ -57,7 +57,17 @@ export const BLIP_STYLE = {
   spray: { colour: '#ff5fa2', label: 'S', r: 9 },
   boat: { colour: '#3ec6e0', label: 'B', r: 9 },
   yacht: { colour: '#ffd23f', label: 'Y', r: 9 },
+  // side activities: a Human Taxi fare, DitCab ranks, race starts and checkpoints, Rick's, posters
+  fare: { colour: '#7dffb2', label: '$', r: 10 },
+  cab: { colour: '#ffc312', label: 'T', r: 8 },
+  raceStart: { colour: '#b45cff', label: 'R', r: 9 },
+  race: { colour: '#d9a8ff', label: '⚑', r: 10 },
+  raceNext: { colour: '#8a5cc0', label: '', r: 6 },
+  gunshop: { colour: '#ff7a3d', label: 'G', r: 9 },
+  poster: { colour: '#ff9ad5', label: 'P', r: 7 },
 };
+// far-off blips of these kinds are left off the radar's rim (the full map shows them all)
+const NEAR_ONLY = new Set(['pickup', 'poster', 'raceNext', 'cab', 'gunshop', 'raceStart']);
 
 export function createMinimap(canvas, cityMap) {
   const g = canvas.getContext('2d');
@@ -104,7 +114,7 @@ export function createMinimap(canvas, cityMap) {
       for (const b of view.blips) {
         const [x, y, clamped] = place(b.x, b.z);
         const st = BLIP_STYLE[b.kind];
-        if (clamped && b.kind === 'pickup') continue; // only the ones in radar range
+        if (clamped && NEAR_ONLY.has(b.kind)) continue; // only the ones in radar range
         g.fillStyle = st.colour;
         g.strokeStyle = '#111';
         g.lineWidth = 2;

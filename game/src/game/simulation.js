@@ -33,6 +33,9 @@ import { playerCarControls, rideAlong } from '../player/driving.js';
 import { stepStory, storyView } from '../missions/mission-runner.js';
 import { stepDialogue, say } from '../story/dialogue.js';
 import { stepPhone } from '../story/phone.js';
+import { createActivities, stepActivities } from '../activities/index.js';
+import { TAXI_RANKS } from '../activities/human-taxi.js';
+import { stepProgression } from '../systems/progression.js';
 import { createGameState, CLOCK_RATE, emit } from '../core/game-state.js';
 import { createRng } from '../core/seeded-rng.js';
 
@@ -49,6 +52,9 @@ export function createSimulation(scene, world, seed, carMeshes) {
     fleet.spawn('speedboat', b.x, b.z, b.heading, CAR_CATALOG.speedboat.paints[i % 6]).persistent = true;
   });
   PARKED_BIKES.forEach(([x, z, heading], i) => { fleet.spawn('bike', x, z, heading, CAR_CATALOG.bike.paints[i * 2 % 7]).persistent = true; });
+  // DitCabs waiting at their ranks, keys in: Human Taxi's cabs (Charles squared it with DitCab,
+  // so taking one is not a theft)
+  for (const r of TAXI_RANKS) Object.assign(fleet.spawn('taxi', r.x, r.z, r.heading), { persistent: true, owned: true });
   const traffic = createTraffic(createRng(seed * 13 + 5));
   const crowd = createCrowd(scene, createRng(seed * 17 + 3));
   const police = createPolice(scene, createRng(seed * 23 + 11));
@@ -61,6 +67,7 @@ export function createSimulation(scene, world, seed, carMeshes) {
   sim.security = createSecurity(scene, createRng(seed * 47 + 37));
   sim.shootables = createTargets(state, crowd, police, sim.drones, sim.helicopter, sim.security);
   sim.pickups = createPickups(world.city.landmarks);
+  sim.activities = createActivities(sim, seed);
   // what the story may do to the world: put people in it, take them out, get Andrei out of a car
   sim.addPerson = (x, z, heading, mode, look) => addPersonAt(crowd, x, z, heading, mode, look);
   sim.removePerson = (ped) => removePerson(crowd, ped);
@@ -117,6 +124,7 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
     else playerCarControls(input, p.car, dt);
   }
   stepRespray(sim, dt);
+  stepActivities(sim, input, dt); // after the player's controls: a race grid holds his car
   fleet.step(state, world, dt);
   if (p.mode === 'car') rideAlong(p, p.car, dt);
   stepHotCars(sim);
@@ -126,6 +134,7 @@ export function stepSimulation(sim, input, cameraYaw, dt, aimRay) {
   stepWanted(state, copsSee || dronesSee || heliSees, dt);
   handleConsequences(sim);
   stepStory(sim, input, dt);
+  stepProgression(state);
   stepDialogue(state.dialogue, dt);
   stepPhone(state.phone, input, state.time);
 }

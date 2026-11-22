@@ -144,7 +144,7 @@ export function stepRobotaxis(sim, input, dt) {
     else glitch(car, rt.rng, dt);
   }
   if (rt.ride) stepRide(sim, rt, input, dt);
-  else if (!offline && state.player.mode === 'foot' && !state.story.retry && input.tapped('interact')) hail(sim, rt);
+  else if (!offline && state.player.mode === 'foot' && !state.story.retry && !sim.activities.claimsE && input.tapped('interact')) hail(sim, rt);
 }
 
 // No DitburyOS, no driving: brake to a stop and stay there (holding the brake at a standstill

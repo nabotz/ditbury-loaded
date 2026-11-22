@@ -52,10 +52,71 @@ export function feedForEvents(feed, events, time) {
         feed.push('SPRAYDAY AUTO PAINT', 'Hold still. The crew is on it.', 'info', time);
         break;
       case 'resprayed':
-        feed.push('RESPRAYED', `${e.colour} · new plates · -$${RESPRAY.price} · heat cleared`, 'good', time);
+        feed.push('RESPRAYED', `${e.colour} · new plates · -$${e.price ?? RESPRAY.price} · heat cleared`, 'good', time);
         break;
       case 'resprayRefused':
-        feed.push('SPRAYDAY: DOOR STAYS SHUT', e.reason === 'seen' ? 'Not with the DPD watching. Lose them first.' : `Cash only: $${RESPRAY.price}.`, 'crime', time);
+        feed.push('SPRAYDAY: DOOR STAYS SHUT', e.reason === 'seen' ? 'Not with the DPD watching. Lose them first.' : `Cash only: $${e.price ?? RESPRAY.price}.`, 'crime', time);
+        break;
+      // side activities, the shops and STREET REP
+      case 'taxiDuty':
+        feed.push(e.on ? 'HUMAN TAXI · ON DUTY' : 'HUMAN TAXI · OFF DUTY', e.on ? 'Drivers who actually talk to you. Watch for a waving fare.' : 'The meter sleeps.', 'info', time, 'taxi');
+        break;
+      case 'fareWaiting':
+        feed.push(`FARE: ${e.name}`, `Waving on ${e.street}, ${e.district}. Pull in beside them.`, 'info', time, 'taxi');
+        break;
+      case 'fareAboard':
+        feed.push(`${e.name} IS ABOARD`, `To ${e.dest} · ${e.par} s for a good tip`, 'info', time, 'taxi');
+        break;
+      case 'fareDone':
+        feed.push(`FARE ${e.fares} DONE · +$${e.pay}`, `Meter $${e.meter} · tip $${e.tip}${e.bonus ? ` · streak +$${e.bonus}` : ''} · ${'★'.repeat(e.stars)}${'☆'.repeat(5 - e.stars)}`, 'good', time, 'taxi');
+        break;
+      case 'fareLost':
+        feed.push('FARE LOST', e.reason, 'crime', time, 'taxi');
+        break;
+      case 'raceStart':
+        feed.push(`STREET RACE · ${e.name}`, `Entry -$${e.entry}. Three... two...`, 'info', time, 'race');
+        break;
+      case 'raceGo':
+        feed.push('GO GO GO', `${e.name}: follow the purple checkpoints`, 'good', time, 'race');
+        break;
+      case 'raceCheckpoint':
+        feed.push(`CHECKPOINT ${e.cp}/${e.of}`, e.cp === e.of - 1 ? 'Final stretch!' : 'Keep it floored.', 'info', time, 'race');
+        break;
+      case 'raceFinished':
+        feed.push(e.place === 1 ? 'RACE WON' : `FINISHED ${e.place}/${e.of}`, `${e.name} · ${e.time.toFixed(1)} s${e.record ? ' · NEW BEST' : ''}${e.pay ? ` · +$${e.pay.toLocaleString('en-US')}` : ''} · races won ${e.won}/${e.races}`, e.place === 1 ? 'good' : 'info', time, 'race');
+        break;
+      case 'raceLost':
+        feed.push(`RACE OVER · ${e.name}`, e.reason, 'crime', time, 'race');
+        break;
+      case 'raceRefused':
+        feed.push(`STREET RACE · ${e.name}`, e.reason ?? `The entry is $${e.entry}, cash.`, 'crime', time, 'race');
+        break;
+      case 'exportSpotted':
+        feed.push(`ON THE EXPORT LIST · ${e.done}/${e.of}`, `${e.name}: Charles pays up to $${e.pay.toLocaleString('en-US')} at his workshop door`, 'good', time, 'export');
+        break;
+      case 'exported':
+        feed.push(`EXPORTED · ${e.done}/${e.of}`, `${e.name} at ${e.condition}% · +$${e.pay.toLocaleString('en-US')}`, 'good', time, 'export');
+        break;
+      case 'exportRefused':
+        feed.push('CHARLES: NOT LIKE THIS', 'Lose the stars before you lead the DPD to my yard.', 'crime', time, 'export');
+        break;
+      case 'exportListDone':
+        feed.push('EXPORT LIST COMPLETE', `The buyer's bonus: +$${e.bonus.toLocaleString('en-US')}`, 'good', time, 'export');
+        break;
+      case 'posterTorn':
+        feed.push(`PRESTON POSTER ${e.done}/${e.of}`, `Torn down in ${e.district} · +$${e.pay}`, 'good', time, 'poster');
+        break;
+      case 'shopOpen':
+        feed.push(e.shop, '1-4 to buy · E to leave', 'info', time, 'shop');
+        break;
+      case 'shopBought':
+        feed.push(`BOUGHT · ${e.name}`, `${e.shop} · -$${e.price.toLocaleString('en-US')}`, 'good', time, 'shop');
+        break;
+      case 'shopRefused':
+        feed.push(e.shop, e.reason, 'crime', time, 'shop');
+        break;
+      case 'repLevel':
+        feed.push(`STREET REP ${e.level} · ${e.name}`, `Perk: ${e.perk}`, 'good', time, 'rep');
         break;
       case 'plateMatch':
         feed.push('PLATE MATCH', 'A Glide robotaxi filmed your stolen plates and told the DPD.', 'crime', time);

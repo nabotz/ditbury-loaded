@@ -220,5 +220,6 @@ export function storyLooks(story) {
     launchCrashed: story.done.includes('live-fire') || !!vars.launchCrashed,
     leaked: story.done.includes('open-source') || !!vars.leaked,
     coreDead: ditburyOffline(story),
+    humanTaxi: story.done.includes('kill-switch'), // the sign over Charles's gate
   };
 }

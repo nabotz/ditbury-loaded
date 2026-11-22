@@ -8,7 +8,7 @@ export const CONTROLS = [
   ['F', 'get in, carjack, get out'],
   ['Left / right click', 'punch or shoot / aim'],
   ['1-4, Q, R', 'weapons, reload'],
-  ['E', 'hail a robotaxi, retry a job'],
+  ['E', 'shops, races, taxi duty, posters, hail a robotaxi'],
   ['T', 'phone'],
   ['Space', 'jump, handbrake'],
   ['C', 'look back'],

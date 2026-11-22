@@ -9,6 +9,13 @@ import { emit } from '../core/game-state.js';
 
 export const HACK = { hold: 4, reach: 2.3, timeLimit: 300, quorum: 3 };
 
+// What the network shows after the quorum, on every board in the city: Preston's chat, leaked.
+export const LEAKED_CHAT = [
+  ['PRESTON MADDOX', '2:14 AM', 'lol the drivers will never notice'],
+  ['VP OF VIBES', '2:15 AM', 'should we tell them about the layoffs?'],
+  ['PRESTON MADDOX', '2:15 AM', 'call it an upgrade. they love upgrades'],
+];
+
 // Charles's three: Preston's yacht board on the beach boulevard, his yacht board in Sunpier's
 // back streets and his podcast board at the edge of Downtown.
 export function pickHackBoards(city) {

@@ -18,7 +18,7 @@ export function interactionHint(sim) {
       return { key: 'F', text: `${verb} · ${car.spec.name.toUpperCase()}`, crime: verb !== 'GET IN', x: door.x, y: car.y + 1.9, z: door.z };
     }
   }
-  if (sim.robotaxis.ride || state.story.retry || ditburyOffline(state.story)) return null;
+  if (sim.robotaxis.ride || state.story.retry || ditburyOffline(state.story) || sim.activities.claimsE) return null;
   for (const taxi of sim.traffic.drivers) {
     if (!isRobotaxi(taxi) || Math.hypot(taxi.vx, taxi.vz) > ROBOTAXI.hailSpeed) continue;
     if (Math.hypot(taxi.x - p.x, taxi.z - p.z) > ROBOTAXI.hailReach) continue;

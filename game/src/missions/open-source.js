@@ -3,8 +3,7 @@
 // before it burns out; every panel trips DitburyOS's tamper alarm and the heat climbs. After the
 // third, every billboard in Ditbury shows Preston's leaked chat. Then lose the heat.
 import { addWantedStar } from '../systems/wanted.js';
-import { createHack, stepHack, hacksDone, hackPrompt, HACK } from '../systems/billboard-hack.js';
-import { LEAKED_CHAT } from '../world/billboards.js';
+import { createHack, stepHack, hacksDone, hackPrompt, HACK, LEAKED_CHAT } from '../systems/billboard-hack.js';
 
 const yardRing = (city) => ({ x: city.landmarks.towYard.gate.x + 5, z: city.landmarks.towYard.gate.z + 7 });
 const STARS = ['', 'one', 'two', 'three', 'four', 'five'];

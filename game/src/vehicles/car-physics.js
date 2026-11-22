@@ -17,7 +17,7 @@ export function createCar(id, type, spec, x, z, heading, paint) {
 // One fixed step of handling. `c` holds throttle 0..1, brake 0..1 (reverse when slow), steer -1
 // (left) .. 1 (right) and handbrake.
 export function stepCarPhysics(car, c, dt) {
-  const s = car.spec;
+  const s = car.tune ? tuned(car.spec, car.tune) : car.spec;
   const speed = Math.abs(car.forward);
   const maxSteer = s.steer / (1 + speed / 20);
   car.steerAngle += (-c.steer * maxSteer - car.steerAngle) * Math.min(1, dt * 7);
@@ -63,6 +63,20 @@ export function stepCarPhysics(car, c, dt) {
   const accel = (f - before) / dt;
   car.pitch += (Math.max(-0.06, Math.min(0.06, -accel * 0.004)) - car.pitch) * Math.min(1, dt * 6);
   car.roll += (Math.max(-0.08, Math.min(0.08, car.yawRate * f * 0.006)) - car.roll) * Math.min(1, dt * 6);
+}
+
+// The handling of a car with Charles's workshop upgrades fitted (systems/garage-upgrades.js).
+const tunedCache = new WeakMap();
+function tuned(spec, tune) {
+  let byTune = tunedCache.get(spec);
+  if (!byTune) tunedCache.set(spec, (byTune = new Map()));
+  const key = `${tune.power}|${tune.grip}`;
+  let s = byTune.get(key);
+  if (!s) {
+    s = { ...spec, accel: spec.accel * tune.power, top: spec.top * tune.power, grip: spec.grip * tune.grip, driftGrip: spec.driftGrip * tune.grip, brake: spec.brake * tune.grip };
+    byTune.set(key, s);
+  }
+  return s;
 }
 
 // The car as three circles along its length: what collides with walls and other cars.

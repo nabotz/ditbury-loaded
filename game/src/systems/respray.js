@@ -4,6 +4,7 @@
 // cash only.
 import { clearWanted } from './wanted.js';
 import { emit } from '../core/game-state.js';
+import { hasPerk } from './progression.js';
 
 export const RESPRAY = {
   price: 150, reach: 5, seconds: 2.5,
@@ -12,6 +13,9 @@ export const RESPRAY = {
     ['Seafoam', '#9fe2bf'], ['Flamingo', '#ff8fb1'], ['Cloud White', '#f2f2f2'], ['Graphite', '#3a3f47'],
   ],
 };
+
+// HUSTLER REP (level 2) and SprayDay knows your face: $50 off.
+export const resprayPrice = (state) => RESPRAY.price - (hasPerk(state, 2) ? 50 : 0);
 
 export function createRespray(shops) {
   return { shops, job: null, served: null, next: 0 };
@@ -35,9 +39,10 @@ export function stepRespray(sim, dt) {
     const [name, hex] = RESPRAY.colours[r.next++ % RESPRAY.colours.length];
     fleet.repaint(r.job.car, hex);
     r.job.car.hot = false;
-    state.money -= RESPRAY.price;
+    const price = resprayPrice(state);
+    state.money -= price;
     clearWanted(state, false);
-    emit(state, 'resprayed', { shop: r.job.shop.name, colour: name, car: r.job.car });
+    emit(state, 'resprayed', { shop: r.job.shop.name, colour: name, car: r.job.car, price });
     r.job = null;
     return;
   }
@@ -47,7 +52,7 @@ export function stepRespray(sim, dt) {
   if (r.served === shop || Math.abs(p.car.forward) > 1.5) return;
   r.served = shop;
   if (state.wanted.stars > 0 && state.wanted.seen) emit(state, 'resprayRefused', { reason: 'seen' });
-  else if (state.money < RESPRAY.price) emit(state, 'resprayRefused', { reason: 'cash' });
+  else if (state.money < resprayPrice(state)) emit(state, 'resprayRefused', { reason: 'cash', price: resprayPrice(state) });
   else {
     r.job = { shop, car: p.car, left: RESPRAY.seconds };
     emit(state, 'spraying', { shop: shop.name });

@@ -7,10 +7,14 @@ import { blockCentre } from '../world/road-network.js';
 const LEGEND = [
   ['#ffffff', 'You (Andrei)'],
   ['#3ddc84', "H · Andrei's flat (save)"],
-  ['#ffb02e', "C · Charles's Tow & Salvage"],
+  ['#ffb02e', "C · Charles's yard: workshop, export drop"],
   ['#ffe14d', '! · Next job (start ring)'],
   ['#ff4fd8', '★ · Where the job needs you'],
   ['#ff5fa2', 'S · SprayDay Auto Paint ($150 respray)'],
+  ['#ff7a3d', "G · Ricochet Rick's gun shop"],
+  ['#b45cff', 'R · Street race start'],
+  ['#ffc312', 'T · DitCab rank (Human Taxi)'],
+  ['#7dffb2', '$ · Human Taxi fare'],
   ['#fff1b8', 'Guns, rounds and vests'],
   ['#ff2a3a', 'DPD units'],
 ];

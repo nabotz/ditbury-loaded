@@ -4,6 +4,7 @@ import { createArsenal } from '../combat/weapons.js';
 import { createAim } from '../combat/aiming.js';
 import { createDialogue } from '../story/dialogue.js';
 import { createPhone } from '../story/phone.js';
+import { createProgress } from '../systems/progression.js';
 
 // The story so far: jobs passed, the job in progress, a failed job's retry window, the last card.
 export function createStory() {
@@ -32,6 +33,7 @@ export function createGameState(seed, spawn) {
       shotsFired: 0, headshots: 0, officersDowned: 0,
     },
     story: createStory(),
+    progress: createProgress(), // STREET REP and the side activities' record (systems/progression.js)
     dialogue: createDialogue(),
     phone: createPhone(),
     shots: [],  // recent bullets, for tracers and impact puffs (see combat/ballistics.js)

@@ -9,6 +9,8 @@ import { rideView } from '../ai/robotaxis.js';
 import { plateFlagged } from '../systems/hot-cars.js';
 import { policeResponseView, securityResponseView } from './police-response.js';
 import { ditburyOffline } from '../systems/ditburyos.js';
+import { repView } from '../systems/progression.js';
+import { activityTally } from '../activities/index.js';
 
 const TARGET_NAMES = { officer: 'DPD OFFICER', ped: 'BYSTANDER', drone: 'DITBURYOS DRONE', heli: 'DPD AIR ONE', guard: 'MADDOX SECURE', vip: 'PRESTON MADDOX' };
 
@@ -54,10 +56,12 @@ export function weaponView(state, fov) {
 }
 
 // The objective box: a job in progress speaks for itself (its stages say when to lose the heat);
-// otherwise the heat comes first, then the way to the next job, then free roam.
-function pickObjective(story, wanted, p) {
+// then a side activity under way (a fare, a race, a car for the export list), then the heat, then
+// the way to the next job, then free roam.
+function pickObjective(story, wanted, p, activity) {
   if (story.job) return story.objective;
-  return wanted.objective ?? story.objective ?? freeRoamObjective(p);
+  if (activity.panel && activity.objective) return activity.objective;
+  return wanted.objective ?? activity.objective ?? story.objective ?? freeRoamObjective(p);
 }
 
 function subtitleFor(state, police) {
@@ -79,8 +83,9 @@ function vehicleLine(sim) {
   return `${name} · REPORTED IN ${Math.ceil(car.hotAt - state.time)} S`;
 }
 
-// `story` is storyView() from the mission runner: objective, marker, blip, job.
-export function buildHudView(sim, cam, blips, story, fov) {
+// `story` is storyView() from the mission runner: objective, marker, blip, job; `activity` is
+// activityView() from activities/index.js.
+export function buildHudView(sim, cam, blips, story, fov, activity) {
   const { state, police } = sim;
   const p = state.player;
   const w = wantedView(state.wanted);
@@ -101,7 +106,14 @@ export function buildHudView(sim, cam, blips, story, fov) {
     state,
     wanted: w.view,
     response: policeResponseView(sim) ?? securityResponseView(sim),
-    objective: pickObjective(story, w, p),
+    objective: pickObjective(story, w, p, activity),
+    activity: {
+      rep: repView(state),
+      tally: activityTally(state, sim.activities.posters.list.length),
+      panel: story.job ? null : activity.panel,
+      countdown: activity.countdown,
+      shop: activity.shop,
+    },
     subtitle: subtitleFor(state, police),
     phone: phoneView(state.phone, state.time),
     card: state.story.card,

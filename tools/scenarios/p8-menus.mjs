@@ -25,7 +25,8 @@ export async function run(t) {
   await new Promise((r) => setTimeout(r, 500));
   t.log('map', await st());
   await t.shot('p8-map.jpg');
-  await t.eval(`__ditbury.pause.show(__ditbury.state, 'x'), document.querySelector('.pause-menu [data-act="settings"]').click(), true`);
+  // back from the map to the pause menu (the game's own path: resume, then pause again)
+  await t.eval(`(() => { const g = __ditbury; g.mapUi.close(); g.state.phase = 'play'; g.pauseGame(); document.querySelector('.pause-menu [data-act="settings"]').click(); return true; })()`);
   await new Promise((r) => setTimeout(r, 400));
   await t.shot('p8-settings.jpg');
   await t.eval(`document.querySelector('.settings-panel [data-act="close"]').click(), document.querySelector('.pause-menu [data-act="quit"]').click(), true`);

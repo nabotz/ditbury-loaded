@@ -1,5 +1,6 @@
 // The pause menu: resume, the city map, settings, back to the title; beside it Andrei's record
-// so far (story progress and the current job, cash, cars stolen, longest chase, nights in a cell).
+// so far (story progress and the current job, cash, STREET REP, the side activities' counters,
+// cars stolen, longest chase, nights in a cell).
 import { STORY_LENGTH, missionById, nextMission } from '../missions/index.js';
 
 function jobLine(story) {
@@ -29,18 +30,22 @@ export function createPauseMenu(root, { onResume, onMap, onSettings, onQuit }) {
     else if (act === 'quit') onQuit();
   });
   return {
-    show(state, saveLine) {
+    // `rep` is repView(), `tally` activityTally(): STREET REP and the side activities' counters
+    show(state, saveLine, rep, tally) {
       const s = state.stats;
       const rows = [
         ['Story', `${state.story.done.length}/${STORY_LENGTH} jobs`],
         ['Current job', jobLine(state.story)],
         ['Cash', `$${Math.floor(state.money).toLocaleString('en-US')}`],
+        ['Street REP', `${rep.level} · ${rep.name}`],
+        ['Human Taxi fares', `${tally.fares} (best streak ${tally.bestStreak})`],
+        ['Street races won', `${tally.racesWon}/${tally.races}`],
+        ['Export list', `${tally.exported}/${tally.exports} cars`],
+        ['Preston posters', `${tally.posters}/${tally.postersOf} torn down`],
         ['Cars stolen', s.carsStolen],
         ['Longest chase', `${Math.round(s.bestChaseSeconds)} s`],
         ['Officers downed', s.officersDowned],
-        ['Headshots', s.headshots],
-        ['Times booked', s.timesBooked],
-        ['Times flatlined', s.timesFlatlined],
+        ['Booked / flatlined', `${s.timesBooked} / ${s.timesFlatlined}`],
         ['Distance driven', `${((state.player.driveDistance ?? 0) / 1000).toFixed(1)} km`],
       ];
       el.querySelector('table').innerHTML = rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');

@@ -35,6 +35,36 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .unit span { color: #ffe7a3; text-align: right; }
 .unit.hot span { color: #ff6b78; }
 .units-foot { font: bold 15px var(--text); color: #aab6c2; margin-top: 2px; letter-spacing: 0.5px; }
+/* STREET REP under the clock: level, name and the bar to the next level; then the activity tally */
+.hud-rep { margin: 6px 0 0 auto; width: 300px; }
+.rep-head { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; white-space: nowrap; }
+.rep-head b { font: 24px var(--title); letter-spacing: 1px; color: #d9a8ff; text-shadow: var(--outline); }
+.rep-head span { font: bold 17px var(--text); color: #f0e6ff; text-shadow: var(--outline); }
+.rep-bar { height: 10px; margin-top: 3px; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(0, 0, 0, 0.85); border-radius: 3px; overflow: hidden; }
+.rep-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7b5cff, #ff5fd2); }
+.hud-tally { font: bold 17px var(--text); color: #e8eef5; text-shadow: var(--outline); margin-top: 5px; white-space: nowrap; letter-spacing: 0.3px; }
+/* a side activity under way: the Human Taxi meter, or a race's position and standings */
+.hud-activity { margin: 10px 0 0 auto; width: 372px; background: var(--glass); border-right: 5px solid #7dffb2; border-radius: 4px; padding: 6px 12px 8px; text-align: left; }
+.hud-activity.warn { border-right-color: var(--heat); }
+.act-title { font: 22px var(--title); letter-spacing: 1px; color: #7dffb2; text-shadow: 0 2px 0 #000; white-space: nowrap; }
+.act-lines div { font: bold 18px var(--text); color: #eef4fa; line-height: 1.35; }
+.act-lines div:last-child { font-size: 16px; color: #c8d2dc; }
+.hud-activity.warn .act-lines div:first-child { color: #ff9aa4; }
+.race-count { position: absolute; left: 50%; top: 34%; transform: translate(-50%, -50%); font: 200px var(--title); color: #d9a8ff;
+  text-shadow: 0 8px 0 #000, 0 0 40px rgba(180, 92, 255, 0.8); opacity: 0; }
+/* a shop counter's menu: Ricochet Rick's, Charles's workshop */
+.shop-menu { position: absolute; right: 26px; top: 50%; transform: translateY(-40%); width: 500px; background: rgba(10, 14, 24, 0.88);
+  border-top: 5px solid #ff7a3d; border-radius: 6px; padding: 14px 18px 12px; display: none; }
+.shop-menu.show { display: block; }
+.shop-title { font: 38px var(--title); letter-spacing: 2px; color: #ffb27a; text-shadow: 0 3px 0 #000; }
+.shop-tag { font: italic bold 17px var(--text); color: #cfd8e2; margin-bottom: 8px; }
+.shop-row { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 10px; padding: 7px 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.shop-row b { font: 26px var(--title); text-align: center; background: #fffaf0; color: #10141c; border-radius: 5px; box-shadow: 0 3px 0 #8a8f99; }
+.shop-name { font: 22px var(--title); letter-spacing: 1px; color: #fff; }
+.shop-detail { font: bold 15px var(--text); color: #b8c4d0; }
+.shop-row span { font: 26px var(--title); color: var(--cash); }
+.shop-row.off { opacity: 0.45; }
+.shop-foot { font: bold 16px var(--text); color: #ffd27a; margin-top: 8px; letter-spacing: 0.5px; }
 
 .hud-objective { position: absolute; top: 18px; left: 22px; max-width: 560px; background: var(--glass); border-left: 6px solid var(--sun);
   padding: 10px 16px 12px; border-radius: 4px; }
@@ -101,7 +131,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .interact.crime .interact-text { color: #ff8a95; }
 
 /* the phone, right-hand side under the cash */
-.phone { position: absolute; right: 26px; top: 196px; width: 290px; background: #0d1117; border: 4px solid #2a2f38; border-radius: 26px;
+.phone { position: absolute; right: 26px; top: 250px; width: 290px; background: #0d1117; border: 4px solid #2a2f38; border-radius: 26px;
   padding: 10px 12px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); transform: translateX(340px); transition: transform 0.3s; }
 .phone.show { transform: none; }
 .shot-mode .phone { transition: none; }
@@ -172,7 +202,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .map-side h2 { font: 72px var(--title); letter-spacing: 6px; margin: 0; color: #ffd27a; }
 .map-sub { font: italic bold 20px var(--text); color: #cfe9ff; margin-bottom: 18px; }
 .map-side ul { list-style: none; padding: 0; margin: 0; }
-.map-side li { font: bold 22px var(--text); margin: 10px 0; display: flex; align-items: center; gap: 12px; }
+.map-side li { font: bold 18px var(--text); margin: 6px 0; display: flex; align-items: center; gap: 12px; }
 .map-side li i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #111; display: inline-block; }
 .map-hint { margin-top: 22px; font: bold 18px var(--text); color: rgba(255, 255, 255, 0.7); }
 /* the credits after KILL SWITCH: a dark veil, lines rolling up the middle */
