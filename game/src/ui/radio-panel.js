@@ -12,11 +12,15 @@ export function createRadioPanel(root) {
   const now = el.querySelector('.radio-now');
   const artist = el.querySelector('.radio-artist');
   let last = '';
+  let coveredAt = -99;
   return {
     // view: radioView() or null; `seated`: Andrei is in a vehicle (OFF shows then); `covered`:
-    // the phone is up in the same corner, so the panel steps aside until it is put away
-    update(view, seated, covered = false) {
-      const key = covered ? '' : view ? `${view.name}|${view.now.title}|${view.now.artist}` : seated ? 'off' : '';
+    // the phone is up in the same corner, so the panel steps aside until it is put away and has
+    // slid off the screen (its slide takes 0.3 s); `time` is the game clock in seconds
+    update(view, seated, covered = false, time = 0) {
+      if (covered) coveredAt = time;
+      const hidden = covered || time - coveredAt < 0.45;
+      const key = hidden ? '' : view ?`${view.name}|${view.now.title}|${view.now.artist}` : seated ? 'off' : '';
       if (key === last) return;
       last = key;
       el.style.display = key ? 'block' : 'none';

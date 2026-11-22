@@ -4,7 +4,6 @@
 // moment its jammer goes quiet, and get back to Charles.
 import { addWantedStar } from '../systems/wanted.js';
 import { giveWeapon, GUNS } from '../combat/weapons.js';
-import { postGuards, placeMaddox, alertSecurity, dismissSecurity, guardsUp, maddoxGone } from '../ai/private-security.js';
 import { LAUNCH, GUARD_POSTS, GUARD_RALLY, SECURITY_CARS, MADDOX_EXIT, TENDER, TENDER_ROUTE, audienceSpots } from '../world/launch-plan.js';
 import { clearDialogue } from '../story/dialogue.js';
 import { groundHeight } from '../world/ground.js';
@@ -49,12 +48,11 @@ export const LIVE_FIRE = {
   pay: 4000,
   startAt: yardRing,
   setup(ctx) {
-    const sec = ctx.sim.security;
     // armoured, which makes one the best getaway car on the beach afterwards
     for (const v of SECURITY_CARS) ctx.spawnCar('sedan', v.x, v.z, v.heading, SECURITY_BLACK).armour = SECURITY_ARMOUR;
     const tender = ctx.spawnCar('speedboat', TENDER.x, TENDER.z, TENDER.heading, '#f5f5f5');
-    postGuards(sec, GUARD_POSTS, LAUNCH.front, GUARD_RALLY);
-    placeMaddox(sec, { at: LAUNCH.podium, floor: onStageOrSand, exit: MADDOX_EXIT, tender, route: TENDER_ROUTE });
+    ctx.sim.postGuards(GUARD_POSTS, LAUNCH.front, GUARD_RALLY);
+    ctx.sim.placeMaddox({ at: LAUNCH.podium, floor: onStageOrSand, exit: MADDOX_EXIT, tender, route: TENDER_ROUTE });
     for (const s of audienceSpots()) ctx.spawnPerson(s.x, s.z, s.heading, 'idle');
     // Charles's loaner, if Andrei has no gun of his own, and a vest from a DPD surplus auction
     const p = ctx.state.player;
@@ -65,10 +63,10 @@ export const LIVE_FIRE = {
     p.armor = Math.max(p.armor, 100);
   },
   cleanUp(ctx) {
-    dismissSecurity(ctx.sim.security);
+    ctx.sim.dismissSecurity();
   },
   failIf(ctx) {
-    if (ctx.vars.fight && guardsUp(ctx.sim.security) > 0 && !ctx.near(LAUNCH, 260)) return 'You ran from the launch. Preston calls it a successful soft launch.';
+    if (ctx.vars.fight && ctx.sim.guardsUp() > 0 && !ctx.near(LAUNCH, 260)) return 'You ran from the launch. Preston calls it a successful soft launch.';
     return null;
   },
   stages: [
@@ -103,13 +101,13 @@ export const LIVE_FIRE = {
             ['PRESTON', 'Is that... a driver? A four point nine nine? Security, deprecate him.'],
             ['ANDREI', 'Question about the severance package!'],
           ]);
-          alertSecurity(ctx.sim, 'spotted');
+          ctx.sim.alertSecurity('spotted');
         }
         return sec.alerted;
       },
     },
     {
-      goal: (ctx) => `MADDOX SECURE opened fire: down the guards (${guardsUp(ctx.sim.security)} of ${GUARD_POSTS.length} still up)`,
+      goal: (ctx) => `MADDOX SECURE opened fire: down the guards (${ctx.sim.guardsUp()} of ${GUARD_POSTS.length} still up)`,
       marker: (ctx) => nearestGuard(ctx),
       enter(ctx) {
         ctx.vars.fight = true;
@@ -119,13 +117,13 @@ export const LIVE_FIRE = {
           ctx.say([['PRESTON', 'Security! Earn your tokens!']]);
         }
       },
-      update: (ctx) => guardsUp(ctx.sim.security) === 0,
+      update: (ctx) => ctx.sim.guardsUp() === 0,
     },
     {
       goal: (ctx) => {
         const s = ctx.stars();
         if (!s) return "The heat is off. Back to Charles's yard";
-        const away = maddoxGone(ctx.sim.security) ? 'Preston is safe on GOLDEN PARACHUTE' : 'Preston is getting away by boat';
+        const away = ctx.sim.maddoxGone() ? 'Preston is safe on GOLDEN PARACHUTE' : 'Preston is getting away by boat';
         const which = s === 1 ? 'the star' : s === 2 ? 'both stars' : `all ${['', 'one', 'two', 'three', 'four', 'five'][s]} stars`;
         return `${away}, and DitburyOS called the DPD: lose ${which}`;
       },

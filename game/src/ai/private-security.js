@@ -6,7 +6,8 @@
 // nobody calls the DPD while it lasts. Preston gives his keynote at the podium, and when the
 // shooting starts he runs off the back of the stage, wades out to his tender and is driven to
 // his yacht GOLDEN PARACHUTE. He is wearing a Kevlite vest under the fleece. Of course he is.
-import { buildHumanoid, GUARD_LOOK, MADDOX_LOOK } from '../actors/humanoid-model.js';
+import { buildHumanoid } from '../actors/humanoid-model.js';
+import { GUARD_LOOK, MADDOX_LOOK } from '../actors/cast-looks.js';
 import { poseBody } from '../actors/body-animation.js';
 import { gunfightSide, joinGunfight, stepGunfighter } from '../combat/police-gunfire.js';
 import { steerTowards, speedControl } from './traffic.js';

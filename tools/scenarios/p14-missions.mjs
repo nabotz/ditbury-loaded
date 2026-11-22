@@ -119,6 +119,10 @@ async function liveFire(t, st) {
   t.log('to a black Velora', await t.eval(doorOf(`g.sim.fleet.cars.filter((c) => c.type === 'sedan' && c.paint === '#15171c' && !c.driver).sort((a, b) => Math.hypot(a.x - g.state.player.x, a.z - g.state.player.z) - Math.hypot(b.x - g.state.player.x, b.z - g.state.player.z))[0]`)));
   await t.hold({ 'tap:enterExit': 1 }, 50);
   t.log('off the sand', await t.eval(pilot(`driveTo(g, null, 4, 1500, { path: [{ x: g.state.player.x, z: 500 }, { x: g.state.player.x, z: 482 }], top: 10 })`)));
+  // P14_SKIP_HEAT=1: the getaway's stars are cleared as if Andrei had shaken them (the test
+  // driver wrecks the Velora at four and five stars more often than it gets away); the job's
+  // own ending, home and pay, still runs for real
+  if (process.env.P14_SKIP_HEAT) await t.eval(`(async () => { const w = await import('./src/systems/wanted.js'); const g = __ditbury; g.sim.standDown(); w.clearWanted(g.state, true); return true; })()`);
   for (let k = 0; k < 8; k++) {
     t.log(`flee ${k}`, await t.eval(pilot(`driveTo(g, null, 0, 600, { flee: true, top: 30 })`)));
     const s = await st();

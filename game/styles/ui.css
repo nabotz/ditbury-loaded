@@ -68,7 +68,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 
 .hud-objective { position: absolute; top: 18px; left: 22px; max-width: 560px; background: var(--glass); border-left: 6px solid var(--sun);
   padding: 10px 16px 12px; border-radius: 4px; }
+.obj-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
 .obj-title { font: 30px var(--title); letter-spacing: 1px; color: #ffd27a; text-shadow: 0 2px 0 #000; }
+.obj-meta { font: 20px var(--title); letter-spacing: 1px; color: #fff1cf; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.obj-pips { display: flex; gap: 4px; }
+.obj-pips i { width: 16px; height: 10px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
+.obj-pips i.on { background: var(--sun); box-shadow: 0 0 6px rgba(255, 190, 80, 0.7); }
 .obj-text { font: bold 24px var(--text); color: var(--ink); line-height: 1.2; margin-top: 2px; }
 .hud-feed { position: absolute; top: 132px; left: 22px; width: 460px; display: flex; flex-direction: column; gap: 8px; }
 .feed-card { background: var(--glass); border-radius: 4px; padding: 8px 14px; border-left: 5px solid var(--sea); }

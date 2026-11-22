@@ -4,8 +4,7 @@
 // back to the boat through MADDOX SECURE, shake the drones on the water and bring the card to
 // Charles at the Harborside quay.
 import { addWantedStar } from '../systems/wanted.js';
-import { postGuards, placeMaddox, alertSecurity, dismissSecurity, maddoxOf } from '../ai/private-security.js';
-import { CHARLES_LOOK, partyLook } from '../actors/humanoid-model.js';
+import { CHARLES_LOOK, partyLook } from '../actors/cast-looks.js';
 import { YACHT_DECK, onYachtDeck, groundHeight, DOCK } from '../world/ground.js';
 import { YACHT } from '../world/marina-plan.js';
 
@@ -45,14 +44,13 @@ export const BLACK_TIE = {
   pay: 5000,
   startAt: (city) => ({ x: city.landmarks.towYard.gate.x + 5, z: city.landmarks.towYard.gate.z + 7 }),
   setup(ctx) {
-    const sec = ctx.sim.security;
-    postGuards(sec, DECK_POSTS, { x: YACHT_DECK.x1, z: DECK_MID });
-    placeMaddox(sec, { at: MADDOX_SPOT, heading: Math.PI / 2, floor: yachtFloor, exit: [{ x: YACHT_DECK.x1 - 0.4, z: DECK_MID }] });
+    ctx.sim.postGuards(DECK_POSTS, { x: YACHT_DECK.x1, z: DECK_MID });
+    ctx.sim.placeMaddox({ at: MADDOX_SPOT, heading: Math.PI / 2, floor: yachtFloor, exit: [{ x: YACHT_DECK.x1 - 0.4, z: DECK_MID }] });
     GUESTS.forEach((g, i) => ctx.spawnPerson(g.x, g.z, Math.atan2(MADDOX_SPOT.x - g.x, MADDOX_SPOT.z - g.z), 'idle', partyLook(i)));
     ctx.vars.charles = ctx.spawnPerson(CHARLES_SPOT.x, CHARLES_SPOT.z, 0, 'idle', CHARLES_LOOK);
   },
   cleanUp(ctx) {
-    dismissSecurity(ctx.sim.security);
+    ctx.sim.dismissSecurity();
   },
   failIf(ctx) {
     const boat = ctx.vars.boat;
@@ -95,25 +93,24 @@ export const BLACK_TIE = {
     },
     {
       goal: "Mingle. Get behind Preston at the stern rail and hold E to lift the keycard off his lanyard. Gun down.",
-      marker: (ctx) => maddoxOf(ctx.sim.security),
+      marker: (ctx) => ctx.sim.maddox(),
       prompt(ctx) {
-        const vip = maddoxOf(ctx.sim.security);
+        const vip = ctx.sim.maddox();
         const p = ctx.state.player;
         if (!vip || p.mode !== 'foot' || Math.hypot(vip.x - p.x, vip.z - p.z) > LIFT_REACH) return null;
         const pct = Math.round(((ctx.vars.lift ?? 0) / LIFT_TIME) * 100);
         return { key: 'E', text: pct ? `HOLD · LIFTING THE KEYCARD ${pct}%` : 'HOLD · LIFT THE KEYCARD', crime: true, x: vip.x, y: vip.y + 2.3, z: vip.z };
       },
       update(ctx, dt) {
-        const sec = ctx.sim.security;
-        if (sec.alerted) return 'Preston locked himself in the saloon with the keycard. Black tie means guns down.';
-        const vip = maddoxOf(sec);
+        if (ctx.sim.security.alerted) return 'Preston locked himself in the saloon with the keycard. Black tie means guns down.';
+        const vip = ctx.sim.maddox();
         const p = ctx.state.player;
         const close = vip && p.mode === 'foot' && Math.hypot(vip.x - p.x, vip.z - p.z) < LIFT_REACH;
         if (close && ctx.held('interact')) ctx.vars.lift = (ctx.vars.lift ?? 0) + dt;
         if ((ctx.vars.lift ?? 0) < LIFT_TIME) return false;
         ctx.vars.keycard = true;
         ctx.say([['PRESTON', 'Was that... my lanyard? MY LANYARD! SECURITY!']]);
-        alertSecurity(ctx.sim, 'lifted');
+        ctx.sim.alertSecurity('lifted');
         return true;
       },
     },

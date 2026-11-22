@@ -3,8 +3,6 @@
 // calls DitburyOS the moment he sits down: three stars and police drones. Lose them all and
 // deliver the prototype to Charles, who has questions for its hard drive.
 import { addWantedStar } from '../systems/wanted.js';
-import { attachDriver } from '../ai/traffic.js';
-import { lapsAround } from '../ai/route-planner.js';
 import { blockAt, laneRun, DIRS } from '../world/road-network.js';
 
 const TEST_LOOP_CRUISE = 11;
@@ -34,10 +32,9 @@ export const GHOST_CAR = {
     const block = blockAt(tower.x, tower.z);
     const spot = loopStart(ctx.sim.fleet, block);
     const ghost = ctx.spawnCar('ghost', spot.x, spot.z, spot.heading, '#e9edf2');
-    attachDriver(ghost, spot, ctx.sim.traffic.rng);
+    ctx.sim.driveLaps(ghost, spot, block);
     ghost.ai.cruise = TEST_LOOP_CRUISE;
     ghost.ai.keep = true; // never recycled by the traffic system
-    ghost.ai.chooseExit = lapsAround(block.i, block.j);
     ctx.sim.traffic.drivers.push(ghost);
     ctx.vars.ghost = ghost;
     const g = ctx.city.landmarks.towYard.garage;

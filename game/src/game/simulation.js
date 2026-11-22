@@ -12,7 +12,10 @@ import { createPolice, stepPolice, policeWitness, dismissPolice } from '../ai/po
 import { createHelicopter, stepHelicopter, downHelicopter, dismissHelicopter } from '../ai/helicopter.js';
 import { createRoadblocks, stepRoadblocks, isRoadblockUnit, dismissRoadblocks } from '../ai/roadblocks.js';
 import { createRobotaxis, stepRobotaxis } from '../ai/robotaxis.js';
-import { createSecurity, stepSecurity } from '../ai/private-security.js';
+import {
+  createSecurity, stepSecurity, postGuards, placeMaddox, alertSecurity, dismissSecurity, guardsUp, maddoxOf, maddoxGone,
+} from '../ai/private-security.js';
+import { lapsAround } from '../ai/route-planner.js';
 import { createRespray, stepRespray } from '../systems/respray.js';
 import { markHot, stepHotCars } from '../systems/hot-cars.js';
 import { canCarjack, startCarjack, finishCarjack } from '../vehicles/carjack.js';
@@ -21,7 +24,7 @@ import { stepPoliceGunfire } from '../combat/police-gunfire.js';
 import { stepReactions } from '../combat/hit-reactions.js';
 import { createTargets } from '../combat/targets.js';
 import { createPickups, stepPickups, dropRounds } from '../combat/weapon-pickups.js';
-import { createTraffic, stepTraffic, spawnTrafficCar, panicTraffic, TRAFFIC } from '../ai/traffic.js';
+import { createTraffic, stepTraffic, spawnTrafficCar, panicTraffic, attachDriver, TRAFFIC } from '../ai/traffic.js';
 import { createCrowd, stepCrowd, spawnPedestrian, scarePeople, addPersonAt, removePerson, CROWD } from '../ai/pedestrians.js';
 import { createFleet } from '../vehicles/vehicles.js';
 import { CAR_CATALOG } from '../vehicles/car-catalog.js';
@@ -72,6 +75,22 @@ export function createSimulation(scene, world, seed, carMeshes) {
   sim.addPerson = (x, z, heading, mode, look) => addPersonAt(crowd, x, z, heading, mode, look);
   sim.removePerson = (ped) => removePerson(crowd, ped);
   sim.leaveCar = () => { if (state.player.mode === 'car') exitCar(state, world); };
+  // MADDOX SECURE on a job's orders: guards posted (facing `face`, falling back to `rally`),
+  // Preston placed, the squad raised or sent home, and counted
+  sim.postGuards = (posts, face, rally) => postGuards(sim.security, posts, face, rally);
+  sim.placeMaddox = (where) => placeMaddox(sim.security, where);
+  sim.alertSecurity = (reason) => alertSecurity(sim, reason);
+  sim.dismissSecurity = () => dismissSecurity(sim.security);
+  sim.guardsUp = () => guardsUp(sim.security);
+  sim.maddox = () => maddoxOf(sim.security);
+  sim.maddoxGone = () => maddoxGone(sim.security);
+  // a story car driven round and round a block by a traffic driver (the Ghost's test laps)
+  sim.driveLaps = (car, spot, block) => {
+    attachDriver(car, spot, traffic.rng);
+    car.ai.chooseExit = lapsAround(block.i, block.j);
+  };
+  // every DitburyOS drone in the air drops at once (the kill switch)
+  sim.groundDrones = () => { for (const d of sim.drones.list) if (d.mode !== 'falling') downDrone(d); };
   // the whole response sent home at once: cruisers, officers, roadblocks, drones and Air One
   sim.standDown = () => {
     dismissPolice(police, fleet);

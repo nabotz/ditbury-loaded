@@ -24,7 +24,7 @@ const HUD_HTML = `
   <div class="hud-money" id="hud-money"></div>
   <div class="hud-clock" id="hud-clock"></div>
 </div>
-<div class="hud-objective" id="hud-objective"><div class="obj-title"></div><div class="obj-text"></div></div>
+<div class="hud-objective" id="hud-objective"><div class="obj-head"><div class="obj-title"></div><div class="obj-meta"></div></div><div class="obj-text"></div></div>
 <div class="hud-feed" id="hud-feed"></div>
 <div class="hud-radar">
   <div class="hud-district" id="hud-district"></div>
@@ -37,13 +37,23 @@ const HUD_HTML = `
 
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
+// Where a job sits in the story, beside its title: "JOB 4/8", and in a job one pip per stage,
+// lit up to the stage Andrei is on.
+function storyProgress(progress) {
+  if (!progress) return '';
+  const pips = progress.stages
+    ? `<span class="obj-pips">${Array.from({ length: progress.stages }, (_, i) => `<i class="${i < progress.stage ? 'on' : ''}"></i>`).join('')}</span>`
+    : '';
+  return `JOB ${progress.job}/${progress.of}${pips}`;
+}
+
 export function createHud(root, cityMap) {
   root.innerHTML = HUD_HTML;
   root.classList.add('hud');
   const $ = (id) => root.querySelector(id);
   const el = {
     stars: $('#hud-stars'), response: $('#hud-response'), money: $('#hud-money'), clock: $('#hud-clock'),
-    objTitle: $('.obj-title'), objText: $('.obj-text'), objective: $('#hud-objective'), district: $('#hud-district'),
+    objTitle: $('.obj-title'), objMeta: $('.obj-meta'), objText: $('.obj-text'), objective: $('#hud-objective'), district: $('#hud-district'),
     health: $('.bar-health i'), armor: $('.bar-armor i'), vehicle: $('#hud-vehicle'), speed: $('.veh-speed b'),
     carName: $('.veh-name'), damage: $('.bar-damage i'), subtitle: $('#hud-subtitle'),
     subWho: $('.sub-who'), subText: $('.sub-text'),
@@ -87,6 +97,7 @@ export function createHud(root, cityMap) {
       const hhmm = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
       set('clock', el.clock, `${DAYS[Math.floor(state.time / 1440 + 4) % 7]} ${hhmm}`);
       set('objTitle', el.objTitle, view.objective.title);
+      set('objMeta', el.objMeta, storyProgress(view.objective.progress), 'innerHTML');
       set('objText', el.objText, view.objective.text);
       const d = banner.update(p.x, p.z, state.time);
       set('district', el.district, d.name.toUpperCase());
@@ -114,7 +125,7 @@ export function createHud(root, cityMap) {
       prompt.update(view.prompt);
       activity.update(view.activity, view.phone.mode !== 'hidden');
       shop.update(view.activity.shop);
-      radio.update(view.radio, !!car, view.phone.mode !== 'hidden');
+      radio.update(view.radio, !!car, view.phone.mode !== 'hidden', state.time);
     },
   };
 }

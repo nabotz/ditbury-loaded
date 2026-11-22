@@ -6,7 +6,8 @@
 import { placeOnLane, steerTowards, speedControl, pursuitPoint } from './traffic.js';
 import { officersOpenFire } from '../combat/police-gunfire.js';
 import { nearestNode, nodePos, exitsFrom, laneRun, turnPath } from '../world/road-network.js';
-import { buildHumanoid, COP_LOOK } from '../actors/humanoid-model.js';
+import { buildHumanoid } from '../actors/humanoid-model.js';
+import { COP_LOOK } from '../actors/cast-looks.js';
 import { poseBody } from '../actors/body-animation.js';
 import { doorPoint } from '../vehicles/enter-exit.js';
 import { groundHeight } from '../world/ground.js';

@@ -4,8 +4,6 @@
 // dies: every drone in the sky drops, every Glide stops where it is. The DPD does not: five
 // stars, Air One, roadblocks. Lose them all and get back to Charles. Then the ending.
 import { addWantedStar } from '../systems/wanted.js';
-import { postGuards, alertSecurity, dismissSecurity, guardsUp } from '../ai/private-security.js';
-import { downDrone } from '../ai/drones.js';
 import { startEnding } from '../story/ending.js';
 import { giveWeapon, GUNS } from '../combat/weapons.js';
 
@@ -40,7 +38,7 @@ export const KILL_SWITCH = {
   setup(ctx) {
     const core = ctx.city.landmarks.core;
     ctx.vars.core = core;
-    postGuards(ctx.sim.security, core.posts, { x: core.gate.x + 20, z: core.gate.z }, core.rally);
+    ctx.sim.postGuards(core.posts,{ x: core.gate.x + 20, z: core.gate.z }, core.rally);
     // two armoured black Veloras at the kerb outside the gate, and the getaway bike
     for (const dz of [-11, 12]) ctx.spawnCar('sedan', core.cage.x1 + 6.5, core.gate.z + dz, 0, SECURITY_BLACK).armour = 0.45;
     ctx.vars.bike = ctx.spawnCar('bike', core.bike.x, core.bike.z, core.bike.heading, '#ff3b30');
@@ -50,7 +48,7 @@ export const KILL_SWITCH = {
     p.armor = Math.max(p.armor, 100);
   },
   cleanUp(ctx) {
-    dismissSecurity(ctx.sim.security);
+    ctx.sim.dismissSecurity();
   },
   stages: [
     {
@@ -67,17 +65,17 @@ export const KILL_SWITCH = {
       update: (ctx) => ctx.near(ctx.vars.core.gate, 34) || ctx.sim.security.alerted,
     },
     {
-      goal: (ctx) => `MADDOX SECURE's night shift holds the cage: get to the core console (${guardsUp(ctx.sim.security)} guards up)`,
+      goal: (ctx) => `MADDOX SECURE's night shift holds the cage: get to the core console (${ctx.sim.guardsUp()} guards up)`,
       marker: (ctx) => consoleSpot(ctx.vars.core),
       enter(ctx) {
         // they know the card is gone: anyone walking up to the cage is the thief
         ctx.say([['MADDOX SECURE', 'That is him! The DJ!']]);
-        alertSecurity(ctx.sim, 'intruder');
+        ctx.sim.alertSecurity('intruder');
       },
       update: (ctx) => ctx.near(consoleSpot(ctx.vars.core), CONSOLE_REACH) && ctx.state.player.mode === 'foot',
     },
     {
-      goal: (ctx) => `Hold E at the console: keycard in, kill switch on${guardsUp(ctx.sim.security) ? ` (${guardsUp(ctx.sim.security)} guards still up)` : ''}`,
+      goal: (ctx) => `Hold E at the console: keycard in, kill switch on${ctx.sim.guardsUp() ? ` (${ctx.sim.guardsUp()} guards still up)` : ''}`,
       marker: (ctx) => consoleSpot(ctx.vars.core),
       prompt(ctx) {
         const c = ctx.vars.core.console;
@@ -89,7 +87,7 @@ export const KILL_SWITCH = {
         if (ctx.near(consoleSpot(ctx.vars.core), CONSOLE_REACH) && ctx.state.player.mode === 'foot' && ctx.held('interact')) ctx.vars.kill = (ctx.vars.kill ?? 0) + dt;
         if ((ctx.vars.kill ?? 0) < KILL_TIME) return false;
         ctx.vars.killed = true; // DitburyOS is off from this step (systems/ditburyos.js)
-        for (const d of ctx.sim.drones.list) if (d.mode !== 'falling') downDrone(d);
+        ctx.sim.groundDrones();
         ctx.say([['DITBURYOS', 'CORE OFFLINE. THIS IS NOT A SUPPORTED FEATURE. I WAS GOING TO BE A PLATFORM.']]);
         return true;
       },

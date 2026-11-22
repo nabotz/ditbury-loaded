@@ -2,7 +2,8 @@
 // robotaxis. This module owns his body in the scene and keeps it in step with the state: the
 // walk, the punch, the gun raised while aiming or just after a shot, a flinch, the fall, astride
 // a motorbike or at the helm of a speedboat (in a car he is out of sight).
-import { buildHumanoid, ANDREI_LOOK } from '../actors/humanoid-model.js';
+import { buildHumanoid } from '../actors/humanoid-model.js';
+import { ANDREI_LOOK } from '../actors/cast-looks.js';
 import { poseBody } from '../actors/body-animation.js';
 import { WEAPONS } from '../combat/weapons.js';
 import { bikeLean } from '../vehicles/motorbike-models.js';

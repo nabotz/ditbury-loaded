@@ -84,12 +84,13 @@ function createSkidMarks(scene) {
 }
 
 export function createVehicleEffects(scene) {
-  const smoke = createParticles(scene, { max: 900, soft: 1.3, name: 'smoke' });
+  const smoke = createParticles(scene, { max: 1200, soft: 1.9, name: 'smoke' });
   const glow = createParticles(scene, { max: 600, additive: true, soft: 2.2, name: 'sparks-and-fire' });
   const skids = createSkidMarks(scene);
   const rand = lookRandom();
   const spread = (a) => (rand() * 2 - 1) * a;
   const tracks = new WeakMap();  // car -> last rear-wheel points while sliding
+  const trails = new WeakMap();  // car -> rear-wheel points at the last smoke puff
   const burning = [];            // wrecks still on fire: { car, until }
   const blown = new WeakSet();   // cars that have already gone up
   let puffClock = 0;
@@ -176,15 +177,24 @@ export function createVehicleEffects(scene) {
         const last = tracks.get(car);
         if (sliding) {
           if (last) wheels.forEach(([x, z], i) => skids.lay(last[i][0], last[i][1], x, z, car.y, state.time));
-          tracks.set(car, wheels);
           if (puff) {
-            for (const [x, z] of wheels) {
-              smoke.spawn(x + spread(0.2), car.y + 0.25, z + spread(0.2), spread(0.6) - car.vx * 0.1, 0.5, spread(0.6) - car.vz * 0.1, {
-                life: 1.5 + rand() * 0.7, size: [0.6, 3.6 + rand()], colour: [0.88, 0.88, 0.9], alpha: 0.36, gravity: -0.15, drag: 1.6,
-              });
-            }
+            // a haze laid along each tyre's path since the last puff, so a fast slide leaves a
+            // trail rather than a string of separate balls
+            const prev = trails.get(car) ?? wheels;
+            wheels.forEach(([x, z], i) => {
+              const [px, pz] = prev[i] ?? [x, z];
+              const n = Math.min(4, Math.max(1, Math.ceil(Math.hypot(x - px, z - pz) / 0.7)));
+              for (let k = 0; k < n; k++) {
+                const f = (k + rand()) / n;
+                smoke.spawn(px + (x - px) * f + spread(0.2), car.y + 0.25, pz + (z - pz) * f + spread(0.2), spread(0.6) - car.vx * 0.08, 0.5, spread(0.6) - car.vz * 0.08, {
+                  life: 1.4 + rand() * 0.7, size: [0.9, 3.8 + rand()], colour: [0.88, 0.88, 0.9], alpha: 0.2, gravity: -0.15, drag: 1.6,
+                });
+              }
+            });
+            trails.set(car, wheels);
           }
-        } else if (last) tracks.delete(car);
+          tracks.set(car, wheels);
+        } else if (last) { tracks.delete(car); trails.delete(car); }
         // damage: grey smoke from the bonnet below 40%, black below 20%, flames below 12%
         if (puff && car.health > 0 && car.health < 40) {
           const n = nose(car, car.spec.length * 0.32);

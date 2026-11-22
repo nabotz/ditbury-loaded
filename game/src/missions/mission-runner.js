@@ -180,7 +180,8 @@ export function storyView(sim) {
     const left = stage.timeLeft?.(run.ctx);
     const clock = left === undefined ? '' : ` · ${Math.floor(Math.max(0, left) / 60)}:${String(Math.floor(Math.max(0, left) % 60)).padStart(2, '0')}`;
     return {
-      objective: { title: mission.title + clock, text: goal },
+      // with where the job sits in the story and how far into it Andrei is: JOB 4/8, stage 3 of 4
+      objective: { title: mission.title + clock, text: goal, progress: { job: mission.number, of: STORY_LENGTH, stage: run.stage + 1, stages: mission.stages.length } },
       marker: target ? { x: target.x, z: target.z } : null,
       blip: target ? { x: target.x, z: target.z, kind: 'target', label: mission.title } : null,
       // more places that count (OPEN SOURCE's three billboards), on the radar and the map
@@ -193,7 +194,7 @@ export function storyView(sim) {
     const mission = missionById(story.retry.id);
     const left = Math.ceil(story.retry.until - state.time);
     const text = state.wanted.stars ? `Lose the stars, then press E to retry ${mission.title} (${left})` : `Press E to retry ${mission.title} (${left})`;
-    return { objective: { title: 'MISSION FAILED', text }, marker: null, blip: null, job: null };
+    return { objective: { title: 'MISSION FAILED', text, progress: { job: mission.number, of: STORY_LENGTH } }, marker: null, blip: null, job: null };
   }
   const next = nextMission(story);
   if (!next || !playable(next)) {
@@ -201,7 +202,7 @@ export function storyView(sim) {
   }
   const at = next.startAt(sim.world.city);
   return {
-    objective: { title: 'NEXT JOB', text: `${next.title}: the yellow ! ${next.where}` },
+    objective: { title: 'NEXT JOB', text: `${next.title}: the yellow ! ${next.where}`, progress: { job: next.number, of: STORY_LENGTH } },
     marker: { x: at.x, z: at.z },
     blip: { x: at.x, z: at.z, kind: 'mission', label: next.title },
     job: null,

@@ -1,17 +1,17 @@
 // Ditbury Loaded: boot the renderer, build the city from the seed, start the simulation and the
 // fixed-step loop. Systems live in their own modules; this file wires them together and moves
 // the game between its phases: title, play, paused (menu, map, settings) and result cards.
-// Imports run story first, then the side activities, then what is on screen, then the rules of
-// the street, then the art.
+// Imports run story first, then the rules of the street (one simulation step: police, drones,
+// traffic, crowds), then the side activities, then what is on screen, then the art.
 import * as THREE from 'three';
 import { storyView, endStory, storyLooks } from './missions/mission-runner.js';
+import { createSimulation } from './game/simulation.js';
 import { activityView, activityTally, stopActivities } from './activities/index.js';
 import { STREET_RACES, startRing } from './activities/street-races.js';
 import { repView } from './systems/progression.js';
 import { createHud } from './ui/hud.js';
 import { buildHudView } from './ui/hud-view.js';
 import { paintCityMap } from './ui/minimap.js';
-import { createSimulation } from './game/simulation.js';
 import { clearWanted } from './systems/wanted.js';
 import { settleOutcome } from './game/respawn.js';
 import { createResultCard } from './ui/result-cards.js';
