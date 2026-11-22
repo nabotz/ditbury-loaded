@@ -34,8 +34,10 @@ function standAtHelm(body, car, time) {
 }
 
 export function syncAndreiBody(body, p, time) {
-  const onBike = p.mode === 'car' && p.car?.spec.bike;
-  const onBoat = p.mode === 'car' && p.car?.spec.boat;
+  // booleans on purpose: three.js only hides an object whose `visible` is exactly false, so an
+  // `undefined` from `spec.bike` on an ordinary car left him standing at the driver's door
+  const onBike = p.mode === 'car' && !!p.car?.spec.bike;
+  const onBoat = p.mode === 'car' && !!p.car?.spec.boat;
   body.root.visible = p.mode === 'foot' || p.mode === 'entering' || onBike || onBoat;
   if (!body.root.visible) return;
   if (onBike) return rideBike(body, p.car, time);

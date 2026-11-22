@@ -145,8 +145,10 @@ export function buildActivityProps(city) {
   const glowMats = [];
   group.add(gunShopMesh(glowMats));
   // the posters: one material per design, one for the torn ones
-  const designs = POSTER_COPY.map((c) => new THREE.MeshStandardMaterial({ map: posterTexture(c), roughness: 0.9 }));
-  const torn = new THREE.MeshStandardMaterial({ map: tornTexture(), roughness: 0.95, transparent: true });
+  // 5 cm off the wall: pulled forward in depth too, so they never flicker into the plaster far off
+  const onWall = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 };
+  const designs = POSTER_COPY.map((c) => new THREE.MeshStandardMaterial({ map: posterTexture(c), roughness: 0.9, ...onWall }));
+  const torn = new THREE.MeshStandardMaterial({ map: tornTexture(), roughness: 0.95, transparent: true, ...onWall });
   const sheet = new THREE.PlaneGeometry(1.25, 1.75);
   const posters = planPosters(city).map((plan) => {
     const mesh = new THREE.Mesh(sheet, designs[plan.design]);

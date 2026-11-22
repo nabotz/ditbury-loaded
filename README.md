@@ -1,0 +1,129 @@
+# Ditbury Loaded
+
+An open-world crime comedy in the browser. Ditbury is a sunny tropical bay city that has handed itself over to an AI: robotaxis, police drones and a coin, all run by DitburyOS. Andrei was the best rideshare driver in town (rated 4.99) until a push notification fired him. His old friend Charles, a laid-off HYPERFLOP engineer who now runs a tow yard and chop shop, knows exactly where the system is weak.
+
+Everything in the game was made for it: the city, the people, the cars and boats, the textures, the HUD, the story, the radio songs and the sound effects. It is plain JavaScript on three.js, with no build step. Ditbury, its companies and its people are invented; any likeness to real ones is satire of a type, not of anyone.
+
+## Running it
+
+You need Node 22 or newer and a desktop browser with WebGL 2 (Chrome is what it was built and tested on).
+
+```sh
+node serve.ts --port 8123
+```
+
+Open <http://localhost:8123>. Browsers keep sound off until you do something, so the radio and the effects start with your first key press or click.
+
+`serve.ts` is a tiny static server for `game/`, with no dependencies. Any static server works, as long as it serves `.ogg` and `.mp3` files with audio MIME types.
+
+## Controls
+
+| Key | On foot | In a vehicle |
+| --- | --- | --- |
+| W A S D / arrows | walk | drive, steer |
+| Shift | sprint | |
+| Space | jump | handbrake |
+| Mouse | look around | look around (the camera swings back behind you) |
+| Left click | punch or shoot | |
+| Right click | aim (soft lock on the nearest target) | |
+| 1–4, Q, R | pick a weapon, next weapon, reload | |
+| Q | | next radio station, then off |
+| F | get in, carjack, hijack a robotaxi | get out |
+| E | shops, races, taxi duty, posters, hail a robotaxi | |
+| T | phone (Charles's texts) | phone |
+| C | | look back |
+| M | city map | city map |
+| Esc | pause, settings (mouse sensitivity, volume), save | |
+
+The game saves itself as you play (localStorage), and you can also save at the safehouse door in Old Ditbury.
+
+## The story
+
+Charles calls with eight jobs. The titles are cold; the city is not.
+
+1. **Final Shift.** Andrei's last rideshare shift, until the Glide app fires him mid-ride.
+2. **Cold Start.** Steal a Vortex GT from a Palm Heights villa for Charles's chop shop.
+3. **Paint Job.** Lift a car out of the DPD impound, lose the police, respray it at SprayDay.
+4. **Ghost Car.** Hijack HYPERFLOP's robotaxi prototype with DitburyOS drones on your tail.
+5. **Live Fire.** Crash the DitburyOS launch on Sunpier Beach. MADDOX SECURE shoot back.
+6. **Open Source.** Hack three of Preston's billboards against the clock, so the whole city reads his leaked chat.
+7. **Black Tie.** Take a speedboat to Preston's yacht party and lift the master keycard off his lanyard.
+8. **Kill Switch.** Break into the DitburyOS core at HYPERFLOP Tower, pull the plug, and escape at five stars.
+
+Then Radio Ditbury reads the news about Preston, Andrei and Charles open Human Taxi, the credits roll, and free roam carries on.
+
+## The city and its systems
+
+- **Five districts:** Old Ditbury (low-rise, the safehouse), Harborside (docks, cranes, Charles's yard), Downtown (glass towers, HYPERFLOP Tower), Sunpier Beach (neon hotels, boardwalk, pier, marina) and Palm Heights (hillside villas).
+- **Streets:** lane-following traffic with signals, Glide robotaxis that glitch, pedestrians who flee, carjacking, motorbikes and speedboats.
+- **Heat:** one to five stars. DPD cruisers chase and ram, officers shoot back and cuff you; DitburyOS drones join at three stars, roadblocks at four, the DPD Air One helicopter at five. A response list under the stars shows every unit and what it is doing. Lose them, or respray at SprayDay.
+- **Combat:** fists, the Bayline 9 pistol, the Wasp SMG, the Breaker 12 shotgun and a Kevlite vest; cover, flanking and headshots. No blood.
+- **Day and night:** a full day–night cycle with golden hour, neon and bloom at night, and a sea that reflects it.
+
+## Side activities and STREET REP
+
+- **Human Taxi** fares from the DitCab ranks (any car after the finale), with tips for quick, clean rides.
+- **Street races:** SUNPIER SPRINT, HARBOR LOOP and PALM HEIGHTS CLIMB against LUGNUT LULU, VEX and DJ TORQUE.
+- **Charles's export list:** eight models to steal and deliver without heat.
+- **Preston posters:** 24 to tear down across the city.
+- **Ricochet Rick's** on the docks sells guns, rounds and vests. **Charles's workshop** fits ENGINE TUNE, ARMOUR PLATING and GRIP KIT to whatever you drive.
+
+Every job and activity earns STREET REP. There are six levels, from NOBODY to KING OF DITBURY, and each one comes with a perk.
+
+## Radio and sound
+
+Three stations play in any vehicle, each with a host, links and ads shown as subtitles, and each runs on the game clock, so tuning in lands mid-song:
+
+- **WAVE 88.1**, Sunpier synthwave, with STARLA NIGHT
+- **RITMO 104.5**, Latin pop and reggaeton, with DJ COCO FUEGO
+- **BLOCK 97.3**, hip-hop and trap, with MC LOW BATTERY
+
+**Songs.** The nine songs and their lyrics were written for the game and generated locally with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT licence) in ComfyUI. They live in `game/audio/radio/`.
+
+**Sound effects.** The guns, punches, crashes, the explosion, doors, footsteps, the horn and the loops (car, motorbike and outboard engines, tyres, the DPD siren, Air One's rotor, the drone whine) were generated for the game with Stable Audio 3 Small SFX, run locally in ComfyUI. They were then trimmed, levelled and made into seamless loops. That model is released under the [Stability AI Community License](https://stability.ai/license), which leaves the generated audio to its maker. Powered by Stability AI. The files are in `game/audio/sfx/`. The game pitches the engine loop with the revs of a five-speed box. The HUD's small stings (cash, checkpoints, the race countdown, phone pings) are synthesised with WebAudio.
+
+## Layout
+
+```
+game/                 the whole game, served as static files
+  index.html          page, import map, HUD markup
+  styles/             HUD and menu styles
+  vendor/             three.js (three.module.min.js)
+  audio/radio/        the nine radio songs (MP3)
+  audio/sfx/          the recorded sound effects (Ogg Vorbis)
+  src/
+    main.js           wires everything together and runs the frame loop
+    core/             fixed-step loop, game state, input, seeded random numbers
+    game/             the simulation step and hospital respawn
+    world/            the city generator, roads, buildings, the bay, landmarks, signs, the marina
+    render/           sky and day–night, post-processing (bloom), sea, cameras, effects
+    actors/           the low-poly people and their animation
+    player/           Andrei on foot, at the wheel, and his body in the scene
+    vehicles/         car, bike and boat models and physics, getting in and carjacking
+    ai/               traffic, robotaxis, pedestrians, police, drones, Air One, roadblocks, MADDOX SECURE
+    combat/           weapons, aiming, ballistics, cover and the police gunfight
+    systems/          wanted level, crimes, respray, save, progression, shops, upgrades
+    missions/         the mission runner and the eight jobs
+    story/            dialogue, the phone, the ending
+    activities/       Human Taxi, street races, the export list, posters
+    radio/            the stations and the broadcast clock
+    audio/            the sound engine, samples, engine, sirens, effects
+    ui/               HUD, minimap, map, phone, menus, credits
+    dev/              screenshot mode for the store shots
+main.ts               writes the entry's output and dossier (make.fun kit)
+serve.ts              local static server
+tools/                headless-Chrome play-tests and the screenshot taker (not part of the game)
+screenshots/          the four store screenshots
+```
+
+## Tests
+
+`tools/playtest.mjs` drives the game in headless Chrome. It presses keys through the game's input script and checks state along the way. Each phase of the build has a scenario in `tools/scenarios/`. For example, with the server running:
+
+```sh
+node tools/playtest.mjs tools/scenarios/p10-missions.mjs
+```
+
+## Licence
+
+The code is MIT licensed (see `LICENSE`). three.js is MIT licensed by its authors. The songs and sound effects were made for this game with the models named above, under their licences.

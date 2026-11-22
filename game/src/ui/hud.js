@@ -114,7 +114,7 @@ export function createHud(root, cityMap) {
       prompt.update(view.prompt);
       activity.update(view.activity, view.phone.mode !== 'hidden');
       shop.update(view.activity.shop);
-      radio.update(view.radio, !!car);
+      radio.update(view.radio, !!car, view.phone.mode !== 'hidden');
     },
   };
 }

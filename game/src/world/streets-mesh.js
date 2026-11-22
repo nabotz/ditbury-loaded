@@ -10,6 +10,18 @@ import { BOARDWALK, BEACH, DOCK, EAST_SHORE } from './ground.js';
 
 const POOL_COLOURS = new Set(['#36c3d6', '#3fc9e0', '#4fb9d8']);
 
+// Depth offsets for layers that lie a few centimetres over each other, seen from far off on the
+// title fly-over: the land under the city is pushed back, roads and kerbs stay put, and each layer
+// laid on top (lot ground, lawns and yards, zebras, pools) is pulled forward one rung more. Units
+// as well as factor, because a slope-only offset does nothing for a face seen straight on.
+const DEPTH_LADDER = {
+  under: { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 },
+  lots: { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 },
+  patches: { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 },
+  zebra: { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 },
+  pools: { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 },
+};
+
 export function buildStreetMeshes(city) {
   const group = new THREE.Group();
   const road = new GeometryBuilder();
@@ -17,6 +29,7 @@ export function buildStreetMeshes(city) {
   const zebra = new GeometryBuilder();
   const walks = new GeometryBuilder();
   const lots = new GeometryBuilder();
+  const patches = new GeometryBuilder(); // lawns, yards, car parks laid 1 cm over a lot
   const pools = new GeometryBuilder();
 
   // straight road between two crossings: u across the 14 m, v along in 12 m repeats
@@ -59,7 +72,7 @@ export function buildStreetMeshes(city) {
     for (const [x, z, w, d] of ring) walks.box(x, CURB_HEIGHT / 2, z, w, CURB_HEIGHT, d, '#ffffff', { uvFor: tile });
     lots.flat(b.cx, CURB_HEIGHT, b.cz, LOT_HALF * 2, LOT_HALF * 2, b.ground, 8);
   }
-  for (const f of city.flats) (POOL_COLOURS.has(f.color) ? pools : lots).flat(f.x, f.y, f.z, f.w, f.d, f.color, 8);
+  for (const f of city.flats) (POOL_COLOURS.has(f.color) ? pools : patches).flat(f.x, f.y, f.z, f.w, f.d, f.color, 8);
 
   const mk = (builder, material, { shadow = true, name } = {}) => {
     const mesh = new THREE.Mesh(builder.build(), material);
@@ -70,12 +83,13 @@ export function buildStreetMeshes(city) {
   };
   mk(road, new THREE.MeshStandardMaterial({ map: roadTexture(), roughness: 0.92 }), { name: 'roads' });
   mk(crossings, new THREE.MeshStandardMaterial({ map: asphaltTexture(), roughness: 0.92 }), { name: 'crossings' });
-  const zebraMesh = mk(zebra, new THREE.MeshStandardMaterial({ map: crosswalkTexture(), transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }), { name: 'crosswalks' });
+  const zebraMesh = mk(zebra, new THREE.MeshStandardMaterial({ map: crosswalkTexture(), transparent: true, roughness: 0.8, ...DEPTH_LADDER.zebra }), { name: 'crosswalks' });
   zebraMesh.renderOrder = 1;
   mk(walks, new THREE.MeshStandardMaterial({ map: pavementTexture(), roughness: 0.85 }), { name: 'sidewalks' }).castShadow = false;
   const noise = groundNoiseTexture();
-  mk(lots, new THREE.MeshStandardMaterial({ map: noise, vertexColors: true, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 }), { name: 'lots' });
-  mk(pools, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.2, polygonOffset: true, polygonOffsetFactor: -3 }), { name: 'pools' });
+  mk(lots, new THREE.MeshStandardMaterial({ map: noise, vertexColors: true, roughness: 0.95, ...DEPTH_LADDER.lots }), { name: 'lots' });
+  if (!patches.empty) mk(patches, new THREE.MeshStandardMaterial({ map: noise, vertexColors: true, roughness: 0.95, ...DEPTH_LADDER.patches }), { name: 'lot-patches' });
+  mk(pools, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.05, metalness: 0.1, envMapIntensity: 1.2, ...DEPTH_LADDER.pools }), { name: 'pools' });
 
   // the land around the city, the dock apron, the boardwalk and the beach
   const land = new GeometryBuilder();
@@ -83,7 +97,8 @@ export function buildStreetMeshes(city) {
   land.box((EAST_SHORE - 1700) / 2, -2.06, (COAST_Z - 1700) / 2, EAST_SHORE + 1700, 4, COAST_Z + 1700, '#9fb768', {
     uvFor: (face, fw, fh) => [[0, 0], [fw / 10, 0], [fw / 10, fh / 10], [0, fh / 10]],
   });
-  mk(land, new THREE.MeshStandardMaterial({ map: groundNoiseTexture(4), vertexColors: true, roughness: 1 }), { name: 'outskirts' });
+  // its top lies 6 cm under every road of the city: pushed back so it never shows through them
+  mk(land, new THREE.MeshStandardMaterial({ map: groundNoiseTexture(4), vertexColors: true, roughness: 1, ...DEPTH_LADDER.under }), { name: 'outskirts' });
   const dock = new GeometryBuilder();
   dock.box((DOCK.x1 - 1700) / 2, -2, (COAST_Z + DOCK.z1) / 2, 1700, 4, DOCK.z1 - COAST_Z, '#b3ada2', {
     uvFor: (face, fw, fh) => [[0, 0], [fw / 8, 0], [fw / 8, fh / 8], [0, fh / 8]],

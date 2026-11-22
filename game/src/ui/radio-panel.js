@@ -13,9 +13,10 @@ export function createRadioPanel(root) {
   const artist = el.querySelector('.radio-artist');
   let last = '';
   return {
-    // view: radioView() or null; `seated`: Andrei is in a vehicle (OFF shows then)
-    update(view, seated) {
-      const key = view ? `${view.name}|${view.now.title}|${view.now.artist}` : seated ? 'off' : '';
+    // view: radioView() or null; `seated`: Andrei is in a vehicle (OFF shows then); `covered`:
+    // the phone is up in the same corner, so the panel steps aside until it is put away
+    update(view, seated, covered = false) {
+      const key = covered ? '' : view ? `${view.name}|${view.now.title}|${view.now.artist}` : seated ? 'off' : '';
       if (key === last) return;
       last = key;
       el.style.display = key ? 'block' : 'none';

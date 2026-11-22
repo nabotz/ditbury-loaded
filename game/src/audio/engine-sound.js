@@ -1,9 +1,9 @@
-// What Andrei hears of his own wheels and feet: the engine of whatever he drives, its pitch from
-// the revs of a five-speed box (the revs climb through each gear and drop at every change), a
-// rougher note for the Zipline's single cylinder and a buzzing outboard on a Riptide; tyres that
-// squeal when the car slides or the handbrake is on; and on foot, a footstep on each stride,
-// heavier when he sprints.
-import { heldVoice, steer, noiseBurst } from './sound-engine.js';
+// What Andrei hears of his own wheels and feet: the recorded engine loop of whatever he drives
+// (a car, the Zipline 600's single cylinder, the Riptide's outboard), pitched by the revs of a
+// five-speed box (the revs climb through each gear and drop at every change) and brighter on the
+// throttle; a tyre-screech loop that rises when the car slides or the handbrake is on; and on
+// foot, a footstep on each stride, left and right a touch apart, heavier when he sprints.
+import { playSample, loopVoice, steerLoop, wobble } from './sample-bank.js';
 
 const GEARS = [0, 0.16, 0.32, 0.52, 0.74, 1.01]; // share of top speed where each gear runs out
 const IDLE = 0.18;
@@ -18,42 +18,43 @@ export function revsAt(speed, top) {
   return { gear, revs: gear === 1 ? IDLE + (1 - IDLE) * t : 0.45 + 0.55 * t };
 }
 
-export function createEngineSound() {
-  return { voices: null, lastPhase: 0 };
-}
+// Each engine loop was recorded at a steady middle rpm: playback rate at idle and at the red line.
+const ENGINE_NOTES = {
+  car: { sample: 'engine', idleRate: 0.62, topRate: 1.45, level: 0.42 },
+  bike: { sample: 'bike', idleRate: 0.7, topRate: 1.6, level: 0.4 },
+  boat: { sample: 'outboard', idleRate: 0.7, topRate: 1.35, level: 0.42 },
+};
 
-function voicesFor(s) {
-  return {
-    low: heldVoice(s, { type: 'sawtooth', freq: 60, filter: 700 }),
-    high: heldVoice(s, { type: 'square', freq: 120, filter: 1200 }),
-    tyres: heldVoice(s, { noise: true, filter: 2600 }),
-  };
+export function createEngineSound() {
+  return { voices: null, lastStep: 0 };
 }
 
 export function updateEngineSound(s, eng, state) {
   if (!s.ready()) return;
-  eng.voices ??= voicesFor(s);
-  const v = eng.voices;
+  const v = (eng.voices ??= {
+    car: loopVoice('engine'), bike: loopVoice('bike'), boat: loopVoice('outboard'), tyres: loopVoice('tyres'),
+  });
   const p = state.player;
   const car = p.mode === 'car' ? p.car : null;
   const live = car && car.health > 0 && state.phase === 'play';
-  if (!live) {
-    steer(s, v.low, 0); steer(s, v.high, 0); steer(s, v.tyres, 0);
-  } else {
+  const kind = live ? (car.spec.boat ? 'boat' : car.spec.bike ? 'bike' : 'car') : null;
+  for (const k of Object.keys(ENGINE_NOTES)) {
+    if (k !== kind) { steerLoop(s, v[k], 0); continue; }
+    const note = ENGINE_NOTES[k];
     const { revs } = revsAt(car.forward, car.spec.top);
     const throttle = car.controls.throttle;
-    const kind = car.spec.boat ? 'boat' : car.spec.bike ? 'bike' : 'car';
-    const base = { car: 38, bike: 62, boat: 48 }[kind];
-    const f = base + revs * { car: 120, bike: 190, boat: 140 }[kind];
-    steer(s, v.low, 0.16 + throttle * 0.14, f, 400 + revs * 1400);
-    steer(s, v.high, kind === 'bike' ? 0.09 : 0.05 + throttle * 0.05, f * (kind === 'boat' ? 2.98 : 2.01), 900 + revs * 2000);
-    const slide = car.spec.boat ? 0 : Math.max(0, Math.abs(car.lateral) - 2.5) / 6 + (car.controls.handbrake && Math.abs(car.forward) > 5 ? 0.4 : 0);
-    steer(s, v.tyres, Math.min(0.22, slide * 0.3), 1, 2200 + Math.min(1, slide) * 1800);
+    const rate = note.idleRate + (note.topRate - note.idleRate) * (revs - IDLE) / (1 - IDLE);
+    steerLoop(s, v[k], note.level * (0.7 + throttle * 0.3), rate, 1400 + revs * 5000 + throttle * 3000);
   }
+  const slide = live && !car.spec.boat
+    ? Math.max(0, Math.abs(car.lateral) - 2.5) / 6 + (car.controls.handbrake && Math.abs(car.forward) > 5 ? 0.4 : 0)
+    : 0;
+  steerLoop(s, v.tyres, Math.min(0.45, slide * 0.55), 0.92 + Math.min(1, slide) * 0.16);
   // footsteps: a stride is half a turn of the walk cycle
-  if (p.mode === 'foot' && state.phase === 'play' && p.speed > 0.6) {
-    const step = Math.floor(p.phase / Math.PI);
-    if (step !== eng.lastPhase) noiseBurst(s, 'street', { freq: p.sprinting ? 700 : 500, decay: 0.06, gain: p.sprinting ? 0.35 : 0.22 });
-    eng.lastPhase = step;
-  } else eng.lastPhase = Math.floor(p.phase / Math.PI);
+  const step = Math.floor(p.phase / Math.PI);
+  if (p.mode === 'foot' && state.phase === 'play' && p.speed > 0.6 && step !== eng.lastStep) {
+    const foot = step % 2 ? 1.05 : 0.95;
+    playSample(s, 'street', 'footstep', { gain: p.sprinting ? 0.55 : 0.36, rate: foot * wobble(0.05), cutoff: p.sprinting ? 0 : 6000 });
+  }
+  eng.lastStep = step;
 }

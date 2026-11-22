@@ -1,24 +1,20 @@
 // One-shot sounds for what just happened this step, read from the same events the feed reads:
-// each gun has its own report (the Bayline 9's crack, the Wasp's rattle, the Breaker 12's boom),
-// crashes thud by impact, horns honk, doors clunk, cash rings up, posters rip, drones pop, Air One
-// explodes, and the story and the side activities get their stings (mission passed, a star
-// gained, checkpoint chimes, the race countdown). Loudness falls off with distance from Andrei.
+// each gun fires its own recorded report (the Bayline 9's crack, the Wasp's snap, the Breaker
+// 12's boom), crashes crunch by impact, cars explode, horns honk, doors thunk, punches land,
+// posters rip and drones spark out of the sky. Far sounds are quieter and duller. The story and
+// the side activities get short synthesised stings: mission passed, a star gained, checkpoint
+// chimes, the race countdown, cash.
 import { tone, noiseBurst, distanceGain } from './sound-engine.js';
+import { playSample, distanceCutoff, wobble } from './sample-bank.js';
 
-const GUNS = {
-  pistol: (s, g) => {
-    noiseBurst(s, 'sfx', { filter: 'bandpass', freq: 2400, q: 0.8, decay: 0.12, gain: 0.9 * g });
-    tone(s, 'sfx', { type: 'square', f0: 180, f1: 60, decay: 0.09, gain: 0.35 * g });
-  },
-  smg: (s, g) => {
-    noiseBurst(s, 'sfx', { filter: 'bandpass', freq: 3200, q: 1, decay: 0.06, gain: 0.7 * g });
-    tone(s, 'sfx', { type: 'square', f0: 240, f1: 90, decay: 0.05, gain: 0.25 * g });
-  },
-  shotgun: (s, g) => {
-    noiseBurst(s, 'sfx', { filter: 'lowpass', freq: 1800, sweepTo: 300, decay: 0.45, gain: 1 * g });
-    tone(s, 'sfx', { type: 'sine', f0: 110, f1: 40, decay: 0.3, gain: 0.6 * g });
-  },
-};
+// Andrei's own gun is loudest and brightest; anyone else's falls off with distance.
+const GUN_SAMPLES = { pistol: 'pistol', smg: 'smg', shotgun: 'shotgun' };
+const GUN_LEVEL = { pistol: 0.75, smg: 0.6, shotgun: 0.95 };
+
+function gunshot(s, weapon, g) {
+  const kind = GUN_SAMPLES[weapon] ?? 'pistol';
+  playSample(s, 'sfx', kind, { gain: GUN_LEVEL[kind] * g, rate: wobble(0.05), cutoff: distanceCutoff(g) });
+}
 
 const chord = (s, notes, { step = 0.09, type = 'triangle', decay = 0.35, gain = 0.25 } = {}) => {
   notes.forEach((f, i) => tone(s, 'sfx', { type, f0: f, at: i * step, decay, gain }));
@@ -38,9 +34,19 @@ const STINGS = {
   ping: (s) => chord(s, [1175, 1568], { step: 0.08, type: 'sine', decay: 0.25, gain: 0.16 }),
 };
 
-function boom(s, g) {
-  noiseBurst(s, 'sfx', { filter: 'lowpass', freq: 900, sweepTo: 80, attack: 0.01, decay: 1.4, gain: 1 * g });
-  tone(s, 'sfx', { type: 'sine', f0: 70, f1: 30, decay: 1.1, gain: 0.8 * g });
+// A car goes up once, whether bullets or a crash finished it.
+const blownUp = new WeakSet();
+function blowUp(s, car, g) {
+  if (!car || blownUp.has(car)) return;
+  blownUp.add(car);
+  playSample(s, 'sfx', 'explosion', { gain: g, rate: wobble(0.05), cutoff: distanceCutoff(g) });
+}
+
+function crash(s, impact, g) {
+  const heavy = impact > 9;
+  playSample(s, 'sfx', heavy ? 'crash-heavy' : 'crash-light', {
+    gain: Math.min(1, 0.25 + impact / 16) * g, rate: wobble(0.06), cutoff: distanceCutoff(g),
+  });
 }
 
 export function playEventSounds(s, events, listener) {
@@ -48,22 +54,22 @@ export function playEventSounds(s, events, listener) {
   const near = (e) => (e.x === undefined ? 1 : distanceGain(listener, e.x, e.z));
   for (const e of events) {
     switch (e.type) {
-      case 'gunshot': (GUNS[e.weapon] ?? GUNS.pistol)(s, e.byPlayer ? 0.9 : near(e) * 0.8); break;
-      case 'crash': {
-        const g = Math.min(1, e.impact / 14) * near(e);
-        noiseBurst(s, 'sfx', { filter: 'lowpass', freq: 500 + e.impact * 60, decay: 0.25 + e.impact * 0.02, gain: g });
-        tone(s, 'sfx', { type: 'sine', f0: 90, f1: 45, decay: 0.2, gain: g * 0.7 });
+      case 'gunshot': gunshot(s, e.weapon, e.byPlayer ? 1 : near(e) * 0.85); break;
+      case 'crash':
+        crash(s, e.impact, near(e));
+        for (const c of [e.car, e.other]) if (c && c.health <= 0 && !c.spec.boat) blowUp(s, c, near(e));
         break;
-      }
-      case 'honk': tone(s, 'sfx', { type: 'square', f0: 392, decay: 0.35, attack: 0.02, gain: 0.12 * near(e) }); tone(s, 'sfx', { type: 'square', f0: 494, decay: 0.35, attack: 0.02, gain: 0.1 * near(e) }); break;
-      case 'pedHit': case 'officerHit': noiseBurst(s, 'sfx', { freq: 400, decay: 0.12, gain: 0.6 * near(e) }); break;
-      case 'personHit': if (e.how === 'punch') noiseBurst(s, 'sfx', { freq: 300, decay: 0.1, gain: 0.7 * near(e) }); break;
-      case 'enterCar': case 'exitCar': noiseBurst(s, 'sfx', { filter: 'bandpass', freq: 220, q: 2, decay: 0.12, gain: 0.5 }); break;
-      case 'reloading': noiseBurst(s, 'sfx', { filter: 'highpass', freq: 3000, decay: 0.04, gain: 0.3 }); noiseBurst(s, 'sfx', { filter: 'highpass', freq: 2500, at: 0.35, decay: 0.05, gain: 0.35 }); break;
+      case 'honk': playSample(s, 'sfx', 'horn', { gain: 0.45 * near(e), rate: wobble(0.08) }); break;
+      // a car into a person is a dull body thump; a fist is the same thump, brighter
+      case 'pedHit': case 'officerHit': playSample(s, 'sfx', 'punch', { gain: 0.8 * near(e), rate: 0.8 * wobble(0.05), cutoff: 2500 }); break;
+      case 'personHit': if (e.how === 'punch') playSample(s, 'sfx', 'punch', { gain: 0.85 * near(e), rate: wobble(0.07) }); break;
+      case 'enterCar': case 'exitCar': playSample(s, 'sfx', 'door', { gain: 0.6, rate: wobble(0.04) }); break;
+      case 'reloading': playSample(s, 'sfx', 'reload', { gain: 0.55 }); break;
       case 'dryFire': tone(s, 'sfx', { type: 'square', f0: 2200, decay: 0.02, gain: 0.15 }); break;
-      case 'carWrecked': case 'heliCrash': boom(s, near(e)); break;
-      case 'droneDown': noiseBurst(s, 'sfx', { filter: 'highpass', freq: 1500, decay: 0.3, gain: 0.5 * near(e) }); break;
-      case 'roadblockSmashed': boom(s, 0.6); break;
+      case 'carWrecked': blowUp(s, e.car, near(e)); break;
+      case 'heliCrash': playSample(s, 'sfx', 'explosion', { gain: near(e), rate: 0.85, cutoff: distanceCutoff(near(e)) }); break;
+      case 'droneDown': playSample(s, 'sfx', 'drone-down', { gain: 0.7 * near(e), rate: wobble(0.06) }); break;
+      case 'roadblockSmashed': playSample(s, 'sfx', 'crash-heavy', { gain: 0.9 }); break;
       case 'wantedUp': STINGS.star(s); break;
       case 'heatLost': STINGS.calm(s); break;
       case 'busted': case 'flatlined': case 'missionFailed': case 'fareLost': case 'raceLost': STINGS.failed(s); break;
@@ -71,7 +77,7 @@ export function playEventSounds(s, events, listener) {
       case 'raceFinished': (e.place === 1 ? STINGS.passed : STINGS.chime)(s); break;
       case 'fareDone': case 'exported': case 'shopBought': case 'resprayed': STINGS.cash(s); break;
       case 'pickup': case 'raceCheckpoint': STINGS.chime(s); break;
-      case 'posterTorn': noiseBurst(s, 'sfx', { filter: 'highpass', freq: 2500, sweepTo: 6000, attack: 0.01, decay: 0.35, gain: 0.45 }); STINGS.cash(s); break;
+      case 'posterTorn': playSample(s, 'sfx', 'rip', { gain: 0.7, rate: wobble(0.08) }); STINGS.cash(s); break;
       case 'raceStart': [0, 1, 2].forEach((i) => tone(s, 'sfx', { type: 'square', f0: 660, at: i, decay: 0.16, gain: 0.16 })); break;
       case 'raceGo': STINGS.go(s); break;
       case 'repLevel': STINGS.level(s); break;
@@ -82,7 +88,7 @@ export function playEventSounds(s, events, listener) {
   }
 }
 
-// The phone: a ping for a new text, a ring while a call connects.
+// The phone: a ping for a new text, a ring while a call connects (with a little line hiss).
 export function phoneSounds(s, phone, memo) {
   if (!s.ready()) return;
   if (phone.texts.length !== memo.texts || phone.texts.at(-1)?.time !== memo.last) {
@@ -93,5 +99,6 @@ export function phoneSounds(s, phone, memo) {
   if (phone.call && phone.call !== memo.call) {
     memo.call = phone.call;
     [0, 0.45].forEach((at) => { tone(s, 'sfx', { type: 'sine', f0: 880, at, decay: 0.3, gain: 0.14 }); tone(s, 'sfx', { type: 'sine', f0: 1100, at, decay: 0.3, gain: 0.1 }); });
+    noiseBurst(s, 'sfx', { filter: 'bandpass', freq: 2400, q: 1.5, at: 0.9, decay: 0.3, gain: 0.05 });
   }
 }

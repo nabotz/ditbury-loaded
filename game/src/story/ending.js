@@ -49,6 +49,12 @@ export const CREDITS = [
   ['line', 'The city of Ditbury, its streets, people, cars, boats, signs and every line of code'],
   ['line', 'were made for this game, in three.js.'],
   ['gap'],
+  ['head', 'ON THE RADIO'],
+  ['line', 'WAVE 88.1 · RITMO 104.5 · BLOCK 97.3: nine songs written for Ditbury, made with ACE-Step 1.5'],
+  ['head', 'SOUND EFFECTS'],
+  ['line', 'Guns, crashes, engines, sirens and rotors made for Ditbury with Stable Audio 3 Small SFX'],
+  ['line', 'Powered by Stability AI'],
+  ['gap'],
   ['head', 'HUMAN TAXI IS OPEN · FREE ROAM CONTINUES'],
   ['line', 'Press Enter to keep driving'],
 ];

@@ -22,6 +22,20 @@ export function createChaseCamera(camera) {
 
   cam.addShake = (amount) => { cam.shake = Math.min(1.2, cam.shake + amount); };
 
+  // A kick for what Andrei feels: his own crashes by impact, a shotgun in his hands, hits he
+  // takes, and any explosion close enough to feel.
+  cam.shakeForEvents = (events, p) => {
+    for (const e of events) {
+      if (e.type === 'crash' && (e.car?.driver === 'player' || e.other?.driver === 'player')) cam.addShake(Math.min(0.9, e.impact * 0.045));
+      else if (e.type === 'gunshot' && e.byPlayer) cam.addShake(e.weapon === 'shotgun' ? 0.35 : e.weapon === 'smg' ? 0.05 : 0.1);
+      else if (e.type === 'playerHurt') cam.addShake(Math.min(0.5, 0.12 + e.damage * 0.02));
+      else if ((e.type === 'carWrecked' || e.type === 'heliCrash') && e.x !== undefined) {
+        const d = Math.hypot(e.x - p.x, e.z - p.z);
+        if (d < 60) cam.addShake(1.1 * (1 - d / 60));
+      }
+    }
+  };
+
   // `target` is {x, y, z, heading, speed, gun, aiming}; `inCar` picks the rig; mouse deltas are
   // in pixels.
   cam.update = (target, inCar, mouse, lookBack, collision, dt) => {

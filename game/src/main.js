@@ -26,6 +26,7 @@ import { createMarkers } from './render/markers.js';
 import { syncScene } from './render/scene-sync.js';
 import { createWeaponProps } from './render/weapon-models.js';
 import { createCombatEffects } from './render/combat-effects.js';
+import { createVehicleEffects } from './render/vehicle-effects.js';
 import { createDroneArt } from './render/drone-models.js';
 import { createHelicopterArt } from './render/helicopter-model.js';
 import { createPostProcess } from './render/post-process.js';
@@ -57,7 +58,16 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.getElementById('world-view').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 4000);
+// The near plane sets the depth precision: 0.4 m in play, so the camera can press in behind
+// Andrei against a wall, but 5 m on the high title fly-over, where the thin layers of road, kerb,
+// lawn and pool 500 m away flickered through each other at 0.3 m.
+const NEAR_PLANE = { title: 5, play: 0.4 };
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, NEAR_PLANE.play, 4000);
+function setNearPlane(near) {
+  if (camera.near === near) return;
+  camera.near = near;
+  camera.updateProjectionMatrix();
+}
 // the city's meshes are set dressing, loaded after the rules of the game
 const { buildCityScene } = await import('./world/city-scene.js');
 const world = buildCityScene(scene, renderer, seed);
@@ -66,7 +76,7 @@ const sim =createSimulation(scene, world, seed, { build: buildCarMesh, sync: syn
 const { state } = sim;
 const input = createInput(renderer.domElement);
 const cam = createChaseCamera(camera);
-const art = { andrei: createAndreiBody(scene), weapons: createWeaponProps(scene), effects: createCombatEffects(scene), drones: createDroneArt(scene), helicopter: createHelicopterArt(scene) };
+const art = { andrei: createAndreiBody(scene), weapons: createWeaponProps(scene), effects: createCombatEffects(scene), drones: createDroneArt(scene), helicopter: createHelicopterArt(scene), vehicleFx: createVehicleEffects(scene) };
 const cityMap = paintCityMap(world.city);
 const hud = createHud(document.getElementById('hud-root'), cityMap);
 const resultCard = createResultCard(document.body);
@@ -255,6 +265,8 @@ function step(dt) {
     if (state.phase === 'play') {
       feedForEvents(hud.feed, state.events, state.time);
       playEventSounds(sound, state.events, state.player);
+      art.vehicleFx.onEvents(state.events);
+      cam.shakeForEvents(state.events, state.player);
       stepSaving(state, safehouse, dt, onSaved);
       // in a vehicle, Q (the next-weapon key on foot) turns the radio dial
       const seated = state.player.mode === 'car' || state.player.mode === 'passenger';
@@ -277,12 +289,13 @@ function step(dt) {
 }
 
 let lastFrame = performance.now();
-const api = { ready: false, shotReady: false, fixedFrames: false, sim, state, world, input, cam, hud, camera, renderer, scene, title, pause, mapUi, newGame, openMap, pauseGame, radio, sound };
+const api = { ready: false, shotReady: false, fixedFrames: false, sim, state, world, input, cam, hud, camera, renderer, scene, title, pause, mapUi, newGame, openMap, pauseGame, radio, sound, engineSound, sirenSounds };
 
 // The camera follows Andrei (or flies over the city on the title screen); its centre ray is the
 // crosshair the next simulation step aims along.
 function updateCamera(frameDt) {
   const p = state.player;
+  setNearPlane(state.phase === 'title' ? NEAR_PLANE.title : NEAR_PLANE.play);
   if (state.phase === 'title') flyoverCamera(camera, state.time, hyperflop);
   else if (!api.cameraOverride) {
     const gun = p.mode === 'foot' && p.arsenal.current !== 'fists';
@@ -298,6 +311,9 @@ function render() {
   world.sky.fogScale = state.phase === 'title' ? 2.4 : 1;
   updateCamera(frameDt);
   syncScene(sim, art);
+  // skids, smoke, sparks and fire move only while the city does (not under the pause menu)
+  const running = state.phase === 'play' || state.phase === 'title' || state.phase === 'result';
+  art.vehicleFx.update(sim, running ? frameDt : 0, renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
   setCarLightsGlow(world.sky.glow);
   art.andrei.root.visible &&= state.phase !== 'title';
   const story = storyView(sim);
