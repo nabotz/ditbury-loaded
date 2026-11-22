@@ -26,9 +26,10 @@ export function createChaseCamera(camera) {
   // takes, and any explosion close enough to feel.
   cam.shakeForEvents = (events, p) => {
     for (const e of events) {
-      if (e.type === 'crash' && (e.car?.driver === 'player' || e.other?.driver === 'player')) cam.addShake(Math.min(0.9, e.impact * 0.045));
-      else if (e.type === 'gunshot' && e.byPlayer) cam.addShake(e.weapon === 'shotgun' ? 0.35 : e.weapon === 'smg' ? 0.05 : 0.1);
-      else if (e.type === 'playerHurt') cam.addShake(Math.min(0.5, 0.12 + e.damage * 0.02));
+      // a real hit only: kerbs, scrapes and nudges in traffic do not move the camera
+      if (e.type === 'crash' && e.impact >= 6 && (e.car?.driver === 'player' || e.other?.driver === 'player')) cam.addShake(Math.min(0.8, (e.impact - 4) * 0.06));
+      else if (e.type === 'gunshot' && e.byPlayer && e.weapon === 'shotgun') cam.addShake(0.3);
+      else if (e.type === 'playerHurt') cam.addShake(Math.min(0.4, 0.1 + e.damage * 0.015));
       else if ((e.type === 'carWrecked' || e.type === 'heliCrash') && e.x !== undefined) {
         const d = Math.hypot(e.x - p.x, e.z - p.z);
         if (d < 60) cam.addShake(1.1 * (1 - d / 60));
@@ -96,9 +97,13 @@ export function createChaseCamera(camera) {
     r.dx = cam.look.x - cam.pos.x; r.dy = cam.look.y - cam.pos.y; r.dz = cam.look.z - cam.pos.z;
     const rl = Math.hypot(r.dx, r.dy, r.dz) || 1;
     r.dx /= rl; r.dy /= rl; r.dz /= rl;
-    cam.shake *= Math.exp(-dt * 5);
-    const s = cam.shake * 0.25;
-    camera.position.set(cam.pos.x + (Math.random() - 0.5) * s, cam.pos.y + (Math.random() - 0.5) * s, cam.pos.z + (Math.random() - 0.5) * s);
+    // a shake is a short, smooth sway that dies away (a fresh random offset every frame read as
+    // the whole car vibrating)
+    cam.shake *= Math.exp(-dt * 6);
+    cam.shakeTime = (cam.shakeTime ?? 0) + dt;
+    const s = cam.shake * 0.09;
+    const sway = cam.shakeTime;
+    camera.position.set(cam.pos.x + Math.sin(sway * 37) * s, cam.pos.y + Math.sin(sway * 29 + 1.3) * s, cam.pos.z + Math.sin(sway * 33 + 2.1) * s);
     camera.lookAt(cam.look);
     const fov = inCar ? Math.min(T.fovMax, T.fovBase + Math.abs(target.speed) * T.fovSpeed) : T.fovBase + (target.aiming ? T.aimFov : 0);
     if (Math.abs(camera.fov - fov) > 0.05) {

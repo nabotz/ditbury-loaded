@@ -27,6 +27,7 @@ import { syncScene } from './render/scene-sync.js';
 import { createWeaponProps } from './render/weapon-models.js';
 import { createCombatEffects } from './render/combat-effects.js';
 import { createVehicleEffects } from './render/vehicle-effects.js';
+import { createFrameBlend } from './render/frame-blend.js';
 import { createDroneArt } from './render/drone-models.js';
 import { createHelicopterArt } from './render/helicopter-model.js';
 import { createPostProcess } from './render/post-process.js';
@@ -77,6 +78,7 @@ const { state } = sim;
 const input = createInput(renderer.domElement);
 const cam = createChaseCamera(camera);
 const art = { andrei: createAndreiBody(scene), weapons: createWeaponProps(scene), effects: createCombatEffects(scene), drones: createDroneArt(scene), helicopter: createHelicopterArt(scene), vehicleFx: createVehicleEffects(scene) };
+const blend = createFrameBlend();
 const cityMap = paintCityMap(world.city);
 const hud = createHud(document.getElementById('hud-root'), cityMap);
 const resultCard = createResultCard(document.body);
@@ -260,6 +262,7 @@ function onSaved(kind) {
 function step(dt) {
   if (state.phase === 'play' || state.phase === 'title') {
     if (state.phase === 'title') input.script = {};
+    blend.remember(sim);
     sim.step(input, cam.yaw, dt, cam.ray);
     if (state.phase === 'title') input.script = null;
     if (state.phase === 'play') {
@@ -304,7 +307,19 @@ function updateCamera(frameDt) {
   }
 }
 
-function render() {
+// A frame: everything that moves is drawn at its pose `alpha` of the way from the last step to
+// this one (render/frame-blend.js), then put back for the next step. Tests and screenshot mode
+// call it without an alpha and get the step exactly as it landed.
+function render(alpha) {
+  blend.pose(sim, alpha);
+  try {
+    drawFrame();
+  } finally {
+    blend.restore();
+  }
+}
+
+function drawFrame() {
   const now = performance.now();
   const frameDt = api.fixedFrames ? SIM_DT : Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
