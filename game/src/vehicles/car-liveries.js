@@ -40,10 +40,12 @@ export function carLiveries() {
       ctx.fillStyle = '#05232b'; ctx.font = 'bold 60px Impact, sans-serif'; ctx.fillText('GLIDE', 18, 70);
       ctx.font = 'bold 24px "Trebuchet MS", sans-serif'; ctx.fillText('no driver, no small talk', 200, 58);
     }, { repeat: false }),
+    // the Ghost's flank: its maker in white and its name in cyan on the black paint, a cyan rule under them
     ghostSide: canvasTexture(512, 96, (ctx, w, h) => {
-      ctx.fillStyle = '#e9edf2'; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#0b0f14'; ctx.font = 'bold 54px Impact, sans-serif'; ctx.fillText('HYPERFLOP', 14, 66);
-      ctx.fillStyle = '#22e3ff'; ctx.fillText('GHOST', 320, 66);
+      ctx.fillStyle = '#1b1f26'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#eef3f8'; ctx.font = 'bold 54px Impact, sans-serif'; ctx.fillText('HYPERFLOP', 14, 64);
+      ctx.fillStyle = '#22e3ff'; ctx.fillText('GHOST', 320, 64);
+      ctx.fillRect(14, 78, w - 28, 5);
     }, { repeat: false }),
     plates: PLATE_TEXT.map((text) => plate(text)),
     dpdPlate: plate('DPD 07', '#16213e'),

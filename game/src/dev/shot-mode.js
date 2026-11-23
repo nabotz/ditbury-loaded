@@ -118,7 +118,7 @@ const SHOTS = {
     sim.traffic.drivers.splice(sim.traffic.drivers.indexOf(ghost), 1);
     ghost.ai = null;
     sim.fleet.remove(ghost);
-    const car = putInCar(api, 'ghost', 1.75, 206, Math.PI, 29, '#e9edf2');
+    const car = putInCar(api, 'ghost', 1.75, 206, Math.PI, 29, '#1b1f26');
     run3.vars.ghost = car;
     run3.vars.taken = true;
     run3.cars.push(car);
@@ -168,7 +168,7 @@ const SHOTS = {
     sim.traffic.drivers.splice(sim.traffic.drivers.indexOf(ghost), 1);
     ghost.ai = null;
     sim.fleet.remove(ghost);
-    const car = putInCar(api, 'ghost', 314, 481.75, Math.PI / 2, 30, '#e9edf2');
+    const car = putInCar(api, 'ghost', 314, 481.75, Math.PI / 2, 30, '#1b1f26');
     job.vars.ghost = car;
     job.vars.taken = true;
     job.cars.push(car);
@@ -218,7 +218,7 @@ const SHOTS = {
       autopilot(api, car, (c) => ({ x: c.x + 30, z: 481.75 }));
       if (i === 2) Object.assign(wreck, { vx: Math.sin(wreckHeading) * 16, vz: Math.cos(wreckHeading) * 16, forward: 16 });
       // effects move only when a frame is drawn: the last stretch is drawn as it is played, so the
-      // fireball has swollen and the smoke is rising by the time the shot is taken
+      // fireball has swollen and is fading by the time the shot is taken
       if (i >= 20) api.render();
       // style points on the way: a cruiser skimmed, a stretch in the oncoming lane, a slide
       if (i === 20) addTrick(state, 'nearMissCop');
@@ -268,14 +268,14 @@ const SHOTS = {
     state.story.card = { kind: 'passed', title: 'PAINT JOB', lines: ['+$2,000', 'Story 3/8'], time: state.time - 1.2 };
     run(api, 20);
   },
-  // LIVE FIRE at sunset: Andrei in the aisle at the DitburyOS launch with the Wasp SMG, MADDOX
-  // SECURE firing from behind their black Veloras, the crowd scattering, Preston running off his
-  // own stage under the LED wall, the guard list and the objective.
+  // LIVE FIRE after dark: Andrei close in on a MADDOX SECURE guard with the Wasp SMG at the
+  // DitburyOS launch, both firing, the LED wall and the stage lights behind them, the crowd
+  // scattering, Preston running off his own stage, the guard list and the objective.
   liveFire(api) {
     const { sim } = api;
     const { state } = sim;
     const p = state.player;
-    state.hour = 17.85;
+    state.hour = 19.35;
     state.money = 6650;
     startJobAtYard(api, ['final-shift', 'cold-start', 'paint-job', 'ghost-car']);
     giveWeapon(p.arsenal, 'smg', 96);
@@ -299,9 +299,30 @@ const SHOTS = {
       api.input.script = { aim: 1, fire: i % 16 < 4 ? 1 : 0 };
     };
     run(api, 110, hipFire);
-    // stop on a frame with both sides' tracers in the air
-    const fresh = (by) => state.shots.some((s) => s.by === by && state.time - s.time < 0.05);
-    for (let i = 0; i < 300 && !(fresh('guard') && fresh('player')); i++) run(api, 1, () => hipFire(i));
+    // in close: two guards still fighting have fallen back to the crowd barrier in front of the
+    // stage, Andrei is ten metres off in the emptied audience with a fresh clip in the Wasp, so
+    // the LED wall and the stage lights are behind the men he is shooting at
+    const fighting = sim.security.guards.filter((g) => g.mode === 'gunfight');
+    const spots = [{ x: LAUNCH.x - 7, z: LAUNCH.barrierZ + 1.4 }, { x: LAUNCH.x + 3, z: LAUNCH.barrierZ + 1.8 }];
+    fighting.slice(0, 2).forEach((g, i) => Object.assign(g, spots[i], { vx: 0, vz: 0 }));
+    const target = fighting[0];
+    Object.assign(p, { x: LAUNCH.x - 3, z: LAUNCH.barrierZ - 6 });
+    p.y = groundHeight(p.x, p.z);
+    p.arsenal.clip.smg = 32;
+    const onTarget = (i) => {
+      if (target) {
+        api.cam.yaw = Math.atan2(target.x - p.x, target.z - p.z) - 0.06;
+        p.heading = api.cam.yaw;
+      }
+      api.cam.pitch = 0.04;
+      api.input.script = { aim: 1, fire: i % 12 < 5 ? 1 : 0 };
+    };
+    run(api, 24, onTarget);
+    // stop on a frame where the guard in his sights has just fired and Andrei is between bursts,
+    // so his own muzzle flash does not hide the man he is aiming at
+    const fresh = (by, s = 0.05, from = null) => state.shots.some((shot) => shot.by === by && state.time - shot.time < s
+      && (!from || Math.hypot(shot.x0 - from.x, shot.z0 - from.z) < 1.5));
+    for (let i = 0; i < 300 && !(fresh('guard', 0.05, target) && !fresh('player', 0.03)); i++) run(api, 1, () => onTarget(i));
   },
   // OPEN SOURCE passed on the Sunpier boulevard at dusk: every board along the beach shows
   // Preston's leaked chat, the job card with the pay and the story count, Charles's text, and

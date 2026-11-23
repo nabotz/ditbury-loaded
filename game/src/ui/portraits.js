@@ -20,7 +20,7 @@ const CAST = {
   OWNER: { look: { skin: '#b97a52', hair: '#121212', top: '#2fb38e', under: '#f4f4f4' }, hair: 'short' },
   'RADIO DITBURY': { icon: 'mic', label: 'NEWS' },
   DITBURYOS: { icon: 'drone' },
-  GHOST: { icon: 'car', paint: '#e9edf2' },
+  GHOST: { icon: 'car', paint: '#2a303a' },
   GLIDE: { icon: 'car', paint: '#13c6c6' },
 };
 

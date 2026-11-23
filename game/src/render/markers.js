@@ -22,11 +22,17 @@ export function createMarkers(scene) {
       scene.remove(marker.group);
       markers.splice(markers.indexOf(marker), 1);
     },
-    update(time) {
+    // `focus` is Andrei: a column is for finding a place from down the street, so it fades out as
+    // he closes in (gone within 8 m, whole from 22 m) and leaves the ring, which never hides a
+    // guard he is fighting or a door he is standing at
+    update(time, focus = null) {
       for (const m of markers) {
         const pulse = 0.5 + 0.5 * Math.sin(time * 3);
         m.group.children[0].scale.setScalar(0.9 + pulse * 0.2);
-        m.beamMat.opacity = 0.12 + pulse * 0.1;
+        const d = focus ? Math.hypot(m.group.position.x - focus.x, m.group.position.z - focus.z) : Infinity;
+        const near = Math.min(1, Math.max(0, (d - 8) / 14));
+        m.beamMat.opacity = (0.12 + pulse * 0.1) * near;
+        m.group.children[1].visible = near > 0;
       }
     },
   };

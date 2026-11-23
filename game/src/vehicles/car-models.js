@@ -276,10 +276,24 @@ export function buildCarMesh(type, paint) {
     }
   }
   if (type === 'ghost') {
+    // matte black with HYPERFLOP's cyan: the roof bar, light strips down both sills and across the
+    // tail, and a glow on the road under it, so the prototype is the car you look at in any chase
     for (const s of [-1, 1]) decal(body, liv.ghostSide, 2.4, 0.46, s * (W / 2 + 0.004), 0.5, -0.1, s * Math.PI / 2);
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.05, 0.18), new THREE.MeshBasicMaterial({ color: '#22e3ff', toneMapped: false }));
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.05, 0.18), GHOST_CYAN);
     bar.position.set(0, roof.y - 0.02, roof.z - 0.2);
     body.add(bar);
+    for (const s of [-1, 1]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.035, spec.wheelbase - 0.9), GHOST_CYAN);
+      strip.position.set(s * (W / 2 + 0.012), 0.4, 0);
+      body.add(strip);
+    }
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(W * 0.74, 0.03, 0.03), GHOST_CYAN);
+    tail.position.set(0, 0.34, shape.tailAt(0.34) - 0.02);
+    body.add(tail);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(W + 1.6, spec.length + 1.4).rotateX(-Math.PI / 2), underglowMaterial());
+    glow.position.y = 0.035;
+    glow.renderOrder = 2;
+    group.add(glow);
   }
   return { group, body, wheels, extras, paint, paintMesh, plates, plateText: null };
 }
@@ -293,6 +307,25 @@ function ownPlate(m, car) {
 }
 
 const TRIM_DARK = new THREE.MeshStandardMaterial({ color: '#15181c', roughness: 0.4, metalness: 0.4 });
+const GHOST_CYAN = new THREE.MeshBasicMaterial({ color: '#22e3ff', toneMapped: false });
+
+// A soft oval of cyan light on the road, added on top of it.
+let underglow = null;
+function underglowMaterial() {
+  underglow ??= new THREE.MeshBasicMaterial({
+    map: canvasTexture(128, 256, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.translate(w / 2, h / 2);
+      ctx.scale(1, h / w);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+      g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(0.55, 'rgba(255,255,255,0.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-w / 2, -w / 2, w, w);
+    }, { repeat: false }),
+    color: '#22e3ff', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  return underglow;
+}
 
 // A fresh coat from SprayDay: the body takes the new colour's shared material.
 export function repaintCarMesh(mesh, paint) {

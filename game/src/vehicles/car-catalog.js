@@ -45,11 +45,12 @@ export const CAR_CATALOG = {
     accel: 6.4, top: 40, brake: 16, reverse: 9, grip: 9, driftGrip: 1.3, steer: 0.56, drag: 0.001,
     paints: ['#f4f7f8'], robot: true,
   },
-  // HYPERFLOP's prototype, "GHOST": quick, quiet, and built with more sensors than bodywork
+  // HYPERFLOP's prototype, "GHOST": quick, quiet, and built with more sensors than bodywork; matte
+  // black with cyan light strips and an underglow (vehicles/car-models.js)
   ghost: {
     name: 'HYPERFLOP Ghost', length: 4.6, width: 2.0, height: 1.3, wheelbase: 2.75, wheelR: 0.36, mass: 1500,
     accel: 10.5, top: 60, brake: 18, reverse: 11, grip: 11, driftGrip: 1.6, steer: 0.54, drag: 0.0008,
-    paints: ['#e9edf2'], robot: true, toughness: 0.35,
+    paints: ['#1b1f26'], robot: true, toughness: 0.35,
   },
 };
 

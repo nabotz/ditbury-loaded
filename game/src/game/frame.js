@@ -169,7 +169,7 @@ export function createFrame(g, phases) {
     world.showStory(storyLooks(state.story));
     world.showPosters(state.progress.posters);
     world.showWantedNotice(state.wantedNotice);
-    markers.update(state.time);
+    markers.update(state.time, state.player);
     post.render(scene, camera);
     updateEngineSound(sound, g.engineSound, state);
     updateSirenSounds(sound, g.sirenSounds, sim, frameDt);

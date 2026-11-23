@@ -32,7 +32,7 @@ export const GHOST_CAR = {
     const tower = ctx.city.landmarks.hyperflop;
     const block = blockAt(tower.x, tower.z);
     const spot = loopStart(ctx.sim.fleet, block);
-    const ghost = ctx.spawnCar('ghost', spot.x, spot.z, spot.heading, '#e9edf2');
+    const ghost = ctx.spawnCar('ghost', spot.x, spot.z, spot.heading, '#1b1f26');
     ctx.sim.driveLaps(ghost, spot, block);
     ghost.ai.cruise = TEST_LOOP_CRUISE;
     ghost.ai.keep = true; // never recycled by the traffic system
@@ -53,7 +53,7 @@ export const GHOST_CAR = {
       marker: (ctx) => ctx.vars.ghost,
       enter(ctx) {
         ctx.call('CHARLES', [
-          ['CHARLES', 'HYPERFLOP is testing a robotaxi prototype round its tower. White, no windows. They call it Ghost.'],
+          ['CHARLES', 'HYPERFLOP is testing a robotaxi prototype round its tower. Black, cyan lights, no windows. They call it Ghost.'],
           ['CHARLES', 'I wrote its brakes, before they let me go. It stops for anyone in its lane. Every time.'],
           ['ANDREI', 'So I stand in the road.'],
           ['CHARLES', 'You stand in the road. Then you take it. It will scream for DitburyOS, so drive like you mean it.'],
