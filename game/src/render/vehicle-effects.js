@@ -107,7 +107,7 @@ export function createVehicleEffects(scene) {
   const explode = (x, y, z) => {
     for (let i = 0; i < 44; i++) {
       glow.spawn(x + spread(1.2), y + 0.8 + rand(), z + spread(1.2), spread(7), rand() * 7 + 1, spread(7), {
-        life: 0.6 + rand() * 0.6, size: [2.6, 8 + rand() * 3], colour: [4.2, 1.7 + rand() * 0.7, 0.45], gravity: -1.5, drag: 2.5,
+        life: 0.6 + rand() * 0.6, size: [2.6, 8 + rand() * 3], colour: [3.4, 1.05 + rand() * 0.6, 0.22], gravity: -1.5, drag: 2.5,
       });
     }
     for (let i = 0; i < 40; i++) {

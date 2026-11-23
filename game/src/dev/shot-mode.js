@@ -215,7 +215,10 @@ const SHOTS = {
     droneAt(api, 386, 481, 3);
     run(api, 46, (i) => {
       autopilot(api, car, (c) => ({ x: c.x + 30, z: 481.75 }));
-      if (i === 6) Object.assign(wreck, { vx: Math.sin(wreckHeading) * 16, vz: Math.cos(wreckHeading) * 16, forward: 16 });
+      if (i === 2) Object.assign(wreck, { vx: Math.sin(wreckHeading) * 16, vz: Math.cos(wreckHeading) * 16, forward: 16 });
+      // effects move only when a frame is drawn: the last stretch is drawn as it is played, so the
+      // fireball has swollen and the smoke is rising by the time the shot is taken
+      if (i >= 20) api.render();
       // style points on the way: a cruiser skimmed, a stretch in the oncoming lane, a slide
       if (i === 20) addTrick(state, 'nearMissCop');
       if (i === 26 || i === 32) addTrick(state, 'oncoming');
