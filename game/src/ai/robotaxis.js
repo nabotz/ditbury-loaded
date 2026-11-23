@@ -105,7 +105,9 @@ function stepRide(sim, rt, input, dt) {
   }
   if (ride.stage === 'pulling over') {
     Object.assign(car.controls, { throttle: 0, brake: 1 });
-    if (Math.abs(car.forward) < 0.6) board(sim, ride);
+    // once he is aboard the ride is under way: the walk-away check below is for the kerb only
+    // (run after boarding it saw a passenger, dropped the ride and left him stuck in the back)
+    if (Math.abs(car.forward) < 0.6) { board(sim, ride); return; }
     if (Math.hypot(car.x - p.x, car.z - p.z) > 25 || p.mode !== 'foot') rt.ride = null;
     return;
   }

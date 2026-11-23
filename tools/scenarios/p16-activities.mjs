@@ -23,8 +23,11 @@ const doorOf = (expr) => `(async () => { const m = await import('./src/vehicles/
 const until = (cond, steps) => `(() => { const g = __ditbury; for (let i = 0; i < ${steps}; i++) { if (${cond}) return i; g.tick(); } g.render(); return -1; })()`;
 
 async function smoke(t) {
-  t.log('city', await t.eval(`(() => { const g = __ditbury; const a = g.sim.activities; return { posters: a.posters.list.length, districts: [...new Set(a.posters.list.map((p) => p.district))],
-    cabs: g.sim.fleet.cars.filter((c) => c.type === 'taxi' && !c.driver).length, rick: g.world.city.landmarks.gunShop.door, charlesTruck: g.sim.fleet.cars.filter((c) => c.charles).length }; })()`));
+  const city = await t.eval(`(() => { const g = __ditbury; const a = g.sim.activities; return { posters: a.posters.list.length, districts: [...new Set(a.posters.list.map((p) => p.district))],
+    cabs: g.sim.fleet.cars.filter((c) => c.type === 'taxi' && !c.driver).length, rick: g.world.city.landmarks.gunShop.door, charlesTruck: g.sim.fleet.cars.filter((c) => c.charles).length }; })()`);
+  t.log('city', city);
+  t.check('activities: 24 Preston posters across all five districts', city.posters === 24 && city.districts.length === 5, city);
+  t.check("activities: DitCab ranks and Ricochet Rick's are in the city", city.cabs >= 2 && !!city.rick, city);
   await t.hold({}, 60);
   t.log('hud', await t.eval(STATUS));
   await t.eval(`(() => { const p = __ditbury.state.player; const d = __ditbury.world.city.landmarks.gunShop.door; p.x = d.x + 4; p.z = d.z - 6; __ditbury.cam.yaw = Math.atan2(d.x - p.x, d.z - p.z) ; return true; })()`);
@@ -55,7 +58,9 @@ async function taxi(t) {
   t.log('to the drop', await t.eval(pilot(`driveTo(g, ${JSON.stringify(drop.lane)}, 5, 16000)`)));
   await t.hold({ back: 1 }, 30);
   await t.hold({}, 20);
-  t.log('dropped', await t.eval(STATUS), await t.eval('__ditbury.state.progress'));
+  const record = await t.eval('__ditbury.state.progress');
+  t.log('dropped', await t.eval(STATUS), record);
+  t.check('Human Taxi: a fare picked up and dropped is paid and counted', record.fares >= 1 && record.faresEarned > 0, { fares: record.fares, earned: record.faresEarned });
 }
 
 async function race(t) {
@@ -80,7 +85,9 @@ async function race(t) {
     if (!(await t.eval('!!__ditbury.sim.activities.races.race'))) break;
   }
   await t.hold({}, 10);
-  t.log('race over', await t.eval(STATUS), await t.eval('__ditbury.state.progress.raceBest'));
+  const best = await t.eval('__ditbury.state.progress.raceBest');
+  t.log('race over', await t.eval(STATUS), best);
+  t.check('street race: SUNPIER SPRINT runs every checkpoint to the finish with a time', !(await t.eval('!!__ditbury.sim.activities.races.race')) && Object.keys(best ?? {}).length > 0, best);
 }
 
 async function exportCar(t) {
@@ -92,12 +99,16 @@ async function exportCar(t) {
   await t.hold({ 'tap:enterExit': 1 }, 40);
   t.log('in the hatch', await t.eval(STATUS));
   const gate = { x: yard.gate.x, z: yard.gate.z - 9 };
-  const inside = [{ x: yard.gate.x, z: yard.gate.z + 6 }, { x: yard.garage.x, z: yard.garage.z - 6 }, yard.garage];
+  // through the gate and round Charles's parked tow truck to the workshop door (the path COLD
+  // START's delivery takes in p10; straight across, the driver ran into the truck)
+  const inside = [{ x: yard.gate.x, z: yard.gate.z + 8 }, { x: yard.gate.x - 3, z: yard.gate.z + 31 }, { x: yard.garage.x, z: yard.garage.z - 2 }];
   t.log('to the gate', await t.eval(pilot(`driveTo(g, ${JSON.stringify(gate)}, 6, 4000)`)));
   t.log('to the door', await t.eval(pilot(`driveTo(g, null, 2.5, 3000, { path: ${JSON.stringify(inside)}, top: 5 })`)));
   await t.hold({ back: 1 }, 40);
   await t.hold({}, 20);
-  t.log('exported', await t.eval(STATUS), await t.eval('__ditbury.state.progress.exported'));
+  const exported = await t.eval('__ditbury.state.progress.exported');
+  t.log('exported', await t.eval(STATUS), exported);
+  t.check("export list: a Kiwi Hatch delivered to Charles's door counts 1/8", exported.includes('hatch'), exported);
 }
 
 async function posters(t) {
@@ -111,6 +122,8 @@ async function posters(t) {
     await t.hold({ 'tap:interact': 1 }, 10);
     t.log('torn', await t.eval(STATUS));
   }
+  const torn = await t.eval('__ditbury.state.progress.posters');
+  t.check('posters: E tears down two Preston posters', torn.length === 2, torn);
 }
 
 async function shop(t) {
@@ -121,7 +134,9 @@ async function shop(t) {
   await t.hold({ 'tap:slot1': 1 }, 6);
   await t.hold({ 'tap:slot4': 1 }, 6);
   await t.shot('p16-shop.jpg');
-  t.log('bought', await t.eval(STATUS), await t.eval(`(() => { const p = __ditbury.state.player; return { owned: p.arsenal.owned, armor: p.armor }; })()`));
+  const bought = await t.eval(`(() => { const p = __ditbury.state.player; return { owned: p.arsenal.owned, armor: p.armor, money: __ditbury.state.money }; })()`);
+  t.log('bought', await t.eval(STATUS), bought);
+  t.check("weapon shop: Ricochet Rick's sells a Bayline 9 and a vest", bought.owned.includes('pistol') && bought.armor > 0 && bought.money < 9000, bought);
   await t.hold({ 'tap:interact': 1 }, 6);
   t.log('menu closed', await t.eval(`document.querySelector('.shop-menu').className`));
   const yard = await t.eval('__ditbury.world.city.landmarks.towYard');
@@ -129,7 +144,9 @@ async function shop(t) {
   t.log('to the workshop', await t.eval(pilot(`walkTo(g, ${JSON.stringify(yard.garage)}, 2, 2000)`)));
   await t.hold({ 'tap:interact': 1 }, 6);
   await t.hold({ 'tap:slot1': 1 }, 6);
-  t.log('workshop', await t.eval(`document.querySelector('.shop-menu').textContent`), await t.eval('__ditbury.state.progress.upgrades'));
+  const upgrades = await t.eval('__ditbury.state.progress.upgrades');
+  t.log('workshop', await t.eval(`document.querySelector('.shop-menu').textContent`), upgrades);
+  t.check("workshop: Charles fits an ENGINE TUNE stage", upgrades.engine >= 1, upgrades);
   await t.shot('p16-workshop.jpg');
 }
 
@@ -138,6 +155,7 @@ async function save(t) {
   await t.eval(`(() => { const s = __ditbury.state; s.progress.rep = 0; s.progress.fares = 0; return true; })()`);
   const back = await t.eval(`(async () => { const m = await import('./src/systems/save.js'); const s = __ditbury.state; m.loadGame(s); return s.progress; })()`);
   t.log('loaded', back);
+  t.check('save: STREET REP, fares, races, exports, posters and upgrades survive a save and load', back.rep === 1500 && back.fares === 3 && back.racesWon.includes('harbor-loop') && back.posters.length === 2 && back.upgrades.engine === 2, back);
   await t.hold({}, 4);
   t.log('hud', await t.eval(STATUS));
 }

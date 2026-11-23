@@ -38,14 +38,19 @@ export async function run(t) {
   await t.eval(DRIVE(60));
   t.log('four stars, driving', await st());
   await t.eval(DRIVE(240));
-  t.log('a roadblock ahead?', await st());
+  const four = await st();
+  t.log('a roadblock ahead?', four);
+  t.check('wanted 4 stars: a DPD roadblock goes up ahead', four.roadblocks.length > 0, four.roadblocks);
+  t.check('wanted 4 stars: the response list names the units with tags', four.panel.length >= 2, four.panel);
   await t.shot('p13-roadblock.jpg');
   // five stars: Air One
   await t.eval(`(() => { const s = __ditbury.state; s.wanted.stars = 5; s.wanted.tracked = 6; return true; })()`);
   await t.eval(DRIVE(600));
   t.log('five stars, 10 s later', await st());
   await t.eval(DRIVE(600));
-  t.log('five stars, 20 s later', await st());
+  const five = await st();
+  t.log('five stars, 20 s later', five);
+  t.check('wanted 5 stars: DPD Air One flies in and hunts', !!five.heli && five.heli.d < 250, five.heli);
   await t.shot('p13-air-one.jpg');
   // shoot it down: Andrei steps out with the Wasp SMG and empties clips at it
   await t.eval(`(() => { const g = __ditbury; const sim = g.sim; const p = g.state.player; sim.leaveCar();
@@ -63,5 +68,7 @@ export async function run(t) {
     g.input.script = null; g.render(); return true; })()`);
   t.log('shooting at Air One', await st(), await t.eval(`[...document.querySelectorAll('.feed-card b')].map((b) => b.textContent)`));
   await t.hold({}, 240);
-  t.log('after the fall', await st());
+  const after = await st();
+  t.log('after the fall', after);
+  t.check('combat: Air One can be shot down with the Wasp', !after.heli || after.heli.mode === 'falling' || after.heli.health <= 0, after.heli);
 }

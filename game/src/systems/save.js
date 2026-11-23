@@ -5,7 +5,8 @@
 export const SAVE_KEY = 'ditbury-loaded/save-v1';
 export const SETTINGS_KEY = 'ditbury-loaded/settings-v1';
 export const AUTOSAVE_EVERY = 60;
-export const DEFAULT_SETTINGS = { sensitivity: 1, invertY: false, volume: 0.8, fov: 62 };
+// camera: a key of CHASE_VIEWS (render/chase-camera.js); hudSize: 'normal' or 'large' (ui/hud.js)
+export const DEFAULT_SETTINGS = { sensitivity: 1, invertY: false, volume: 0.8, fov: 62, camera: 'standard', hudSize: 'normal' };
 
 const store = {
   read(key) {

@@ -38,7 +38,10 @@ async function smoke(t, st) {
   await t.eval(CAR('sedan', -1.75, -300, 0, 20));
   await t.eval(`(() => { const s = __ditbury.state; s.wanted.stars = 3; s.wanted.tracked = 6; return true; })()`);
   await t.eval(DRIVE_Z(-1.75, 240));
-  t.log('3 stars, driving', await st());
+  const s = await st();
+  t.log('3 stars, driving', s);
+  t.check('HUD: weapon slots, car panel (km/h, gear, CONDITION, TYRES), heat line and response list in a 3-star drive',
+    s.slots.length >= 4 && /KM\/H/.test(s.vehicle) && /CONDITION/.test(s.vehicle) && /TYRES/.test(s.vehicle) && s.heat.length > 0 && s.units.length > 0, s);
   await t.shot('p20-smoke.jpg');
 }
 

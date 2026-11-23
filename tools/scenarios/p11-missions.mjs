@@ -123,6 +123,9 @@ export async function run(t) {
   if (PART !== 'ghost') await paintJob(t, st);
   if (PART === 'ghost') await t.eval(`(() => { __ditbury.state.story.done.push('paint-job'); return true; })()`);
   if (PART !== 'paint') await ghostCar(t, st);
+  const end = await st();
   await t.eval('__ditbury.pauseGame(), true');
   t.log('pause rows', await t.eval(`[...document.querySelectorAll('.pause-record td')].map((d) => d.textContent).join(' | ')`));
+  if (PART !== 'ghost') t.check('JOB 3/8 PAINT JOB passed (impound, lose the DPD, respray)', end.done.includes('paint-job'), end.done);
+  if (PART !== 'paint') t.check('JOB 4/8 GHOST CAR passed (hijack the prototype, lose the drones)', end.done.includes('ghost-car'), end.done);
 }

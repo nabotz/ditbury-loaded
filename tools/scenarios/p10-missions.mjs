@@ -69,11 +69,13 @@ export async function run(t) {
 
   // first try: get out and wait for the DPD with fists up: BOOKED, the job fails
   await t.hold({ 'tap:enterExit': 1 }, 20);
+  let booked = false;
   for (let k = 0; k < 20; k++) {
     await t.hold({}, 120);
     const s = await st();
-    if (s.phase === 'result') { t.log('BOOKED', s); break; }
+    if (s.phase === 'result') { booked = true; t.log('BOOKED', s); break; }
   }
+  t.check('job fail: BOOKED mid-job fails COLD START with a retry card', booked);
   await t.hold({}, 310);
   t.log('after the card', await st());
   await t.shot('p10-mission-failed.jpg');
@@ -99,8 +101,11 @@ export async function run(t) {
   const inside = await t.eval(`(() => { const y = __ditbury.world.city.landmarks.towYard; return [{ x: y.gate.x, z: y.gate.z - 4 }, { x: y.gate.x, z: y.gate.z + 8 }, { x: y.gate.x - 3, z: y.gate.z + 31 }, { x: y.garage.x, z: y.garage.z - 2 }]; })()`);
   t.log('into the garage', await t.eval(pilot(`driveTo(g, null, 4, 3000, { path: ${JSON.stringify(inside)}, top: 6 })`)));
   await t.hold({}, 30);
-  t.log('COLD START done?', await st());
+  const end = await st();
+  t.log('COLD START done?', end);
   await t.shot('p10-cold-start-passed.jpg');
   await t.eval('__ditbury.pauseGame(), true');
   t.log('pause rows', await t.eval(`[...document.querySelectorAll('.pause-record td')].map((d) => d.textContent).join(' | ')`));
+  t.check('JOB 1/8 FINAL SHIFT passed', end.done.includes('final-shift'), end.done);
+  t.check('JOB 2/8 COLD START passed on the retry (E)', end.done.includes('cold-start'), end.done);
 }

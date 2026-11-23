@@ -77,7 +77,7 @@ const frame = createFrame(g, phases);
 Object.assign(api, {
   input: g.input, cam: g.cam, hud: g.hud, radio: g.radio, sound: g.sound, engineSound: g.engineSound, sirenSounds: g.sirenSounds,
   title: phases.title, pause: phases.pause, mapUi: phases.mapUi, newGame: phases.newGame, openMap: phases.openMap, pauseGame: phases.pauseGame,
-  render: frame.render, save: phases.save,
+  render: frame.render, save: phases.save, settings: phases.settings, useSettings: phases.useSettings,
 });
 // steps with a frame drawn after each (or only the camera kept up); without a render per step the
 // camera still follows, so aiming works the same

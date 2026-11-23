@@ -14,10 +14,13 @@ export async function run(t) {
     const { addWantedStar } = window.__wanted ?? {}; return true; })()`);
   await t.eval(`(async () => { const w = await import('./src/systems/wanted.js'); const g = __ditbury; w.addWantedStar(g.state, 2, 'Vehicle theft', g.state.player.x, g.state.player.z); return g.state.wanted.stars; })()`);
   t.log('2 stars given', await st());
+  let closest = Infinity;
   for (let k = 0; k < 6; k++) {
     await t.hold({ forward: 1 }, 60);
     await t.hold({ back: 1 }, 30);
-    t.log(`chase t+${(k + 1) * 1.5}s`, await st());
+    const s = await st();
+    closest = Math.min(closest, s.nearest[0] ?? Infinity);
+    t.log(`chase t+${(k + 1) * 1.5}s`, s);
   }
   await t.shot('p7-chase.jpg');
   await t.hold({}, 300);
@@ -25,22 +28,32 @@ export async function run(t) {
   await t.hold({ 'tap:enterExit': 1 }, 10);
   for (let k = 0; k < 6; k++) {
     await t.hold({}, 120);
-    t.log(`on foot, standing t+${(k + 1) * 2}s`, await st());
-    if ((await st()).phase === 'result') { await t.shot('p7-booked.jpg'); break; }
+    const s = await st();
+    closest = Math.min(closest, s.nearest[0] ?? Infinity);
+    t.log(`on foot, standing t+${(k + 1) * 2}s`, s);
+    if (s.phase === 'result') { await t.shot('p7-booked.jpg'); break; }
   }
+  t.check('wanted 2 stars: DPD cruisers are dispatched and close in on him', closest < 20, { closest });
   await t.hold({}, 330);
-  t.log('after card', await st());
+  const released = await st();
+  t.log('after card', released);
+  t.check('BUSTED: standing still on foot ends in a BOOKED card', released.booked >= 1, released);
+  t.check('BUSTED: play resumes after the card with no stars', released.phase === 'play' && released.stars === 0, released);
   await t.shot('p7-released.jpg');
   // escape test: two stars again, then teleport far away out of sight and wait
   await t.eval(`(async () => { const w = await import('./src/systems/wanted.js'); const g = __ditbury; w.addWantedStar(g.state, 2, 'Vehicle theft', g.state.player.x, g.state.player.z); return true; })()`);
-  await t.hold({}, 120);
+  // dispatch has a fix on a fresh report for HEAT.tracked (6 s): slip away only after it runs out,
+  // or the search zone forms round wherever he went
+  await t.hold({}, 420);
   t.log('second heat', await st());
   await t.eval(`(() => { const p = __ditbury.state.player; p.x = 380; p.z = -380; return true; })()`);
+  let lost = false;
   for (let k = 0; k < 8; k++) {
     await t.hold({}, 120);
     const s = await st();
     t.log(`hiding t+${(k + 1) * 2}s`, s);
-    if (s.stars === 0) break;
+    if (s.stars === 0) { lost = true; break; }
   }
+  t.check('wanted: hiding far away out of sight loses the stars', lost);
   await t.shot('p7-evaded.jpg');
 }

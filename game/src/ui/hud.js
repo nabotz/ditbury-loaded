@@ -106,6 +106,9 @@ export function createHud(root, cityMap) {
     banner,
     minimap,
     show(visible) { root.style.display = visible ? '' : 'none'; },
+    // HUD SIZE in Settings: LARGE scales every panel up and keeps only the essentials (ui.css)
+    setSize(size) { root.classList.toggle('hud-large', size === 'large'); },
+    get size() { return root.classList.contains('hud-large') ? 'large' : 'normal'; },
     // view: buildHudView() in hud-view.js, plus radio and prompt from main.js
     update(view) {
       const { state } = view;

@@ -8,12 +8,24 @@ import * as THREE from 'three';
 export const CAMERA_TUNING = {
   footDist: 4.4, footHeight: 1.55, shoulder: 0.45, pitchMin: -0.72, pitchMax: 1.2,
   aimDist: 2.6, aimHeight: 1.55, aimShoulder: 0.8, aimFov: -14, gunElevation: 0.08,
-  carDist: 7.2, carHeight: 2.4, carSpeedPull: 0.07, recentreAfter: 1.4, fovBase: 62, fovSpeed: 0.28, fovMax: 80,
+  recentreAfter: 1.4, fovBase: 62, fovMax: 80,
+};
+
+// The car camera, picked under CAMERA in Settings. STANDARD is the play camera as it was tuned;
+// NEAR sits closer for tight streets; FAR shows the road ahead and the units behind; CINEMA rides
+// low behind the bumper with a longer lens, so the car fills the frame and the city behind it
+// looms (the cover uses it). dist/height: metres behind and above the car; pull: extra metres
+// per m/s; pitch: where it settles; fov: added to the field of view; fovSpeed: widening per m/s.
+export const CHASE_VIEWS = {
+  standard: { label: 'STANDARD', dist: 7.2, height: 2.4, pull: 0.07, pitch: 0.16, fov: 0, fovSpeed: 0.28 },
+  near: { label: 'NEAR', dist: 5.4, height: 1.95, pull: 0.05, pitch: 0.14, fov: 0, fovSpeed: 0.24 },
+  far: { label: 'FAR', dist: 10.5, height: 3.4, pull: 0.08, pitch: 0.2, fov: 2, fovSpeed: 0.24 },
+  cinema: { label: 'CINEMA', dist: 4.6, height: 1.25, pull: 0.02, pitch: 0.02, fov: -6, fovSpeed: 0.12 },
 };
 
 export function createChaseCamera(camera) {
   const cam = {
-    yaw: 0, pitch: 0.18, sensitivity: 0.0026, invertY: false, idle: 9,
+    yaw: 0, pitch: 0.18, sensitivity: 0.0026, invertY: false, idle: 9, view: 'standard',
     shake: 0, pos: new THREE.Vector3(), look: new THREE.Vector3(), ready: false,
     ray: { ox: 0, oy: 2, oz: 0, dx: 0, dy: 0, dz: 1 },
   };
@@ -46,6 +58,7 @@ export function createChaseCamera(camera) {
     cam.pitch = Math.max(CAMERA_TUNING.pitchMin, Math.min(CAMERA_TUNING.pitchMax, cam.pitch));
     cam.idle = moved ? 0 : cam.idle + dt;
     const T = CAMERA_TUNING;
+    const V = CHASE_VIEWS[cam.view] ?? CHASE_VIEWS.standard;
     let dist;
     let height;
     let side = 0;
@@ -56,10 +69,10 @@ export function createChaseCamera(camera) {
         let d = behind - cam.yaw;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         cam.yaw += d * Math.min(1, dt * (lookBack ? 20 : 3.2));
-        cam.pitch += (0.16 - cam.pitch) * Math.min(1, dt * 2);
+        cam.pitch += (V.pitch - cam.pitch) * Math.min(1, dt * 2);
       }
-      dist = T.carDist + Math.min(6, Math.abs(target.speed) * T.carSpeedPull);
-      height = T.carHeight;
+      dist = V.dist + Math.min(6, Math.abs(target.speed) * V.pull);
+      height = V.height;
     } else if (target.aiming) {
       dist = T.aimDist;
       height = T.aimHeight;
@@ -105,7 +118,7 @@ export function createChaseCamera(camera) {
     const sway = cam.shakeTime;
     camera.position.set(cam.pos.x + Math.sin(sway * 37) * s, cam.pos.y + Math.sin(sway * 29 + 1.3) * s, cam.pos.z + Math.sin(sway * 33 + 2.1) * s);
     camera.lookAt(cam.look);
-    const fov = inCar ? Math.min(T.fovMax, T.fovBase + Math.abs(target.speed) * T.fovSpeed) : T.fovBase + (target.aiming ? T.aimFov : 0);
+    const fov = inCar ? Math.min(T.fovMax, T.fovBase + V.fov + Math.abs(target.speed) * V.fovSpeed) : T.fovBase + (target.aiming ? T.aimFov : 0);
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov += (fov - camera.fov) * Math.min(1, dt * 4);
       camera.updateProjectionMatrix();

@@ -190,5 +190,8 @@ export async function run(t) {
   if (PART !== 'source') await liveFire(t, st);
   if (PART === 'source') await t.eval(`(() => { __ditbury.state.story.done.push('live-fire'); return true; })()`);
   if (PART !== 'fire') await openSource(t, st);
-  t.log('final', await st());
+  const end = await st();
+  t.log('final', end);
+  if (PART !== 'source') t.check('JOB 5/8 LIVE FIRE passed (gunfight with MADDOX SECURE at the launch)', end.done.includes('live-fire'), end.done);
+  if (PART !== 'fire') t.check('JOB 6/8 OPEN SOURCE passed (three billboards hacked against the clock)', end.done.includes('open-source'), end.done);
 }

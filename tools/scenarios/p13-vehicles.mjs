@@ -31,9 +31,13 @@ export async function run(t) {
   await t.eval(`(() => { const p = __ditbury.state.player; p.x = ${bike.x} - 3; p.z = ${bike.z} - 2; return true; })()`);
   await t.hold({}, 10);
   await t.hold({ 'tap:enterExit': 1 }, 50);
-  t.log('on the bike', await st());
+  const onBike = await st();
+  t.log('on the bike', onBike);
+  t.check('motorbike: F takes the Zipline 600 off its stand', onBike.mode === 'car' && /Zipline/.test(onBike.car ?? ''), onBike);
   await t.eval(STEER_TO(140, 478.25, 200));
-  t.log('riding west', await st());
+  const riding = await st();
+  t.log('riding west', riding);
+  t.check('motorbike: it rides down the boulevard', riding.kmh > 30 && riding.at[0] < onBike.at[0] - 40, riding);
   await t.eval(STEER_TO(110, 474.75, 50));
   t.log('lane change', await st());
   await t.shot('p13-bike.jpg');
@@ -47,13 +51,19 @@ export async function run(t) {
   await t.eval(WALK_TO(306, 596, 200));
   t.log('on the pier by the boats', await st());
   await t.hold({ 'tap:enterExit': 1 }, 50);
-  t.log('in the boat', await st());
+  const inBoat = await st();
+  t.log('in the boat', inBoat);
+  t.check('speedboat: F steps down into a moored Riptide 24', inBoat.mode === 'car' && /Riptide/.test(inBoat.car ?? ''), inBoat);
   await t.eval(STEER_TO(330, 680, 300));
   await t.eval(STEER_TO(420, 700, 400));
-  t.log('out on the bay', await st());
+  const bay = await st();
+  t.log('out on the bay', bay);
+  t.check('speedboat: it runs out across the bay', bay.at[2] > 660, bay);
   await t.shot('p13-boat.jpg');
   await t.hold({ 'tap:enterExit': 1 }, 10);
-  t.log('tried to get out at sea', await st());
+  const atSea = await st();
+  t.log('tried to get out at sea', atSea);
+  t.check('speedboat: Andrei cannot step out at sea', atSea.mode === 'car', atSea);
   await t.eval(STEER_TO(470, 695, 200, 0.6));
   t.log('by GOLDEN PARACHUTE', await st());
   await t.shot('p13-yacht.jpg');
@@ -63,5 +73,7 @@ export async function run(t) {
   await t.hold({ back: 1 }, 60);
   t.log('alongside the pier', await st());
   await t.hold({ 'tap:enterExit': 1 }, 20);
-  t.log('stepped off', await st());
+  const off = await st();
+  t.log('stepped off', off);
+  t.check('speedboat: brought alongside the pier, Andrei steps off', off.mode === 'foot', off);
 }

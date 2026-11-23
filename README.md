@@ -33,7 +33,7 @@ Open <http://localhost:8123>. Browsers keep sound off until you do something, so
 | T | phone (Charles's texts); with it up, 1–3 call in a favour | phone |
 | C | | look back |
 | M | city map | city map |
-| Esc | pause, settings (mouse sensitivity, volume), save | |
+| Esc | pause, settings (mouse, field of view, volume, car camera, HUD size), save | |
 
 The game saves itself as you play (localStorage), and you can also save at the safehouse door in Old Ditbury.
 
@@ -68,6 +68,8 @@ Then Radio Ditbury reads the news about Preston, Andrei and Charles open Human T
 - **Vehicles, shaped in code:** each car is a side profile with real wheel arches, extruded with rounded edges and then bent (the cabin leans in towards the roof, the corners round off, the bonnet and roof are crowned), in clear-coated paint; inset windows with black seals and body-coloured pillars, a grille with chrome bars, wrap-round headlights with projectors, tail lights, indicators, mirrors, door shut lines and handles, exhausts, number plates in the city's DTB format (the car Andrei drives wears the plate the DPD's notices print), and five-spoke rims with brake discs. DPD Interceptors are white with navy doors, a push bar and a light bar that floods red and blue; HYPERFLOP's Ghost is matte black with cyan light strips and a cyan glow on the road under it; Air One is white over navy with a gold pinstripe and a bubble canopy; the Zipline 600 and the Riptide 24 (a deep-V hull with a sheer line, a cockpit and a bow rail) are built the same way.
 
 The HUD shows the job (JOB 4/8, the stage bar, what comes NEXT), the weapon slots, the car panel (speed, gear, condition, tyres), a GPS line to the objective on the radar and the city map, and whoever is talking in a dialogue box with their portrait. The city map (M) numbers the eight jobs where they happen and shows how much of Ditbury is done; the pause menu is a STATS page; a passed job lists its own numbers (time, accuracy, takedowns, heat, best combo, REP).
+
+Settings has four car cameras: STANDARD (behind and above, pulling back with speed), NEAR, FAR and CINEMA, which rides low behind the bumper on a longer lens so the car fills the frame (the cover screenshot uses it). HUD SIZE LARGE scales every panel up by a quarter and keeps only the essentials, for a small window or a screen across the room.
 
 ## Side activities and STREET REP
 
@@ -127,10 +129,11 @@ screenshots/          the four store screenshots
 
 ## Tests
 
-`tools/playtest.mjs` drives the game in headless Chrome. It presses keys through the game's input script and checks state along the way. Each phase of the build has a scenario in `tools/scenarios/`. For example, with the server running:
+`tools/playtest.mjs` drives the game in headless Chrome. It presses keys through the game's input script and checks state along the way. Each phase of the build has a scenario in `tools/scenarios/`, and every check prints one verdict line (`PASS: …` or `FAIL: …`); a run ends with a count and exits non-zero on any failure, a page exception or a scenario that checked nothing. `p21-features.mjs` covers the features the earlier phases did not (settings, the phone, each weapon, the police car and robotaxi rides, the heat levels, the respray, the crowd, day and night), and `p21-realtime.mjs` plays the real game with no test mode, on its own frame loop, with real key presses. For example, with the server running:
 
 ```sh
 node tools/playtest.mjs tools/scenarios/p10-missions.mjs
+P21_PART=weapons node tools/playtest.mjs tools/scenarios/p21-features.mjs
 ```
 
 ## Licence

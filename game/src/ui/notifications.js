@@ -26,6 +26,11 @@ export function createNotificationFeed(el) {
       cards.unshift({ card, born: now, key });
       while (cards.length > 2) cards.pop().card.remove();
     },
+    // every card off at once (a staged scene starts with a clean column)
+    clear() {
+      for (const c of cards) c.card.remove();
+      cards.length = 0;
+    },
     update(now) {
       for (let i = cards.length - 1; i >= 0; i--) {
         const age = now - cards[i].born;

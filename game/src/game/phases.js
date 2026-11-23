@@ -30,7 +30,9 @@ export function createPhases(g) {
   function applySettings(s) {
     cam.sensitivity = 0.0026 * s.sensitivity;
     cam.invertY = s.invertY;
+    cam.view = s.camera;
     CAMERA_TUNING.fovBase = s.fov;
+    hud.setSize(s.hudSize);
     g.sound.setVolume(s.volume);
   }
   applySettings(settings);
@@ -171,5 +173,8 @@ export function createPhases(g) {
   return {
     title, pause, mapUi, showTitle, newGame, openMap, pauseGame, saveCard, onSaved,
     save: () => saveGame(state, 'safehouse', saveCard()),
+    settings,
+    // settings for this run only, not stored (a staged scene, a play-test)
+    useSettings(patch) { applySettings(Object.assign(settings, patch)); },
   };
 }

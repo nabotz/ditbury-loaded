@@ -17,7 +17,6 @@ import { DRONES } from '../ai/drones.js';
 import { placeRoadblock } from '../ai/roadblocks.js';
 import { LAUNCH } from '../world/launch-plan.js';
 import { hitPerson } from '../combat/hit-reactions.js';
-import { addTrick } from '../systems/driving-combos.js';
 import { layStrip } from '../ai/police-tactics.js';
 import { jobStatsRows } from '../systems/job-stats.js';
 import { readSaveCard } from '../systems/save.js';
@@ -155,6 +154,8 @@ const SHOTS = {
     const { sim } = api;
     const { state } = sim;
     const p = state.player;
+    // shown the way a player can set it up: CINEMA car camera, HUD SIZE large
+    api.useSettings({ camera: 'cinema', hudSize: 'large' });
     state.hour = 17.55;
     state.story.done = ['final-shift', 'cold-start', 'paint-job'];
     state.money = 4150;
@@ -188,11 +189,13 @@ const SHOTS = {
       if (c.type !== 'robotaxi' && c.z > 468 && c.z < 492 && c.x > 250 && c.x < 450) { c.driver = null; sim.fleet.remove(c); }
     }
     // oncoming traffic in the westbound lanes: Glide robotaxis doing what Glide robotaxis do
-    robotaxiAt(api, 372, 480, 'west', 0);
+    robotaxiAt(api, 362, 480, 'west', 0);
     robotaxiAt(api, 392, 480, 'west', 1);
-    // people on the boardwalk and the hotel side, scattering from the noise
+    // people on the boardwalk and the hotel side, scattering from the noise; the nearest ones
+    // just ahead of the camera on both pavements
     for (const [x, z, run] of [[349, 490.5, 1], [353, 492, 0], [358, 489.2, 1], [362, 493.4, 0], [367, 490.8, 1], [372, 492.6, 0], [346, 471.2, 1], [355, 470.4, 0], [364, 471.6, 1], [376, 470.8, 0],
-      [344, 494.6, 0], [351, 495.2, 1], [356, 494.1, 0], [361, 489.6, 0], [369, 494.8, 1], [375, 489.8, 0], [380, 493.2, 0], [384, 490.6, 1]]) {
+      [344, 494.6, 0], [351, 495.2, 1], [356, 494.1, 0], [361, 489.6, 0], [369, 494.8, 1], [375, 489.8, 0], [380, 493.2, 0], [384, 490.6, 1],
+      [348, 472.4, 1], [351, 471.6, 1], [350, 489.4, 1]]) {
       const ped = addPersonAt(sim.crowd, x, z, z > 480 ? 0.4 : Math.PI - 0.4, run ? 'flee' : 'walk');
       ped.threat = { x: x - 6, z: 480 };
       ped.timer = 4;
@@ -209,7 +212,7 @@ const SHOTS = {
     // one that did not make it: a cruiser cutting through the oncoming lanes meets a Glide robotaxi
     // head on and goes up in flames
     const wreckHeading = Math.PI / 2 + 0.06;
-    const wreck = sim.fleet.spawn('police', 358, 477.6, wreckHeading);
+    const wreck = sim.fleet.spawn('police', 348, 477.6, wreckHeading);
     wreck.health = 1.5;
     droneAt(api, 370, 478, 1);
     droneAt(api, 378, 486, 2);
@@ -220,23 +223,20 @@ const SHOTS = {
       // effects move only when a frame is drawn: the last stretch is drawn as it is played, so the
       // fireball has swollen and is fading by the time the shot is taken
       if (i >= 20) api.render();
-      // style points on the way: a cruiser skimmed, a stretch in the oncoming lane, a slide
-      if (i === 20) addTrick(state, 'nearMissCop');
-      if (i === 26 || i === 32) addTrick(state, 'oncoming');
-      if (i === 38) addTrick(state, 'drift');
     });
-    // the last moment, set by hand: the lead cruiser on his right rear quarter lining up the PIT,
-    // one alongside on the beach side boxing him in, one closing behind; then a few steps, so each
-    // unit's job and tag come from the DPD's own tactics
+    // the last moment, set by hand: the lead cruiser at his right rear quarter on the beach side
+    // lining up the PIT, one just ahead in the oncoming lane boxing him in, one closing behind;
+    // then a few steps, so each unit's job and tag come from the DPD's own tactics
     const fx = Math.sin(car.heading);
     const fz = Math.cos(car.heading);
     const near = (along, side) => ({ x: car.x + fx * along - fz * side, z: car.z + fz * along + fx * side });
-    [[-2.6, 2.7], [0.6, -3.7], [-10, 0.3]].forEach(([along, side], i) => {
+    [[-0.8, 3.1], [4.5, -3.6], [-10, 0.3]].forEach(([along, side], i) => {
       Object.assign(cruisers[i], near(along, side), { heading: car.heading, vx: car.vx, vz: car.vz, forward: car.forward, yawRate: 0 });
     });
     run(api, 3, () => autopilot(api, car, (c) => ({ x: c.x + 30, z: 481.75 })));
-    // Air One swoops in low over the boulevard just ahead, nose towards him, light on the Ghost
-    Object.assign(sim.helicopter.list[0], { x: car.x + 13, y: 9.5, z: 482, heading: -Math.PI / 2 - 1.05, tilt: 0.12, bank: -0.22, sees: true });
+    // Air One swoops in low over the boulevard ahead, side on with its name showing, light on the Ghost
+    Object.assign(sim.helicopter.list[0], { x: car.x + 17, y: 6.8, z: 481, heading: -Math.PI / 2 - 1.2, tilt: 0.12, bank: -0.22, sees: true });
+    api.hud.feed.clear(); // the WANTED notice card from three stars has had its moment
     state.wanted.raised.at -= 30; // the fifth star came half a minute ago: its banner is gone
     // Charles on the car's speakers
     state.phone.call = { from: 'CHARLES', start: state.time - 4, end: state.time + 8 };

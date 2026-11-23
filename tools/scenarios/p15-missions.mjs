@@ -178,12 +178,16 @@ async function killSwitch(t, st) {
   await homeAndPark(t, st, 'KILL SWITCH');
   await t.shot('p15-kill-passed.jpg');
   for (let k = 0; k < 8 && !(await st()).credits; k++) await t.hold({}, 600);
-  t.log('credits', await st());
+  const credits = await st();
+  t.log('credits', credits);
+  t.check('ending: the epilogue and the credits roll after KILL SWITCH', credits.credits, credits.ending);
   await t.hold({}, 400);
   await t.shot('p15-credits.jpg');
   await t.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter' })), true`);
   await t.hold({}, 10);
-  t.log('after Enter', await st());
+  const after = await st();
+  t.log('after Enter', after);
+  t.check('ending: Enter closes the credits and free roam goes on', !after.credits && after.phase === 'play', after);
 }
 
 export async function run(t) {
@@ -194,5 +198,8 @@ export async function run(t) {
   if (PART !== 'kill') await blackTie(t, st);
   if (PART === 'kill') await t.eval(`(() => { __ditbury.state.story.done.push('black-tie'); return true; })()`);
   if (PART !== 'tie') await killSwitch(t, st);
-  t.log('final', await st());
+  const end = await st();
+  t.log('final', end);
+  if (PART !== 'kill') t.check('JOB 7/8 BLACK TIE passed (speedboat to the yacht, keycard lifted)', end.done.includes('black-tie'), end.done);
+  if (PART !== 'tie') t.check('JOB 8/8 KILL SWITCH passed (the core switched off, escaped at five stars)', end.done.includes('kill-switch'), end.done);
 }
