@@ -1,37 +1,80 @@
-// DPD Air One in the scene: a navy police helicopter with a white stripe and its name down the
-// side, a glass nose, skids, a spinning main rotor (with a faint disc of blur) and tail rotor,
-// flashing red and blue lights, and under the nose a searchlight that throws a real spot of
-// light and a soft beam of haze onto Andrei while it has him.
+// DPD Air One in the scene: a police helicopter in the DPD's colours (white over navy with a gold
+// pinstripe) with its name down the side, a smooth fuselage lofted from cross-sections that
+// tapers into the tail boom, a bubble canopy, an engine cowling, a swept fin and tailplane, skids
+// on struts, a spinning main rotor (with a faint disc of blur) and tail rotor, flashing red and
+// blue lights, and under the nose a searchlight that throws a real spot of light and a soft beam
+// of haze onto Andrei while it has him.
 import * as THREE from 'three';
 import { GeometryBuilder } from './geometry-builder.js';
 import { canvasTexture } from './canvas-textures.js';
 import { glowMaterial } from './light-pools.js';
+import { tube, ellipsoid } from './shapes.js';
 
 const RED = new THREE.Color('#ff1a1a');
 const BLUE = new THREE.Color('#1a4dff');
+const NAVY = '#16213e';
+const WHITE = '#eef1f5';
+const GOLD = '#e8c34a';
+
+// The fuselage's cross-sections from nose to tail: [forward, half width, half height, centre height].
+const STATIONS = [
+  [3.45, 0.16, 0.2, -0.3], [3.2, 0.55, 0.6, -0.15], [2.7, 0.88, 0.9, 0], [1.9, 1.04, 1.02, 0.08], [1.3, 1.07, 1.04, 0.1],
+  [0.8, 1.08, 1.05, 0.12], [-0.6, 1.05, 1.0, 0.15], [-1.5, 0.85, 0.82, 0.25], [-2.2, 0.5, 0.52, 0.42],
+  [-2.8, 0.3, 0.33, 0.5], [-6.1, 0.18, 0.2, 0.6], [-6.4, 0.05, 0.07, 0.6],
+];
+// tube() runs along y with angle 0 facing +z: turned so it runs nose to tail with angle 0 on top
+const LENGTHWISE = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+const rings = (from, to) => STATIONS.filter(([f]) => f <= from && f >= to).map(([f, rx, rz, z]) => ({ y: -f, rx, rz, z }));
+
+function rod(b, a, c, r, colour) {
+  const from = new THREE.Vector3(...a);
+  const to = new THREE.Vector3(...c);
+  const len = from.distanceTo(to);
+  const m = new THREE.Matrix4().compose(from.clone().add(to).multiplyScalar(0.5),
+    new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize()), new THREE.Vector3(1, 1, 1));
+  b.addGeometry(new THREE.CylinderGeometry(r, r, len, 8), m, colour);
+}
 
 function airframe() {
   const b = new GeometryBuilder();
-  const navy = '#16213e';
-  b.box(0, 0, 0.3, 2.1, 1.9, 4.6, navy);            // cabin
-  b.box(0, -0.15, 2.55, 1.7, 1.3, 1.2, navy);       // nose
-  b.box(0, 0.25, -3.6, 0.55, 0.6, 5.2, navy);       // tail boom
-  b.box(0, 1.05, -6.0, 0.18, 1.7, 1.1, navy);       // fin
-  b.box(0, 0.45, -5.7, 2.0, 0.12, 0.7, navy);       // tailplane
-  b.box(0, -0.2, 0.3, 2.14, 0.32, 4.64, '#f2f4f7'); // white stripe
-  b.box(0, 1.05, 0.1, 1.1, 0.4, 1.6, '#2b3446');    // engine hump
-  b.box(0, 1.45, 0.1, 0.25, 0.5, 0.25, '#3a4252');  // mast
+  const side = 1.85;
+  // white over navy with a gold pinstripe between them; the canopy takes the top of the nose
+  b.addGeometry(tube(rings(1.3, -7), 22, { arc: [-side, side] }), LENGTHWISE, WHITE);
+  for (const s of [-1, 1]) b.addGeometry(tube(rings(4, -7), 2, { arc: s > 0 ? [side, side + 0.1] : [-side - 0.1, -side] }), LENGTHWISE, GOLD);
+  b.addGeometry(tube(rings(4, -7), 18, { arc: [side + 0.1, Math.PI * 2 - side - 0.1] }), LENGTHWISE, NAVY);
+  // the engine cowling and its exhausts, the mast and the rotor head
+  b.addGeometry(ellipsoid(0.62, 0.36, 1.35, 12, 8), new THREE.Matrix4().makeTranslation(0, 1.12, -0.2), '#d3d8df');
+  for (const s of [-1, 1]) b.addGeometry(new THREE.CylinderGeometry(0.13, 0.15, 0.4, 10).rotateX(Math.PI / 2 - 0.3), new THREE.Matrix4().makeTranslation(s * 0.34, 1.12, -1.4), '#2a2d33');
+  b.addGeometry(new THREE.CylinderGeometry(0.13, 0.16, 0.45, 10), new THREE.Matrix4().makeTranslation(0, 1.55, 0.1), '#3a4252');
+  b.addGeometry(new THREE.CylinderGeometry(0.32, 0.32, 0.14, 12), new THREE.Matrix4().makeTranslation(0, 1.75, 0.1), '#2a2d33');
+  // a swept fin, a small ventral fin and the tailplane with its end plates
+  const fin = new THREE.Shape([[-6.0, 0.55], [-6.55, 2.15], [-6.05, 2.15], [-5.45, 0.62]].map(([f, u]) => new THREE.Vector2(f, u)));
+  const finGeo = new THREE.ExtrudeGeometry(fin, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1 }).translate(0, 0, -0.06).rotateY(-Math.PI / 2);
+  b.addGeometry(finGeo, new THREE.Matrix4(), NAVY);
+  b.box(0, 0.25, -6.0, 0.08, 0.5, 0.5, NAVY);
+  b.box(0, 0.62, -5.55, 2.1, 0.07, 0.55, WHITE);
+  for (const s of [-1, 1]) b.box(s * 1.05, 0.62, -5.55, 0.06, 0.4, 0.5, NAVY);
+  // skids on struts, their toes turned up
   for (const s of [-1, 1]) {
-    b.box(s * 1.05, -1.6, 0.4, 0.14, 0.12, 4.4, '#20242c');   // skid
-    for (const z of [-0.6, 1.4]) b.box(s * 0.9, -1.25, z, 0.1, 0.7, 0.1, '#20242c');
+    rod(b, [s * 1.1, -1.6, -1.6], [s * 1.1, -1.6, 2.1], 0.06, '#20242c');
+    rod(b, [s * 1.1, -1.6, 2.1], [s * 1.1, -1.4, 2.5], 0.06, '#20242c');
+    for (const z of [-0.7, 1.3]) rod(b, [s * 0.7, -0.85, z], [s * 1.1, -1.6, z], 0.05, '#20242c');
   }
   return b.build();
+}
+
+// The bubble over the cockpit: the top of the nose sections, a little proud of the fuselage.
+function canopy() {
+  const g = new GeometryBuilder();
+  const nose = rings(4, 1.3).map((r) => ({ ...r, rx: r.rx + 0.01, rz: r.rz + 0.01 }));
+  g.addGeometry(tube(nose, 20, { arc: [-1.85, 1.85] }), LENGTHWISE, '#ffffff');
+  return g.build();
 }
 
 function nameDecal() {
   return canvasTexture(512, 96, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = NAVY;
     ctx.font = 'bold 64px Impact, "Arial Black", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('DPD  AIR ONE', w / 2, 70, w - 20);
@@ -43,16 +86,15 @@ export function createHelicopterArt(scene) {
   root.rotation.order = 'YXZ';
   root.visible = false;
   scene.add(root);
-  const body = new THREE.Mesh(airframe(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.45, roughness: 0.35, envMapIntensity: 1.2 }));
+  const body = new THREE.Mesh(airframe(), new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 0.3, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.2 }));
   body.castShadow = true;
   root.add(body);
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.0, 1.3), new THREE.MeshStandardMaterial({ color: '#0e1a26', metalness: 0.7, roughness: 0.08, envMapIntensity: 1.6 }));
-  glass.position.set(0, 0.45, 2.35);
+  const glass = new THREE.Mesh(canopy(), new THREE.MeshPhysicalMaterial({ color: '#0e1a26', metalness: 0.2, roughness: 0.05, clearcoat: 1, envMapIntensity: 1.7 }));
   root.add(glass);
   const decalMat = new THREE.MeshBasicMaterial({ map: nameDecal(), transparent: true, depthWrite: false });
   for (const s of [-1, 1]) {
-    const decal = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.64), decalMat);
-    decal.position.set(s * 1.07, 0.35, 0.1);
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.44), decalMat);
+    decal.position.set(s * 1.07, 0.36, -0.1);
     decal.rotation.y = s * Math.PI / 2;
     root.add(decal);
   }
@@ -85,7 +127,7 @@ export function createHelicopterArt(scene) {
     m.position.set(x, y, z);
     root.add(m);
   };
-  lamp(red, 0, 1.95, -6.4); lamp(blue, 0, -1.0, 1.2); lamp(red, -1.08, 0.9, 0.4); lamp(blue, 1.08, 0.9, 0.4);
+  lamp(red, 0, 2.2, -6.3); lamp(blue, 0, -1.0, 1.2); lamp(red, -0.78, 0.92, 0.4); lamp(blue, 0.78, 0.92, 0.4);
   // the searchlight: a real spot, its lamp, and a beam of haze down to Andrei
   const spot = new THREE.SpotLight('#f4f8ff', 0, 140, 0.16, 0.45, 2);
   spot.position.set(0, -1.1, 2.7);

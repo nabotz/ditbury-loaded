@@ -39,6 +39,24 @@ export class GeometryBuilder {
     if (bottom) this.quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], uv('bottom', w, d), colour);
   }
 
+  // A flat polygon (3 or more corners, convex) facing `n`; the corners may come in either order.
+  polygon(points, n, colour) {
+    const [a, b, c] = points;
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const w = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const flip = (u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2] < 0;
+    const p = flip ? [...points].reverse() : points;
+    tmp.set(colour);
+    for (let i = 1; i < p.length - 1; i++) {
+      for (const q of [p[0], p[i], p[i + 1]]) {
+        this.pos.push(q[0], q[1], q[2]);
+        this.nor.push(n[0], n[1], n[2]);
+        this.uv.push(0, 0);
+        this.col.push(tmp.r, tmp.g, tmp.b);
+      }
+    }
+  }
+
   // A flat rectangle on the ground (normal up), UVs in world metres divided by `tile`.
   flat(x, y, z, w, d, colour, tile = 0) {
     const x0 = x - w / 2; const x1 = x + w / 2; const z0 = z - d / 2; const z1 = z + d / 2;

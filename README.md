@@ -64,6 +64,8 @@ Then Radio Ditbury reads the news about Preston, Andrei and Charles open Human T
 - **City events:** between jobs, a Glide pile-up, a $DITCOIN crash crowd or (after dark) street racers happen a block or two away, with an orange ! on the radar.
 - **Combat:** fists, the Bayline 9 pistol, the Wasp SMG, the Breaker 12 shotgun and a Kevlite vest; cover, flanking and headshots. No blood.
 - **Day and night:** a full day–night cycle with golden hour, neon and bloom at night, and a sea that reflects it.
+- **People, shaped in code:** every person is one skinned mesh of smooth pieces on an eleven-bone rig: a torso wider at the chest than the waist, limbs that taper and bend at elbow and knee (the joints are shared between two bones, so they bend instead of breaking), hands with a thumb, trainers with white soles, a face with eyes, brows, nose, lips and ears. Hair comes in seven styles (Andrei's curls, Preston's silver swoop, buzz cuts, bobs, long hair, buns), with beards, stubble, ball caps and the DPD's peaked cap; clothes in shirts, tees, open jackets with lapels and ties, bombers with ribbed cuffs, fleece vests, the DPD's badge and duty belt, shorts, skirts and gowns. A passer-by's figure, hair and clothes are read off the numbers that already place them, so a seeded street keeps its crowd.
+- **Vehicles, shaped in code:** each car is a side profile with real wheel arches, extruded with rounded edges and then bent (the cabin leans in towards the roof, the corners round off, the bonnet and roof are crowned), in clear-coated paint; inset windows with black seals and body-coloured pillars, a grille with chrome bars, wrap-round headlights with projectors, tail lights, indicators, mirrors, door shut lines and handles, exhausts, number plates in the city's DTB format (the car Andrei drives wears the plate the DPD's notices print), and five-spoke rims with brake discs. DPD Interceptors are white with navy doors, a push bar and a light bar that floods red and blue; Air One is white over navy with a gold pinstripe and a bubble canopy; the Zipline 600 and the Riptide 24 (a deep-V hull with a sheer line, a cockpit and a bow rail) are built the same way.
 
 The HUD shows the job (JOB 4/8, the stage bar, what comes NEXT), the weapon slots, the car panel (speed, gear, condition, tyres), a GPS line to the objective on the radar and the city map, and whoever is talking in a dialogue box with their portrait. The city map (M) numbers the eight jobs where they happen and shows how much of Ditbury is done; the pause menu is a STATS page; a passed job lists its own numbers (time, accuracy, takedowns, heat, best combo, REP).
 
@@ -103,10 +105,10 @@ game/                 the whole game, served as static files
     core/             fixed-step loop, game state, input, seeded random numbers
     game/             the simulation step, the phases (title, play, pause, map), a step and a frame, hospital respawn
     world/            the city generator, roads, buildings, the bay, landmarks, signs, the marina
-    render/           sky and day–night, post-processing (bloom), sea, cameras, effects
-    actors/           the low-poly people and their animation
+    render/           sky and day–night, post-processing (bloom), sea, cameras, effects, smooth shapes
+    actors/           people: the skinned body, heads and hair, the cast's looks, the animation
     player/           Andrei on foot, at the wheel, and his body in the scene
-    vehicles/         car, bike and boat models and physics, getting in and carjacking
+    vehicles/         car bodies, wheels and liveries, bike and boat models, physics, getting in and carjacking
     ai/               traffic, robotaxis, pedestrians, police and their tactics, drones, Air One, roadblocks, MADDOX SECURE
     combat/           weapons, aiming, ballistics, cover and the police gunfight
     systems/          wanted level, heat memory, crimes, respray, save, progression, completion, job stats, combos, city events, shops, upgrades

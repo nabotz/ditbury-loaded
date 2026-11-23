@@ -39,6 +39,7 @@ const HUD_HTML = `
     <div class="obj-stage"></div>
     <div class="obj-next"></div>
   </div>
+  <div class="hud-units-slot"></div>
   <div class="hud-combo-slot"></div>
   <div class="hud-feed" id="hud-feed"></div>
 </div>
@@ -81,7 +82,8 @@ export function createHud(root, cityMap) {
   const banner = createDistrictBanner($('#hud-banner'));
   const slots = createWeaponSlots(status);
   const activity = createActivityPanel(status, root);
-  const units = createResponseList(status);
+  // the DPD's units sit under the job box, leaving the right of the screen to the road
+  const units = createResponseList(root.querySelector('.hud-units-slot'));
   const combo = createComboPopup(root.querySelector('.hud-combo-slot'));
   const weapon = createWeaponHud(root);
   const vehicle = createVehiclePanel(root);

@@ -147,27 +147,28 @@ const SHOTS = {
       if (i === 30) say(state.dialogue, [['DITBURYOS', 'CITIZEN, PLEASE HOLD STILL FOR YOUR COMPLIMENTARY ARREST.']]);
     });
   },
-  // GHOST CAR on the Sunpier beach boulevard at sunset: Andrei runs the prototype west towards
-  // Charles's yard at five stars: DPD Air One overhead, a roadblock across the boulevard ahead,
-  // DitburyOS drones, cruisers alongside and behind, the hotels and the bay alongside.
+  // GHOST CAR on the Sunpier beach boulevard in the last of the sun: Andrei runs the prototype
+  // east with the sun at his back at five stars: DPD Air One low ahead with its light on him, a
+  // roadblock across the next crossing, DitburyOS drones, cruisers alongside and behind, the
+  // hotels on his left, the boardwalk, the pier and the bay on his right, people scattering.
   boulevardChase(api) {
     const { sim } = api;
     const { state } = sim;
     const p = state.player;
-    state.hour = 17.95;
+    state.hour = 17.55;
     state.story.done = ['final-shift', 'cold-start', 'paint-job'];
     state.money = 4150;
     const yard = sim.world.city.landmarks.towYard;
     Object.assign(p, { x: yard.gate.x + 5, z: yard.gate.z + 7 });
     run(api, 2);
-    // dispatch has already blocked the next crossing west (set up while he was still far off)
-    placeRoadblock(sim, { node: { x: 384, z: 480 }, sx: -1, sz: 0 });
+    // dispatch has already blocked the next crossing east (set up while he was still far off)
+    placeRoadblock(sim, { node: { x: 384, z: 480 }, sx: 1, sz: 0 });
     const job = state.story.active;
     const ghost = job.vars.ghost;
     sim.traffic.drivers.splice(sim.traffic.drivers.indexOf(ghost), 1);
     ghost.ai = null;
     sim.fleet.remove(ghost);
-    const car = putInCar(api, 'ghost', 454, 478.25, -Math.PI / 2, 30, '#e9edf2');
+    const car = putInCar(api, 'ghost', 314, 481.75, Math.PI / 2, 30, '#e9edf2');
     job.vars.ghost = car;
     job.vars.taken = true;
     job.cars.push(car);
@@ -184,10 +185,17 @@ const SHOTS = {
     state.dialogue.line = null;
     sim.populate(26, 12);
     for (const c of sim.traffic.drivers.slice()) {
-      if (c.type !== 'robotaxi' && c.z > 468 && c.z < 492 && c.x > 300 && c.x < 500) { c.driver = null; sim.fleet.remove(c); }
+      if (c.type !== 'robotaxi' && c.z > 468 && c.z < 492 && c.x > 250 && c.x < 450) { c.driver = null; sim.fleet.remove(c); }
     }
-    robotaxiAt(api, 352, 480, 'east', 0);
-    robotaxiAt(api, 330, 480, 'west', 0);
+    // oncoming traffic in the westbound lanes: Glide robotaxis doing what Glide robotaxis do
+    robotaxiAt(api, 372, 480, 'west', 0);
+    robotaxiAt(api, 392, 480, 'west', 1);
+    // people on the boardwalk and the hotel side, scattering from the noise
+    for (const [x, z, run] of [[349, 490.5, 1], [353, 492, 0], [358, 489.2, 1], [362, 493.4, 0], [367, 490.8, 1], [372, 492.6, 0], [346, 471.2, 1], [355, 470.4, 0], [364, 471.6, 1], [376, 470.8, 0]]) {
+      const ped = addPersonAt(sim.crowd, x, z, z > 480 ? 0.4 : Math.PI - 0.4, run ? 'flee' : 'walk');
+      ped.threat = { x: x - 6, z: 480 };
+      ped.timer = 4;
+    }
     // he has the Bayline 9 from his flat and the Wasp from the yard, the Wasp in his lap
     giveWeapon(p.arsenal, 'pistol', 36);
     giveWeapon(p.arsenal, 'smg', 96);
@@ -195,18 +203,19 @@ const SHOTS = {
     // five stars: a DPD roadblock with its spike strip across the next crossing west, Air One low
     // over the boulevard with its searchlight on the Ghost, the lead cruiser lining up a PIT on
     // his right rear, two more boxing him in, drones strung out over the road ahead
-    sim.helicopter.list.push({ id: 0, x: 334, y: 22, z: 490, vx: 0, vy: 0, vz: 0, heading: Math.PI / 2, tilt: 0.1, bank: 0.15, rotor: 0, health: 220, mode: 'hunt', sees: true, fireTimer: 0.5, spinRate: 0, flinch: 0 });
-    const cruisers = [policeAt(api, 463, 474.9, -Math.PI / 2, 31.5), policeAt(api, 458, 481.8, -Math.PI / 2, 30.5), policeAt(api, 471, 478.4, -Math.PI / 2, 31)];
-    // one that did not make it: a cruiser that goes into a palm on the hotel side and up in flames
-    const wreckHeading = Math.atan2(-5, -4);
-    const wreck = sim.fleet.spawn('police', 406, 476.2, wreckHeading);
+    sim.helicopter.list.push({ id: 0, x: 380, y: 22, z: 470, vx: 0, vy: 0, vz: 0, heading: -Math.PI / 2, tilt: 0.1, bank: 0.15, rotor: 0, health: 220, mode: 'hunt', sees: true, fireTimer: 0.5, spinRate: 0, flinch: 0 });
+    const cruisers = [policeAt(api, 305, 485.1, Math.PI / 2, 31.5), policeAt(api, 310, 478.2, Math.PI / 2, 30.5), policeAt(api, 297, 481.6, Math.PI / 2, 31)];
+    // one that did not make it: a cruiser cutting through the oncoming lanes meets a Glide robotaxi
+    // head on and goes up in flames
+    const wreckHeading = Math.PI / 2 + 0.06;
+    const wreck = sim.fleet.spawn('police', 358, 477.6, wreckHeading);
     wreck.health = 1.5;
-    droneAt(api, 398, 474, 1);
-    droneAt(api, 391, 483, 2);
-    droneAt(api, 384, 477, 3);
+    droneAt(api, 370, 478, 1);
+    droneAt(api, 378, 486, 2);
+    droneAt(api, 386, 481, 3);
     run(api, 46, (i) => {
-      autopilot(api, car, (c) => ({ x: c.x - 30, z: 478.25 }));
-      if (i === 12) Object.assign(wreck, { vx: Math.sin(wreckHeading) * 14, vz: Math.cos(wreckHeading) * 14, forward: 14 });
+      autopilot(api, car, (c) => ({ x: c.x + 30, z: 481.75 }));
+      if (i === 6) Object.assign(wreck, { vx: Math.sin(wreckHeading) * 16, vz: Math.cos(wreckHeading) * 16, forward: 16 });
       // style points on the way: a cruiser skimmed, a stretch in the oncoming lane, a slide
       if (i === 20) addTrick(state, 'nearMissCop');
       if (i === 26 || i === 32) addTrick(state, 'oncoming');
@@ -221,9 +230,9 @@ const SHOTS = {
     [[-2.6, 2.7], [0.6, -3.7], [-10, 0.3]].forEach(([along, side], i) => {
       Object.assign(cruisers[i], near(along, side), { heading: car.heading, vx: car.vx, vz: car.vz, forward: car.forward, yawRate: 0 });
     });
-    run(api, 3, () => autopilot(api, car, (c) => ({ x: c.x - 30, z: 478.25 })));
+    run(api, 3, () => autopilot(api, car, (c) => ({ x: c.x + 30, z: 481.75 })));
     // Air One swoops in low over the boulevard just ahead, nose towards him, light on the Ghost
-    Object.assign(sim.helicopter.list[0], { x: car.x - 16, y: 10.5, z: 476.8, heading: Math.PI / 2 + 0.45, tilt: 0.18, bank: 0.14, sees: true });
+    Object.assign(sim.helicopter.list[0], { x: car.x + 13, y: 9.5, z: 482, heading: -Math.PI / 2 - 1.05, tilt: 0.12, bank: -0.22, sees: true });
     state.wanted.raised.at -= 30; // the fifth star came half a minute ago: its banner is gone
     // Charles on the car's speakers
     state.phone.call = { from: 'CHARLES', start: state.time - 4, end: state.time + 8 };

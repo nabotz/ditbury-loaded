@@ -36,7 +36,8 @@ export const CAR_CATALOG = {
   police: {
     name: 'DPD Interceptor', length: 4.85, width: 1.92, height: 1.45, wheelbase: 2.85, wheelR: 0.35, mass: 1600,
     accel: 9.8, top: 57, brake: 17, reverse: 12, grip: 10.5, driftGrip: 1.5, steer: 0.55, drag: 0.0008,
-    paints: ['#16213e'],
+    // white, with the DPD's navy on the doors and the boot (vehicles/car-liveries.js)
+    paints: ['#eef1f5'],
   },
   // Glide's driverless cabs: a spinning lidar on the roof and a sign that says what it is thinking
   robotaxi: {

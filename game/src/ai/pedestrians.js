@@ -2,7 +2,7 @@
 // look at their phones, scatter from crashes, carjackings and chases, and get knocked flat by
 // cars (no blood: they fall over, groan, and either get up and run or stay down).
 import { buildHumanoid } from '../actors/humanoid-model.js';
-import { randomLook } from '../actors/cast-looks.js';
+import { randomLook } from '../actors/passer-by-looks.js';
 import { poseBody } from '../actors/body-animation.js';
 import { BLOCKS, BLOCK_HALF, blockCentre, blockAt } from '../world/road-network.js';
 import { groundHeight } from '../world/ground.js';

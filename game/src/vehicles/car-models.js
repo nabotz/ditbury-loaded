@@ -1,121 +1,156 @@
-// Low-poly car meshes, built once per model and shared: an extruded side profile for the body,
-// a glass cabin with a painted roof, bumpers, lights, steerable spinning wheels, and the extras
-// that make a DPD Interceptor or a DitCab recognisable from a block away.
+// Car meshes, built once per model and shared: the shaped bodywork from vehicles/car-bodies.js in
+// clear-coated paint, window glass with its seals, black and chrome trim (grille, bumpers,
+// sills, mirrors, door handles, exhausts), lamps that glow after dark (headlights, tail lights,
+// indicators), number plates, wheels from vehicles/wheel-models.js that steer and spin, and the
+// extras that make a DPD Interceptor, a DitCab, a Glide robotaxi or HYPERFLOP's Ghost
+// recognisable from a block away (vehicles/car-liveries.js paints their markings).
 import * as THREE from 'three';
 import { GeometryBuilder } from '../render/geometry-builder.js';
-import { canvasTexture } from '../render/canvas-textures.js';
 import { headlightBeamMaterial, headlightBeamGeometry } from '../render/light-pools.js';
+import { canvasTexture } from '../render/canvas-textures.js';
 import { buildBikeMesh, syncBikeMesh } from './motorbike-models.js';
 import { buildBoatMesh, syncBoatMesh } from './boat-models.js';
+import { bodyParts, finish } from './car-bodies.js';
+import { buildWheelGeometry } from './wheel-models.js';
+import { carLiveries, plateTexture } from './car-liveries.js';
 import { CAR_CATALOG } from './car-catalog.js';
+import { plateOf } from '../systems/heat-memory.js';
 
-// Side profiles: [forward, up] points, front at +forward. `upper` parts are painted, `cabin` is glass.
-const PROFILES = {
-  sedan: {
-    lower: [[-2.3, 0.3], [2.3, 0.3], [2.33, 0.6], [2.18, 0.8], [0.95, 0.92], [-1.65, 0.96], [-2.27, 0.9], [-2.33, 0.62]],
-    cabin: [[0.95, 0.92], [0.1, 1.4], [-1.0, 1.42], [-1.7, 0.96]], roof: [-1.0, 0.1, 1.42],
-  },
-  sports: {
-    lower: [[-2.22, 0.27], [2.22, 0.27], [2.26, 0.48], [2.08, 0.66], [0.62, 0.78], [-1.72, 0.84], [-2.2, 0.8], [-2.26, 0.5]],
-    cabin: [[0.62, 0.78], [-0.25, 1.16], [-0.95, 1.18], [-1.75, 0.84]], roof: [-0.95, -0.25, 1.18], spoiler: true,
-  },
-  hatch: {
-    lower: [[-1.97, 0.3], [1.97, 0.3], [2.0, 0.58], [1.82, 0.78], [0.85, 0.88], [-1.92, 0.92], [-2.0, 0.62]],
-    cabin: [[0.85, 0.88], [0.1, 1.42], [-1.6, 1.44], [-1.92, 0.92]], roof: [-1.6, 0.1, 1.44],
-  },
-  van: {
-    lower: [[-2.5, 0.35], [2.5, 0.35], [2.53, 0.78], [2.28, 1.05], [-2.5, 1.05]],
-    cabin: [[2.28, 1.05], [1.55, 1.95], [0.9, 1.97], [0.9, 1.05]],
-    upper: [[0.9, 1.05], [0.9, 2.0], [-2.5, 2.02], [-2.5, 1.05]],
-  },
-  truck: {
-    lower: [[-2.8, 0.42], [2.8, 0.42], [2.83, 0.85], [2.6, 1.15], [1.25, 1.22], [-2.8, 1.22], [-2.84, 0.82]],
-    cabin: [[1.25, 1.22], [0.65, 1.96], [-0.55, 1.98], [-0.65, 1.22]], roof: [-0.55, 0.65, 1.98], bed: true,
-  },
+// Heights of the headlights and tail lights on each model.
+const LAMPS = {
+  sedan: [0.66, 0.82], taxi: [0.66, 0.82], police: [0.66, 0.82], sports: [0.54, 0.7], hatch: [0.64, 0.78],
+  van: [0.82, 1.0], truck: [0.94, 1.1], robotaxi: [0.7, 0.8], ghost: [0.5, 0.66],
 };
-PROFILES.taxi = PROFILES.sedan;
-PROFILES.police = {
-  lower: PROFILES.sedan.lower.map(([x, y]) => [x * 1.05, y]),
-  cabin: PROFILES.sedan.cabin.map(([x, y]) => [x * 1.05, y]),
-  roof: [-1.05, 0.1, 1.42],
-};
-// a tall, rounded people-mover with a glass bubble: Glide's robotaxi
-PROFILES.robotaxi = {
-  lower: [[-2.33, 0.32], [2.33, 0.32], [2.36, 0.62], [2.12, 0.86], [1.15, 0.98], [-1.85, 1.0], [-2.3, 0.92], [-2.36, 0.64]],
-  cabin: [[1.15, 0.98], [0.55, 1.5], [-1.35, 1.52], [-1.88, 1.0]], roof: [-1.35, 0.55, 1.52],
-};
-// a low wedge with a black canopy: HYPERFLOP's Ghost prototype
-PROFILES.ghost = {
-  lower: [[-2.28, 0.28], [2.28, 0.28], [2.32, 0.42], [1.9, 0.62], [0.4, 0.82], [-2.0, 0.86], [-2.3, 0.78], [-2.32, 0.5]],
-  cabin: [[1.2, 0.68], [0.1, 1.22], [-1.2, 1.24], [-2.05, 0.86]],
-};
+const BLACK = '#121417';
+const SEAL = '#0d0f12';
+const CHROME_TINT = '#dfe3e8';
 
-function extrudeSide(points, width) {
-  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 1 });
-  geo.translate(0, 0, -width / 2);
-  geo.rotateY(-Math.PI / 2); // profile forward becomes +z, extrusion becomes the car's width
-  return geo;
-}
-
-const I4 = new THREE.Matrix4();
 const cache = new Map();
 
 function modelParts(type) {
   if (cache.has(type)) return cache.get(type);
   const spec = CAR_CATALOG[type];
-  const P = PROFILES[type];
   const W = spec.width;
   const L = spec.length;
-  const body = new GeometryBuilder();
-  body.addGeometry(extrudeSide(P.lower, W - 0.1), I4, '#ffffff');
-  if (P.upper) body.addGeometry(extrudeSide(P.upper, W - 0.14), I4, '#ffffff');
-  if (P.roof) body.box(0, P.roof[2] + 0.03, (P.roof[0] + P.roof[1]) / 2, W - 0.12, 0.07, P.roof[1] - P.roof[0] + 0.12, '#ffffff', { bottom: true });
-  if (P.spoiler) {
-    body.box(0, 1.02, -L / 2 + 0.18, W - 0.2, 0.06, 0.38, '#ffffff', { bottom: true });
-    for (const x of [-0.6, 0.6]) body.box(x, 0.92, -L / 2 + 0.2, 0.08, 0.16, 0.12, '#ffffff');
-  }
-  if (P.bed) {
-    for (const x of [-W / 2 + 0.08, W / 2 - 0.08]) body.box(x, 1.4, -L / 2 + 1.05, 0.12, 0.36, 2.0, '#ffffff');
-    body.box(0, 1.4, -L / 2 + 0.06, W - 0.1, 0.36, 0.12, '#ffffff');
-  }
-  const glass = new GeometryBuilder();
-  glass.addGeometry(extrudeSide(P.cabin, W - 0.2), I4, '#ffffff');
+  const body = bodyParts(type, spec);
+  const { paint, trim } = body;
+  const chrome = new GeometryBuilder();
+  const lamps = new GeometryBuilder();
+  const plates = new GeometryBuilder();
+  const [hf, hr] = LAMPS[type];
+  const nose = (u) => body.noseAt(u);
+  const tail = (u) => body.tailAt(u);
+  const clean = type === 'ghost' || type === 'robotaxi';
 
-  const trim = new GeometryBuilder();
-  const dark = '#1c1f24';
-  trim.box(0, 0.42, L / 2 + 0.02, W - 0.05, 0.22, 0.16, dark);
-  trim.box(0, 0.42, -L / 2 - 0.02, W - 0.05, 0.22, 0.16, dark);
-  trim.box(0, 0.62, L / 2 + 0.02, W * 0.45, 0.14, 0.08, '#2a2e33');
-  for (const s of [-1, 1]) {
-    trim.box(s * (W / 2 + 0.06), 0.95, 0.8, 0.14, 0.1, 0.18, dark);
-    trim.box(s * (W / 2 - 0.02), 0.34, 0, 0.08, 0.1, L * 0.55, dark);
+  // front: the lower intake, the grille with its chrome bars, the lamps wrapping round the corners
+  trim.box(0, 0.37, nose(0.37) - 0.035, W * 0.74, 0.11, 0.1, BLACK);
+  if (!clean) {
+    trim.box(0, hf - 0.06, nose(hf - 0.06) - 0.025, W * 0.4, 0.15, 0.06, '#0b0c0e');
+    for (const y of [hf - 0.1, hf - 0.06, hf - 0.02]) chrome.box(0, y, nose(hf - 0.06) + 0.008, W * 0.38, 0.012, 0.02, CHROME_TINT);
+  } else {
+    lamps.box(0, hf + 0.02, nose(hf + 0.02) + 0.005, W * 0.62, 0.025, 0.04, type === 'ghost' ? '#7af2ff' : '#e9fbff');
   }
-  const lights = new GeometryBuilder();
   for (const s of [-1, 1]) {
-    lights.box(s * (W / 2 - 0.3), 0.66, L / 2 + 0.04, 0.38, 0.12, 0.06, '#fff6dc');
-    lights.box(s * (W / 2 - 0.25), 0.72, -L / 2 - 0.04, 0.34, 0.12, 0.06, '#ff2a2a');
+    const x = s * (W / 2 - 0.3);
+    // a headlight: a black housing, a chrome reflector, two projector lamps and a running-light strip
+    const lh = clean ? 0.06 : 0.11;
+    trim.box(x, hf, nose(hf) - 0.03, 0.44, lh + 0.03, 0.1, SEAL);
+    chrome.box(x, hf, nose(hf) - 0.025, 0.4, lh, 0.1, '#c9d0d8');
+    for (const dx of [-0.09, 0.09]) lamps.box(x + dx, hf + 0.005, nose(hf) - 0.02, 0.1, lh * 0.62, 0.1, '#fffaf0');
+    lamps.box(x, hf - lh / 2 + 0.008, nose(hf) - 0.018, 0.36, 0.014, 0.1, '#f4fbff');
+    lamps.box(s * (W / 2 - 0.13), hf - 0.11, nose(hf - 0.11) - 0.02, 0.13, 0.045, 0.07, '#ffa31a');
+    // the rear lamps, with a white reversing light inboard
+    lamps.box(x, hr, tail(hr) + 0.02, 0.46, 0.12, 0.1, '#ff2424');
+    lamps.box(s * (W / 2 - 0.58), hr, tail(hr) + 0.018, 0.12, 0.08, 0.1, '#fdf8ee');
+    trim.box(x, hr, tail(hr) + 0.03, 0.5, 0.15, 0.1, SEAL);
   }
-  const wheel = new GeometryBuilder();
-  const r = spec.wheelR;
-  wheel.addGeometry(new THREE.CylinderGeometry(r, r, 0.27, 14).rotateZ(Math.PI / 2), I4, '#1a1a1a');
-  wheel.addGeometry(new THREE.CylinderGeometry(r * 0.6, r * 0.6, 0.29, 8).rotateZ(Math.PI / 2), I4, '#c9ccd1');
-  const parts = { body: body.build(), glass: glass.build(), trim: trim.build(), lights: lights.build(), wheel: wheel.build(), spec };
+  if (type === 'sports' || type === 'ghost' || type === 'robotaxi') lamps.box(0, hr + 0.04, tail(hr + 0.04) + 0.02, W * 0.5, 0.03, 0.08, '#ff2424');
+  // rear: the lower valance (a diffuser on the quick ones) and the exhausts
+  trim.box(0, 0.36, tail(0.36) + 0.035, W * 0.8, 0.12, 0.1, BLACK);
+  if (type === 'sports' || type === 'ghost') for (const x of [-0.45, -0.15, 0.15, 0.45]) trim.box(x, 0.33, tail(0.33) + 0.06, 0.03, 0.1, 0.16, BLACK);
+  if (!spec.robot) {
+    const pipes = type === 'sports' ? [-0.55, -0.42, 0.42, 0.55] : [-0.5];
+    for (const x of pipes) chrome.addGeometry(new THREE.CylinderGeometry(0.04, 0.045, 0.16, 10).rotateX(Math.PI / 2), new THREE.Matrix4().makeTranslation(x, 0.3, tail(0.34) + 0.02), CHROME_TINT);
+  }
+  // sides: a black sill between the arches, door shut lines, handles, mirrors
+  const arch = spec.wheelR + 0.14;
+  const sillLen = spec.wheelbase - 2 * arch;
+  const glass = body.shape.glass;
+  const doors = glass
+    ? [glass[3][0], ...(body.shape.bPillar !== undefined ? [body.shape.bPillar] : []), glass[0][0] + (body.shape.bPillar !== undefined ? 0.08 : 0.45)]
+    : [body.windscreen - 0.05, body.shape.cab.side[2][0] - 0.06];
+  for (const s of [-1, 1]) {
+    trim.box(s * (W / 2 - 0.015), 0.32, 0, 0.05, 0.09, sillLen, BLACK);
+    for (const f of doors) trim.box(s * (W / 2 + 0.001), (0.42 + body.belt) / 2, f, 0.008, body.belt - 0.44, 0.012, SEAL);
+    for (let i = 1; i < doors.length; i++) chrome.box(s * (W / 2 + 0.008), body.belt - 0.1, doors[i] + 0.16, 0.02, 0.026, 0.13, CHROME_TINT);
+    // a door mirror on a short arm from the base of the A-pillar, its indicator on the front
+    const mz = body.windscreen - 0.16;
+    trim.box(s * (W / 2 - 0.06), body.belt + 0.04, mz + 0.03, 0.2, 0.04, 0.07, BLACK);
+    paint.box(s * (W / 2 + 0.07), body.belt + 0.07, mz, 0.15, 0.1, 0.09, '#ffffff', { bottom: true });
+    trim.box(s * (W / 2 + 0.07), body.belt + 0.07, mz - 0.046, 0.13, 0.08, 0.006, '#2c3440');
+    lamps.box(s * (W / 2 + 0.1), body.belt + 0.05, mz + 0.046, 0.06, 0.016, 0.006, '#ffa31a');
+  }
+  if (body.shape.spoiler) {
+    paint.box(0, 1.0, -L / 2 + 0.22, W - 0.24, 0.04, 0.3, '#ffffff', { bottom: true });
+    for (const x of [-0.55, 0.55]) trim.box(x, 0.92, -L / 2 + 0.24, 0.05, 0.14, 0.12, BLACK);
+  }
+  if (body.shape.bed) {
+    // the pickup's bed: walls, a tailgate and a ribbed black liner
+    const bedLen = L / 2 - 0.78;
+    const bz = -L / 2 + bedLen / 2 + 0.02;
+    for (const s of [-1, 1]) paint.box(s * (W / 2 - 0.05), 1.2, bz, 0.1, 0.42, bedLen, '#ffffff', { bottom: true });
+    paint.box(0, 1.2, -L / 2 + 0.06, W - 0.02, 0.42, 0.1, '#ffffff', { bottom: true });
+    trim.box(0, 1.02, bz, W - 0.2, 0.03, bedLen - 0.12, '#1a1c1f');
+    for (let i = 0; i < 5; i++) trim.box(-0.6 + i * 0.3, 1.04, bz, 0.05, 0.02, bedLen - 0.14, '#24272b');
+  }
+  if (type === 'police') {
+    // a push bar on the nose
+    for (const x of [-0.36, 0.36]) trim.box(x, 0.56, nose(0.56) + 0.1, 0.06, 0.4, 0.06, BLACK);
+    trim.box(0, 0.7, nose(0.7) + 0.1, 0.78, 0.06, 0.06, BLACK);
+    trim.box(0, 0.58, nose(0.58) + 0.1, 0.78, 0.05, 0.06, BLACK);
+    trim.addGeometry(new THREE.CylinderGeometry(0.008, 0.008, 0.8, 4), new THREE.Matrix4().makeTranslation(0.45, body.belt + 0.4, -1.8), BLACK);
+  }
+  // number plates: the texture's whole width on each, the front one low, the rear one on the boot
+  plateQuad(plates, 0, 0.44, nose(0.44) + 0.01, 0.52, 0.12, 1);
+  plateQuad(plates, 0, hr - 0.2, tail(hr - 0.2) - 0.01, 0.52, 0.12, -1);
+
+  const bend = body.bend;
+  const parts = {
+    spec, body,
+    paint: finish(paint, bend), glass: finish(body.glass, bend), trim: finish(trim, bend),
+    chrome: finish(chrome, bend), lamps: finish(lamps, bend), plates: finish(plates, (x, y, z) => bend(x, y, z)),
+    wheel: buildWheelGeometry(type, spec),
+    wheelX: W / 2 - (type === 'van' || type === 'truck' ? 0.13 : type === 'sports' || type === 'ghost' ? 0.15 : 0.12) - 0.035,
+  };
   cache.set(type, parts);
   return parts;
 }
 
+function plateQuad(b, x, y, z, w, h, facing) {
+  const n = [0, 0, facing];
+  const pts = [[x - w / 2, y - h / 2, z], [x + w / 2, y - h / 2, z], [x + w / 2, y + h / 2, z], [x - w / 2, y + h / 2, z]];
+  const uvs = facing > 0 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[1, 0], [0, 0], [0, 1], [1, 1]];
+  if (facing > 0) b.quad(pts[0], pts[1], pts[2], pts[3], n, uvs, '#ffffff');
+  else b.quad(pts[1], pts[0], pts[3], pts[2], n, [uvs[1], uvs[0], uvs[3], uvs[2]], '#ffffff');
+}
+
 const paintCache = new Map();
 const paintMaterial = (hex) => {
-  if (!paintCache.has(hex)) paintCache.set(hex, new THREE.MeshStandardMaterial({ color: hex, metalness: 0.45, roughness: 0.32, envMapIntensity: 1.2 }));
+  if (!paintCache.has(hex)) {
+    paintCache.set(hex, new THREE.MeshPhysicalMaterial({ color: hex, metalness: 0.42, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.25 }));
+  }
   return paintCache.get(hex);
 };
-const GLASS = new THREE.MeshStandardMaterial({ color: '#1d2a36', metalness: 0.6, roughness: 0.08, envMapIntensity: 1.4 });
-const TRIM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 });
+const GLASS = new THREE.MeshPhysicalMaterial({ color: '#16202a', metalness: 0.2, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.6, vertexColors: false });
+const TRIM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 });
+const CHROME = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: 0.18, envMapIntensity: 1.5 });
 const LIGHTS = new THREE.MeshBasicMaterial({ vertexColors: true });
+const WHEEL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35 });
 // after dark the lamps burn brighter (the bloom picks them up) and throw a fan on the road
 const BEAM = headlightBeamMaterial();
 const beamGeometry = new Map();
+const plateMaterials = new Map();
+let plateCount = 0;
 
 // 0 by day, about 1 at night: every car's lamps and headlight beams follow the sky.
 export function setCarLightsGlow(glow) {
@@ -123,53 +158,37 @@ export function setCarLightsGlow(glow) {
   BEAM.uniforms.uStrength.value = Math.max(0, glow - 0.2) * 0.45;
   BEAM.visible = glow > 0.2;
 }
-const WHEEL = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
 
-let decals = null;
-function decalTextures() {
-  decals ??= {
-    dpd: canvasTexture(512, 128, (ctx, w, h) => {
-      ctx.fillStyle = '#f4f4f4'; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#16213e'; ctx.font = 'bold 84px Impact, sans-serif'; ctx.fillText('DPD', 22, 92);
-      ctx.font = 'bold 30px "Trebuchet MS", sans-serif'; ctx.fillText('DITBURY POLICE', 200, 62); ctx.fillText('now 40% drone', 200, 100);
-    }, { repeat: false }),
-    cab: canvasTexture(256, 64, (ctx, w, h) => {
-      ctx.fillStyle = '#1a1a1a'; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#ffc312'; ctx.font = 'bold 44px Impact, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('DitCab', w / 2, 48);
-    }, { repeat: false }),
-    // the robotaxi's roof sign: its normal state and its favourite one
-    glide: roofSign('GLIDE', '#13c6c6'),
-    recalculating: roofSign('RECALCULATING', '#ffb02e'),
-    glideSide: canvasTexture(512, 96, (ctx, w, h) => {
-      ctx.fillStyle = '#13c6c6'; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#05232b'; ctx.font = 'bold 60px Impact, sans-serif'; ctx.fillText('GLIDE', 18, 70);
-      ctx.font = 'bold 24px "Trebuchet MS", sans-serif'; ctx.fillText('no driver, no small talk', 200, 58);
-    }, { repeat: false }),
-    ghostSide: canvasTexture(512, 96, (ctx, w, h) => {
-      ctx.fillStyle = '#e9edf2'; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#0b0f14'; ctx.font = 'bold 54px Impact, sans-serif'; ctx.fillText('HYPERFLOP', 14, 66);
-      ctx.fillStyle = '#22e3ff'; ctx.fillText('GHOST', 320, 66);
-    }, { repeat: false }),
-  };
-  return decals;
+function plateMaterial(type) {
+  const liv = carLiveries();
+  const key = type === 'police' ? 'dpd' : plateCount++ % liv.plates.length;
+  if (!plateMaterials.has(key)) plateMaterials.set(key, new THREE.MeshStandardMaterial({ map: key === 'dpd' ? liv.dpdPlate : liv.plates[key], roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2 }));
+  return plateMaterials.get(key);
 }
 
-function roofSign(text, colour) {
-  return canvasTexture(512, 96, (ctx, w, h) => {
-    ctx.fillStyle = '#0b0f14'; ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = colour; ctx.font = 'bold 66px Impact, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(text, w / 2, 72, w - 24);
+// A flat decal on the body: a plane facing `ry`, pushed a whisker off the paint.
+function decal(body, map, w, h, x, y, z, ry, basic = false) {
+  const mat = basic ? new THREE.MeshBasicMaterial({ map, toneMapped: false })
+    : new THREE.MeshPhysicalMaterial({ map, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.08, polygonOffset: true, polygonOffsetFactor: -2 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.position.set(x, y, z);
+  m.rotation.y = ry;
+  body.add(m);
+  return m;
+}
+
+// A soft additive halo for a flashing lamp, so a light bar reads from a block away.
+let haloMap = null;
+function halo(colour) {
+  haloMap ??= canvasTexture(64, 64, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,0.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   }, { repeat: false });
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMap, color: colour, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+  s.scale.setScalar(2.2);
+  return s;
 }
-
-const sideDecals = (body, spec, map, y, length) => {
-  for (const s of [-1, 1]) {
-    const decal = new THREE.Mesh(new THREE.PlaneGeometry(length, length * 0.19), new THREE.MeshStandardMaterial({ map, roughness: 0.4 }));
-    decal.position.set(s * (spec.width / 2 + 0.005), y, 0);
-    decal.rotation.y = s * Math.PI / 2;
-    body.add(decal);
-  }
-};
 
 // The road ahead lit by the headlights after dark (see setCarLightsGlow).
 function addHeadlightBeam(group, type, spec) {
@@ -187,66 +206,93 @@ export function buildCarMesh(type, paint) {
   }
   if (CAR_CATALOG[type].boat) return buildBoatMesh(CAR_CATALOG[type], paint, paintMaterial(paint));
   const parts = modelParts(type);
-  const spec = parts.spec;
+  const { spec, body: shape } = parts;
+  const W = spec.width;
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
-  const paintMesh = new THREE.Mesh(parts.body, paintMaterial(paint));
+  const paintMesh = new THREE.Mesh(parts.paint, paintMaterial(paint));
   paintMesh.castShadow = true;
-  body.add(paintMesh, new THREE.Mesh(parts.glass, GLASS), new THREE.Mesh(parts.trim, TRIM), new THREE.Mesh(parts.lights, LIGHTS));
+  const glass = new THREE.Mesh(parts.glass, GLASS);
+  glass.castShadow = true;
+  const plates = new THREE.Mesh(parts.plates, plateMaterial(type));
+  body.add(paintMesh, glass, new THREE.Mesh(parts.trim, TRIM), new THREE.Mesh(parts.chrome, CHROME), new THREE.Mesh(parts.lamps, LIGHTS), plates);
   const wheels = [];
   for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
     const pivot = new THREE.Group();
-    pivot.position.set(sx * (spec.width / 2 - 0.17), spec.wheelR, sz * spec.wheelbase / 2);
+    pivot.position.set(sx * parts.wheelX, spec.wheelR, sz * spec.wheelbase / 2);
     const spin = new THREE.Mesh(parts.wheel, WHEEL);
+    spin.castShadow = true;
     pivot.add(spin);
     group.add(pivot);
     wheels.push({ pivot, spin, front: sz > 0 });
   }
   addHeadlightBeam(group, type, spec);
   const extras = {};
+  const liv = carLiveries();
+  const roof = shape.roof;
   if (type === 'police') {
-    const d = decalTextures();
-    for (const s of [-1, 1]) {
-      const decal = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.48), new THREE.MeshStandardMaterial({ map: d.dpd, roughness: 0.4 }));
-      decal.position.set(s * (spec.width / 2 + 0.005), 0.66, 0.1);
-      decal.rotation.y = s * Math.PI / 2;
-      body.add(decal);
-    }
+    // white with navy doors and a navy band on the boot, a light bar that floods red and blue
+    for (const s of [-1, 1]) decal(body, liv.dpdDoor, 2.15, 0.54, s * (W / 2 + 0.004), 0.62, -0.05, s * Math.PI / 2);
+    const boot = LAMPS.police[1];
+    decal(body, liv.dpdBoot, 0.62, 0.12, 0, boot, shape.tailAt(boot) - 0.006, Math.PI);
     extras.red = new THREE.MeshBasicMaterial({ color: '#ff1a1a', toneMapped: false });
     extras.blue = new THREE.MeshBasicMaterial({ color: '#1a4dff', toneMapped: false });
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.32), new THREE.MeshStandardMaterial({ color: '#222' }));
-    bar.position.set(0, 1.5, -0.45);
-    const red = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.28), extras.red);
-    red.position.set(0.33, 1.58, -0.45);
-    const blue = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.14, 0.28), extras.blue);
-    blue.position.set(-0.33, 1.58, -0.45);
-    body.add(bar, red, blue);
-  }
-  if (type === 'taxi') {
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.26, 0.32), new THREE.MeshBasicMaterial({ map: decalTextures().cab }));
-    sign.position.set(0, 1.6, -0.45);
-    body.add(sign);
-  }
-  if (type === 'robotaxi') {
-    const d = decalTextures();
-    sideDecals(body, spec, d.glideSide, 0.62, 2.6);
-    // the spinning lidar puck, and the sign that says GLIDE until it says RECALCULATING
-    extras.lidar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.24, 12), new THREE.MeshStandardMaterial({ color: '#20262e', metalness: 0.6, roughness: 0.3 }));
-    extras.lidar.position.set(0, 1.68, -0.35);
-    extras.signMat = new THREE.MeshBasicMaterial({ map: d.glide, toneMapped: false });
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.24, 0.06), extras.signMat);
-    sign.position.set(0, 1.66, 0.25);
-    body.add(extras.lidar, sign);
-  }
-  if (type === 'ghost') {
-    sideDecals(body, spec, decalTextures().ghostSide, 0.5, 2.4);
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.07, 0.2), new THREE.MeshBasicMaterial({ color: '#22e3ff', toneMapped: false }));
-    bar.position.set(0, 1.27, -0.3);
+    const bar = new THREE.Group();
+    bar.position.set(0, roof.y, roof.z - 0.05);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.06, 0.3), new THREE.MeshStandardMaterial({ color: '#15171b', roughness: 0.5 }));
+    const red = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.26), extras.red);
+    red.position.set(0.34, 0.07, 0);
+    const blue = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.26), extras.blue);
+    blue.position.set(-0.34, 0.07, 0);
+    const white = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.27), new THREE.MeshBasicMaterial({ color: '#f4f6ff' }));
+    white.position.set(0, 0.06, 0);
+    extras.redHalo = halo('#ff2a2a');
+    extras.redHalo.position.set(0.4, 0.1, 0);
+    extras.blueHalo = halo('#2a5cff');
+    extras.blueHalo.position.set(-0.4, 0.1, 0);
+    bar.add(base, red, blue, white, extras.redHalo, extras.blueHalo);
     body.add(bar);
   }
-  return { group, body, wheels, extras, paint, paintMesh };
+  if (type === 'taxi') {
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.26, 0.32), new THREE.MeshBasicMaterial({ map: liv.cab }));
+    sign.position.set(0, roof.y + 0.12, roof.z - 0.1);
+    body.add(sign);
+    for (const s of [-1, 1]) decal(body, liv.cabSide, 2.4, 0.15, s * (W / 2 + 0.004), 0.58, -0.05, s * Math.PI / 2);
+  }
+  if (type === 'robotaxi') {
+    for (const s of [-1, 1]) decal(body, liv.glideSide, 2.6, 0.49, s * (W / 2 + 0.004), 0.62, 0, s * Math.PI / 2);
+    // the spinning lidar puck, corner sensors, and the sign that says GLIDE until it says RECALCULATING
+    extras.lidar = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.2, 14), new THREE.MeshStandardMaterial({ color: '#20262e', metalness: 0.6, roughness: 0.3 }));
+    extras.lidar.position.set(0, roof.y + 0.12, roof.z - 0.4);
+    extras.signMat = new THREE.MeshBasicMaterial({ map: liv.glide, toneMapped: false });
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.22, 0.06), extras.signMat);
+    sign.position.set(0, roof.y + 0.12, roof.z + 0.3);
+    body.add(extras.lidar, sign);
+    for (const s of [-1, 1]) {
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.12), TRIM_DARK);
+      pod.position.set(s * (W / 2 - 0.02), 1.02, spec.length / 2 - 0.55);
+      body.add(pod);
+    }
+  }
+  if (type === 'ghost') {
+    for (const s of [-1, 1]) decal(body, liv.ghostSide, 2.4, 0.46, s * (W / 2 + 0.004), 0.5, -0.1, s * Math.PI / 2);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.05, 0.18), new THREE.MeshBasicMaterial({ color: '#22e3ff', toneMapped: false }));
+    bar.position.set(0, roof.y - 0.02, roof.z - 0.2);
+    body.add(bar);
+  }
+  return { group, body, wheels, extras, paint, paintMesh, plates, plateText: null };
 }
+
+// The car Andrei drives carries its own plate, the one the DPD's notices print.
+function ownPlate(m, car) {
+  const text = plateOf(car);
+  if (m.plateText === text) return;
+  m.plateText = text;
+  m.plates.material = new THREE.MeshStandardMaterial({ map: plateTexture(text), roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2 });
+}
+
+const TRIM_DARK = new THREE.MeshStandardMaterial({ color: '#15181c', roughness: 0.4, metalness: 0.4 });
 
 // A fresh coat from SprayDay: the body takes the new colour's shared material.
 export function repaintCarMesh(mesh, paint) {
@@ -271,15 +317,23 @@ export function syncCarMesh(car, time) {
     if (w.front) w.pivot.rotation.y = car.steerAngle;
     w.spin.rotation.x = car.wheelSpin;
   }
-  if (m.extras.red) {
-    const on = car.siren && Math.floor(time * 6) % 2 === 0;
-    m.extras.red.color.copy(car.siren ? (on ? RED : DIM) : DIM);
-    m.extras.blue.color.copy(car.siren ? (on ? DIMB : BLUE) : DIMB);
+  if (car.driver === 'player' && car.type !== 'police') ownPlate(m, car);
+  const x = m.extras;
+  if (x.red) {
+    // the bar flashes red and blue out of step, six times a second, each with its halo; for a
+    // moment in every flash both are lit
+    const phase = (time * 6) % 2;
+    const redOn = car.siren && phase < 1.3;
+    const blueOn = car.siren && (phase >= 1 || phase < 0.3);
+    x.red.color.copy(redOn ? RED : DIM);
+    x.blue.color.copy(blueOn ? BLUE : DIMB);
+    x.redHalo.material.opacity = redOn ? 0.85 : 0;
+    x.blueHalo.material.opacity = blueOn ? 0.85 : 0;
   }
-  if (m.extras.lidar) {
-    m.extras.lidar.rotation.y = time * 9;
-    const d = decalTextures();
+  if (x.lidar) {
+    x.lidar.rotation.y = time * 9;
+    const d = carLiveries();
     const map = car.glide?.glitch > 0 ? d.recalculating : d.glide;
-    if (m.extras.signMat.map !== map) m.extras.signMat.map = map;
+    if (x.signMat.map !== map) x.signMat.map = map;
   }
 }

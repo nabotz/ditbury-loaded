@@ -18,52 +18,52 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .shot-mode * { transition: none !important; }
 
 .hud-status { position: absolute; top: 18px; right: 26px; text-align: right; }
-.hud-stars { font-size: 40px; line-height: 1; letter-spacing: 2px; }
+.hud-stars { font-size: 34px; line-height: 1; letter-spacing: 2px; }
 .hud-stars .star { color: rgba(255, 255, 255, 0.28); text-shadow: 0 2px 0 #000, 0 0 4px #000; }
 .hud-stars .star.on { color: var(--star); text-shadow: var(--outline), 0 0 14px rgba(255, 190, 40, 0.8); }
 .hud-stars.flashing .star.on { animation: starflash 0.5s steps(2) infinite; }
 @keyframes starflash { 50% { color: #6a7cff; } }
-.hud-response { font: bold 19px var(--text); color: #ffe7a3; text-shadow: var(--outline); min-height: 22px; margin-top: 3px; white-space: nowrap; }
+.hud-response { font: bold 16px var(--text); color: #ffe7a3; text-shadow: var(--outline); min-height: 19px; margin-top: 2px; white-space: nowrap; }
 /* the heat line: IN SIGHT (red) or SEARCHING (blue), and who has him */
 .hud-heat { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; background: rgba(20, 40, 90, 0.78); border-radius: 4px; padding: 3px 10px 3px 4px; white-space: nowrap; }
-.hud-heat b { font: 17px var(--title); letter-spacing: 1px; background: #4d8bff; color: #fff; padding: 1px 7px; border-radius: 3px; }
-.hud-heat span { font: bold 16px var(--text); color: #dfe8ff; }
+.hud-heat b { font: 15px var(--title); letter-spacing: 1px; background: #4d8bff; color: #fff; padding: 1px 7px; border-radius: 3px; }
+.hud-heat span { font: bold 14px var(--text); color: #dfe8ff; }
 .hud-heat.hot { background: rgba(110, 14, 24, 0.82); }
 .hud-heat.hot b { background: #ff3346; animation: heatpulse 0.8s steps(2) infinite; }
 @keyframes heatpulse { 50% { background: #a3101e; } }
 .shot-mode .hud-heat.hot b { animation: none; }
 .hud-cashline { display: flex; justify-content: flex-end; align-items: baseline; gap: 14px; margin-top: 2px; }
-.hud-money { font: 44px var(--title); color: var(--cash); text-shadow: var(--outline); letter-spacing: 1px; line-height: 1.05; }
-.hud-clock { font: bold 22px var(--text); color: var(--ink); text-shadow: var(--outline); }
+.hud-money { font: 38px var(--title); color: var(--cash); text-shadow: var(--outline); letter-spacing: 1px; line-height: 1.05; }
+.hud-clock { font: bold 19px var(--text); color: var(--ink); text-shadow: var(--outline); }
 /* the weapon slot bar under the cash: number, name, rounds; the one in hand lit, the rest LOCKED */
 .hud-slots { display: flex; justify-content: flex-end; gap: 5px; margin-top: 6px; }
-.slot { position: relative; width: 84px; background: var(--glass); border: 2px solid rgba(255, 255, 255, 0.16); border-radius: 4px; padding: 2px 4px 3px 4px; text-align: center; white-space: nowrap; }
-.slot i { position: absolute; left: 3px; top: 1px; font: 13px var(--title); font-style: normal; color: #ffd27a; }
-.slot b { display: block; font: bold 12px var(--text); color: #e8eef5; margin-top: 2px; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; }
-.slot span { display: block; font: 17px var(--title); letter-spacing: 1px; color: #fff; }
+.slot { position: relative; width: 76px; background: var(--glass); border: 2px solid rgba(255, 255, 255, 0.16); border-radius: 4px; padding: 1px 3px 2px 3px; text-align: center; white-space: nowrap; }
+.slot i { position: absolute; left: 3px; top: 1px; font: 12px var(--title); font-style: normal; color: #ffd27a; }
+.slot b { display: block; font: bold 11px var(--text); color: #e8eef5; margin-top: 1px; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; }
+.slot span { display: block; font: 15px var(--title); letter-spacing: 1px; color: #fff; }
 .slot.on { border-color: var(--sun); background: rgba(255, 159, 67, 0.32); box-shadow: 0 0 10px rgba(255, 159, 67, 0.55); }
 .slot.on span { color: #ffe08a; }
 .slot.locked { opacity: 0.45; }
 .slot.locked span { font-size: 13px; color: #aab6c2; }
 /* the response unit list under the REP bar: callsign, distance, a coloured tag for what it does */
-.hud-units { margin-top: 8px; margin-left: auto; width: 372px; white-space: nowrap; background: var(--glass); border-right: 5px solid var(--heat); border-radius: 4px; padding: 5px 10px 6px 12px; text-align: left; }
-.units-title { font: 18px var(--title); letter-spacing: 1px; color: #ff9aa5; text-shadow: 0 2px 0 #000; }
-.unit { display: grid; grid-template-columns: 1fr 58px 138px; align-items: center; font: bold 16px var(--text); color: #dfe8f0; line-height: 1.45; }
+.hud-units { width: 330px; white-space: nowrap; background: var(--glass); border-left: 6px solid var(--heat); border-radius: 4px; padding: 4px 10px 5px 12px; text-align: left; box-sizing: border-box; }
+.units-title { font: 16px var(--title); letter-spacing: 1px; color: #ff9aa5; text-shadow: 0 2px 0 #000; }
+.unit { display: grid; grid-template-columns: 1fr 50px 126px; align-items: center; font: bold 14px var(--text); color: #dfe8f0; line-height: 1.38; }
 .unit b { font-weight: bold; color: #9fc6ff; }
 .unit i { font-style: normal; text-align: right; padding-right: 8px; color: #c8d2dc; }
-.tag { justify-self: end; font: 14px var(--title); letter-spacing: 0.5px; padding: 0 6px; border-radius: 3px; line-height: 19px; color: #10141c; background: #8e99a6; }
+.tag { justify-self: end; font: 13px var(--title); letter-spacing: 0.5px; padding: 0 6px; border-radius: 3px; line-height: 17px; color: #10141c; background: #8e99a6; }
 .tag.red { background: #ff3b4e; color: #fff; }
 .tag.yellow { background: #ffcc33; }
 .tag.blue { background: #4d8bff; color: #fff; }
-.units-foot { font: bold 14px var(--text); color: #aab6c2; margin-top: 2px; letter-spacing: 0.5px; }
+.units-foot { font: bold 12px var(--text); color: #aab6c2; margin-top: 1px; letter-spacing: 0.5px; }
 /* STREET REP under the clock: level, name and the bar to the next level; then the activity tally */
-.hud-rep { margin: 6px 0 0 auto; width: 300px; }
+.hud-rep { margin: 5px 0 0 auto; width: 260px; }
 .rep-head { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; white-space: nowrap; }
-.rep-head b { font: 24px var(--title); letter-spacing: 1px; color: #d9a8ff; text-shadow: var(--outline); }
-.rep-head span { font: bold 17px var(--text); color: #f0e6ff; text-shadow: var(--outline); }
-.rep-bar { height: 10px; margin-top: 3px; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(0, 0, 0, 0.85); border-radius: 3px; overflow: hidden; }
+.rep-head b { font: 20px var(--title); letter-spacing: 1px; color: #d9a8ff; text-shadow: var(--outline); }
+.rep-head span { font: bold 14px var(--text); color: #f0e6ff; text-shadow: var(--outline); }
+.rep-bar { height: 8px; margin-top: 2px; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(0, 0, 0, 0.85); border-radius: 3px; overflow: hidden; }
 .rep-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #7b5cff, #ff5fd2); }
-.hud-tally { font: bold 15px var(--text); color: #e8eef5; text-shadow: var(--outline); margin-top: 5px; white-space: nowrap; letter-spacing: 0.3px; }
+.hud-tally { font: bold 13px var(--text); color: #e8eef5; text-shadow: var(--outline); margin-top: 4px; white-space: nowrap; letter-spacing: 0.3px; }
 /* a side activity under way: the Human Taxi meter, or a race's position and standings */
 .hud-activity { margin: 10px 0 0 auto; width: 372px; background: var(--glass); border-right: 5px solid #7dffb2; border-radius: 4px; padding: 6px 12px 8px; text-align: left; }
 .hud-activity.warn { border-right-color: var(--heat); }
@@ -87,32 +87,34 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .shop-row.off { opacity: 0.45; }
 .shop-foot { font: bold 16px var(--text); color: #ffd27a; margin-top: 8px; letter-spacing: 0.5px; }
 
-/* the left column: the job box, the driving combo, the feed, stacked */
-.hud-left { position: absolute; top: 18px; left: 22px; width: 540px; max-height: 368px; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.hud-objective { max-width: 540px; background: var(--glass); border-left: 6px solid var(--sun); padding: 8px 16px 10px; border-radius: 4px; box-sizing: border-box; }
-.obj-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-.obj-title { font: 28px var(--title); letter-spacing: 1px; color: #ffd27a; text-shadow: 0 2px 0 #000; white-space: nowrap; }
+/* the left column: the job box, the DPD's units, the driving combo, the feed, stacked */
+.hud-left { position: absolute; top: 18px; left: 22px; width: 440px; max-height: 410px; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.hud-units-slot:empty { display: none; }
+.hud-objective { max-width: 440px; background: var(--glass); border-left: 6px solid var(--sun); padding: 6px 14px 8px; border-radius: 4px; box-sizing: border-box; }
+.obj-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.obj-title { font: 23px var(--title); letter-spacing: 1px; color: #ffd27a; text-shadow: 0 2px 0 #000; white-space: nowrap; }
 .obj-title em { font-style: normal; color: #fff1cf; }
-.obj-clock { font: 26px var(--title); letter-spacing: 1px; color: #ff9aa4; text-shadow: 0 2px 0 #000; white-space: nowrap; }
-.obj-text { font: bold 22px var(--text); color: var(--ink); line-height: 1.2; margin-top: 2px; }
-.obj-stage { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.obj-clock { font: 22px var(--title); letter-spacing: 1px; color: #ff9aa4; text-shadow: 0 2px 0 #000; white-space: nowrap; }
+.obj-text { font: bold 17px var(--text); color: var(--ink); line-height: 1.2; margin-top: 1px; }
+.obj-stage { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .obj-stage:empty, .obj-next:empty { display: none; }
-.obj-stage b { font: 17px var(--title); letter-spacing: 1px; color: #ffd27a; white-space: nowrap; }
-.obj-segs { display: flex; gap: 4px; }
-.obj-segs i { width: 34px; height: 9px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
+.obj-stage b { font: 14px var(--title); letter-spacing: 1px; color: #ffd27a; white-space: nowrap; }
+.obj-segs { display: flex; gap: 3px; }
+.obj-segs i { width: 26px; height: 7px; border-radius: 2px; background: rgba(255, 255, 255, 0.18); }
 .obj-segs i.on { background: var(--sun); }
 .obj-segs i.now { box-shadow: 0 0 8px rgba(255, 190, 80, 0.9); }
-.obj-next { font: bold 17px var(--text); color: #cfe3f5; margin-top: 4px; line-height: 1.2; }
-.obj-next b { font: 16px var(--title); letter-spacing: 1px; color: var(--sea); }
-/* the driving combo under the job box */
-.hud-combo { display: none; background: linear-gradient(90deg, rgba(90, 20, 110, 0.85), rgba(10, 14, 24, 0.55)); border-left: 6px solid #ff5fd2; border-radius: 4px; padding: 5px 16px 7px; min-width: 300px; }
+.obj-next { font: bold 14px var(--text); color: #cfe3f5; margin-top: 3px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.obj-next b { font: 13px var(--title); letter-spacing: 1px; color: var(--sea); }
+/* the driving combo under the units: its tricks on one line, then the multiplier and the total */
+.hud-combo { display: none; background: linear-gradient(90deg, rgba(90, 20, 110, 0.85), rgba(10, 14, 24, 0.55)); border-left: 6px solid #ff5fd2; border-radius: 4px; padding: 3px 12px 5px; max-width: 330px; box-sizing: border-box; }
 .hud-combo.show { display: block; }
-.cb-lines div { font: 21px var(--title); letter-spacing: 1px; color: #fff; text-shadow: 0 2px 0 #000; line-height: 1.08; }
+.cb-lines { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.cb-lines div { font: 14px var(--title); letter-spacing: 0.5px; color: #fff; text-shadow: 0 2px 0 #000; line-height: 1.15; white-space: nowrap; }
 .cb-lines div:last-child { color: #ffe08a; }
-.cb-total { display: flex; gap: 12px; align-items: baseline; margin-top: 1px; }
-.cb-total b { font: 28px var(--title); letter-spacing: 1px; color: #ff7be0; text-shadow: 0 2px 0 #000; }
-.cb-total span { font: 28px var(--title); color: var(--cash); text-shadow: 0 2px 0 #000; }
-.cb-time { height: 6px; margin-top: 4px; background: rgba(0, 0, 0, 0.5); border-radius: 3px; overflow: hidden; }
+.cb-total { display: flex; gap: 10px; align-items: baseline; }
+.cb-total b { font: 21px var(--title); letter-spacing: 1px; color: #ff7be0; text-shadow: 0 2px 0 #000; }
+.cb-total span { font: 21px var(--title); color: var(--cash); text-shadow: 0 2px 0 #000; }
+.cb-time { height: 5px; margin-top: 3px; background: rgba(0, 0, 0, 0.5); border-radius: 3px; overflow: hidden; }
 .cb-time i { display: block; height: 100%; background: linear-gradient(90deg, #ff5fd2, #ffe08a); }
 .hud-combo.banked { border-left-color: var(--cash); background: linear-gradient(90deg, rgba(10, 80, 50, 0.85), rgba(10, 14, 24, 0.55)); }
 .hud-combo.lost { border-left-color: #777; opacity: 0.8; }
@@ -126,29 +128,29 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .feed-phone { border-left-color: #b98cff; }
 .feed-phone b { color: #d5bbff; }
 
-.hud-radar { position: absolute; left: 22px; bottom: 18px; width: 250px; }
-.hud-radar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 6px; white-space: nowrap; }
-.hud-district { font: 26px var(--title); letter-spacing: 1px; text-shadow: var(--outline); color: var(--ink); }
-.hud-gps { font: 17px var(--title); letter-spacing: 1px; text-shadow: var(--outline); }
-#hud-minimap { display: block; width: 250px; height: 250px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.55), 0 6px 18px rgba(0, 0, 0, 0.5); }
-.hud-bars { display: flex; gap: 8px; margin-top: 10px; }
-.bar { height: 12px; flex: 1; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(0, 0, 0, 0.8); border-radius: 3px; overflow: hidden; }
+.hud-radar { position: absolute; left: 22px; bottom: 16px; width: 218px; }
+.hud-radar-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; margin-bottom: 5px; white-space: nowrap; }
+.hud-district { font: 22px var(--title); letter-spacing: 1px; text-shadow: var(--outline); color: var(--ink); }
+.hud-gps { font: 15px var(--title); letter-spacing: 1px; text-shadow: var(--outline); }
+#hud-minimap { display: block; width: 218px; height: 218px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.55), 0 6px 18px rgba(0, 0, 0, 0.5); }
+.hud-bars { display: flex; gap: 8px; margin-top: 8px; }
+.bar { height: 10px; flex: 1; background: rgba(0, 0, 0, 0.6); border: 2px solid rgba(0, 0, 0, 0.8); border-radius: 3px; overflow: hidden; }
 .bar i { display: block; height: 100%; width: 100%; }
 .bar-health i { background: linear-gradient(#5dff8a, #22b553); }
 .bar-armor i { background: linear-gradient(#6fc3ff, #2b7fd6); }
 .bar-damage i { background: linear-gradient(#ffd27a, #ff8a3d); }
 
 /* the car panel: name and status, speed with the gear, condition and tyres, the condition bar */
-.hud-vehicle { position: absolute; right: 26px; bottom: 18px; text-align: right; width: 360px; opacity: 0; transition: opacity 0.3s; }
+.hud-vehicle { position: absolute; right: 26px; bottom: 16px; text-align: right; width: 300px; opacity: 0; transition: opacity 0.3s; }
 .veh-head { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; white-space: nowrap; }
-.veh-name { font: 22px var(--title); letter-spacing: 1px; color: #ffd27a; text-shadow: var(--outline); }
-.veh-tag { font: bold 15px var(--text); color: #cfe3f5; text-shadow: var(--outline); }
+.veh-name { font: 19px var(--title); letter-spacing: 1px; color: #ffd27a; text-shadow: var(--outline); }
+.veh-tag { font: bold 13px var(--text); color: #cfe3f5; text-shadow: var(--outline); }
 .veh-tag.hot { color: #ff8a95; }
 .veh-speed { line-height: 0.92; white-space: nowrap; }
-.veh-speed b { font: 72px var(--title); text-shadow: var(--outline); }
-.veh-speed span { font: bold 22px var(--text); margin-left: 6px; text-shadow: var(--outline); }
-.veh-gear { display: inline-block; font: 30px var(--title); font-style: normal; margin-left: 10px; padding: 0 8px; border: 3px solid #fff; border-radius: 6px; vertical-align: 14px; text-shadow: 0 2px 0 #000; box-shadow: 0 2px 0 #000; }
-.veh-row { display: flex; justify-content: flex-end; gap: 14px; font: 18px var(--title); letter-spacing: 1px; text-shadow: var(--outline); margin: 2px 0 4px; white-space: nowrap; }
+.veh-speed b { font: 60px var(--title); text-shadow: var(--outline); }
+.veh-speed span { font: bold 18px var(--text); margin-left: 5px; text-shadow: var(--outline); }
+.veh-gear { display: inline-block; font: 25px var(--title); font-style: normal; margin-left: 9px; padding: 0 7px; border: 3px solid #fff; border-radius: 6px; vertical-align: 12px; text-shadow: 0 2px 0 #000; box-shadow: 0 2px 0 #000; }
+.veh-row { display: flex; justify-content: flex-end; gap: 12px; font: 15px var(--title); letter-spacing: 1px; text-shadow: var(--outline); margin: 2px 0 3px; white-space: nowrap; }
 .veh-tyres { color: #e8eef5; }
 .veh-tyres.hot { color: #ff4d5e; }
 
@@ -174,27 +176,27 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; col
 .hud-banner { position: absolute; left: 50%; top: 212px; transform: translateX(-50%); text-align: center; white-space: nowrap; opacity: 0; }
 .shot-mode .hud-banner { display: none; } /* a staged scene: the radar already names the district */
 /* the radio over the speedometer: station, genre, song, artist */
-.hud-radio { position: absolute; right: 26px; bottom: 184px; width: 340px; text-align: right; background: var(--glass); border-right: 5px solid #ff5fd2;
-  border-radius: 4px; padding: 4px 12px 5px; display: none; box-sizing: border-box; }
+.hud-radio { position: absolute; right: 26px; bottom: 150px; width: 300px; text-align: right; background: var(--glass); border-right: 5px solid #ff5fd2;
+  border-radius: 4px; padding: 3px 10px 4px; display: none; box-sizing: border-box; }
 .radio-station { white-space: nowrap; }
-.radio-station b { font: 22px var(--title); letter-spacing: 1px; text-shadow: 0 2px 0 #000; }
-.radio-station span { font: bold 14px var(--text); color: #c8d2dc; margin-left: 8px; }
-.radio-now { font: bold 18px var(--text); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.radio-station b { font: 18px var(--title); letter-spacing: 1px; text-shadow: 0 2px 0 #000; }
+.radio-station span { font: bold 12px var(--text); color: #c8d2dc; margin-left: 6px; }
+.radio-now { font: bold 15px var(--text); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .radio-now b { font-weight: bold; }
 .radio-now span { font-style: italic; color: #dfe8f0; }
-.radio-hint { font: bold 11px var(--text); color: #8a96a3; letter-spacing: 0.5px; }
+.radio-hint { font: bold 10px var(--text); color: #8a96a3; letter-spacing: 0.5px; }
 .banner-name { font: 58px var(--title); letter-spacing: 2px; color: #fff; text-shadow: var(--outline), 0 0 24px rgba(255, 140, 60, 0.7); }
 .banner-tag { font: italic bold 22px var(--text); color: #ffe2b8; text-shadow: var(--outline); }
 /* the dialogue box: portrait, name in the speaker's colour, role, ON THE PHONE, the line */
-.hud-subtitle { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); width: 580px; display: flex; gap: 12px; align-items: stretch;
-  background: rgba(8, 10, 18, 0.8); border-radius: 6px; padding: 7px 14px 8px 7px; opacity: 0; box-sizing: border-box; border-top: 3px solid rgba(255, 255, 255, 0.14); }
-.dlg-face { flex: none; width: 84px; height: 84px; border-radius: 6px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
+.hud-subtitle { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: 500px; display: flex; gap: 10px; align-items: stretch;
+  background: rgba(8, 10, 18, 0.78); border-radius: 6px; padding: 5px 12px 6px 5px; opacity: 0; box-sizing: border-box; border-top: 3px solid rgba(255, 255, 255, 0.14); }
+.dlg-face { flex: none; width: 64px; height: 64px; border-radius: 6px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
 .dlg-body { flex: 1; min-width: 0; }
-.dlg-head { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
-.dlg-who { font: 24px var(--title); letter-spacing: 1px; text-shadow: 0 2px 0 #000; }
-.dlg-role { font: bold 13px var(--text); color: #9fb0c0; letter-spacing: 0.5px; overflow: hidden; text-overflow: ellipsis; }
-.dlg-phone { font: 13px var(--title); font-style: normal; letter-spacing: 1px; background: #3ddc84; color: #0b1a10; padding: 0 6px; border-radius: 3px; }
-.dlg-text { font: bold 20px var(--text); color: #fff; line-height: 1.22; margin-top: 2px; }
+.dlg-head { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.dlg-who { font: 20px var(--title); letter-spacing: 1px; text-shadow: 0 2px 0 #000; }
+.dlg-role { font: bold 11px var(--text); color: #9fb0c0; letter-spacing: 0.5px; overflow: hidden; text-overflow: ellipsis; }
+.dlg-phone { font: 12px var(--title); font-style: normal; letter-spacing: 1px; background: #3ddc84; color: #0b1a10; padding: 0 5px; border-radius: 3px; }
+.dlg-text { font: bold 16px var(--text); color: #fff; line-height: 1.2; margin-top: 1px; }
 /* the WANTED banner, across the top for a few seconds when the heat goes up */
 .hud-wanted { position: absolute; left: 50%; top: 96px; transform: translateX(-50%); text-align: center; opacity: 0; white-space: nowrap; }
 .wb-title { font: 70px var(--title); letter-spacing: 6px; color: #fff; text-shadow: 0 5px 0 #000, 0 0 30px rgba(255, 40, 60, 0.9); line-height: 1; }
