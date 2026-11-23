@@ -2,17 +2,17 @@
   {
     "name": "1-ghost-chase.jpg",
     "query": "?shot=boulevardChase&seed=1",
-    "shows": "Cover, played with the CINEMA car camera and HUD SIZE large from Settings: GHOST CAR chase east along the Sunpier beach boulevard in the last of the sun at five stars: Andrei in HYPERFLOP's matte black Ghost (plate DTB 866-O) big and low in the middle of the frame with its cyan underglow, two white DPD Interceptors with navy doors and light bars right on his flanks (PIT MANOEUVRE on the beach side, BOXING IN from the oncoming lane), DPD Air One (white over navy, its name down the side) side on and low over the road ahead with IN SIGHT under the stars, a cruiser burning after a head-on with a Glide robotaxi, the roadblock at the next crossing, people running on the hotel-side pavement and the boardwalk, palms, the hotels on the left, the beach and the bay on the right; the job box (JOB 4/8 · GHOST CAR, STAGE 3/3), the DPD + DITBURYOS RESPONSE list with blue, yellow and red tags, the Wasp in hand, STREET REP 3, the car radio on RITMO 104.5, the car panel (speed, gear G4, condition, tyres), Charles on a hands-free call in the portrait dialogue box, minimap"
+    "shows": "Cover, with the settings a new player starts with (STANDARD car camera, HUD SIZE normal): GHOST CAR chase west along the Sunpier beach boulevard into the setting sun at five stars, the road a long vista to the glow: Andrei in HYPERFLOP's matte black Ghost with its cyan underglow, a white DPD Interceptor with its light bar on the beach side, DPD Air One low over the road ahead with its searchlight on him and IN SIGHT under the stars, DitburyOS drones, the roadblock and its spike strip at the next crossing, people running on the boardwalk, palms and the neon hotels on the right, the beach and the bay on the left; the job box (JOB 4/8 · GHOST CAR, STAGE 3/3, NEXT), the DPD + DITBURYOS RESPONSE list with SPIKE STRIP, SEARCHLIGHT, RAMMING and BOXING IN tags, STREET REP 3 WHEELMAN and the activity tally, the car radio on RITMO 104.5, the car panel (speed, gear, condition, tyres), Air One on its loudspeaker in the dialogue box, minimap"
   },
   {
-    "name": "2-open-source.jpg",
-    "query": "?shot=leakDone&seed=1",
-    "shows": "OPEN SOURCE passed on the Sunpier boardwalk at dusk: MISSION PASSED card with +$3,500 and Story 6/8, the job's numbers (time 6:52, accuracy 63%, takedowns, 4.3 km, most heat three stars, best combo $540, STREET REP +618, cash) and NEXT · JOB 7/8 BLACK TIE, Preston's leaked chat on a beach billboard, Radio Ditbury breaking the news in the dialogue box, the weapon slots, STREET REP 4 FIXER and the activity tally"
+    "name": "2-street-jack.jpg",
+    "query": "?shot=streetJack&seed=1",
+    "shows": "On foot downtown on a sunny afternoon, with HUD SIZE large: Andrei carjacking a Vortex GT that waits at a red light, still standing in its door as its driver lands on the tarmac beside him, cross traffic rolling through the junction on the green, people on the pavement, the glass towers; the WANTED banner with the first star (NOTICED · DPD patrol notified, Vehicle theft) after a witness's call, the CARJACKED card, the LOSE THE HEAT objective, STREET REP 2 HUSTLER, DOWNTOWN on the minimap"
   },
   {
     "name": "3-live-fire.jpg",
     "query": "?shot=liveFire&seed=1",
-    "shows": "LIVE FIRE after dark at the DitburyOS launch stage on Sunpier Beach: Andrei aiming the Wasp SMG over his shoulder at MADDOX SECURE guards in black suits ten metres off at the crowd barrier, a guard's shot in the air, Preston running off his own stage under the giant LED wall (DitburyOS · LAUNCH NIGHT · The first AI-run city. Humans optional.), the Ferris wheel and the neon hotels, the guard list with FIRING and ESCORTING tags, AIMED · SPREAD, the guards-left objective, Preston's line in the dialogue box, STREET REP 4 FIXER and the activity tally"
+    "shows": "LIVE FIRE after dark at the DitburyOS launch stage on Sunpier Beach, with HUD SIZE large: Andrei over his shoulder with the Wasp SMG five metres from two MADDOX SECURE guards in black suits firing back from the crowd barrier, his tracer in the air, the giant LED wall behind them (DitburyOS · LAUNCH NIGHT · SUNPIER BEACH, The first AI-run city. Humans optional., Preston's face), the job box (JOB 5/8 · LIVE FIRE, 4 of 6 still up), the MADDOX SECURE list with RUNNING and FIRING tags, the Wasp's clip and AIMED · SPREAD, Preston's line in the dialogue box"
   },
   {
     "name": "4-city-map.jpg",

@@ -38,6 +38,11 @@ function startJobAtYard(api, done) {
 
 // A Glide robotaxi driving the lane at (x, z) in direction `dirName`, under traffic's own driver.
 function robotaxiAt(api, x, z, dirName, lane) {
+  return trafficCarAt(api, 'robotaxi', x, z, dirName, lane);
+}
+
+// Any traffic car of `type` on that lane, driven by traffic's own driver (lights, queues, turns).
+function trafficCarAt(api, type, x, z, dirName, lane) {
   const { sim } = api;
   const dir = DIRS.find((d) => d.name === dirName);
   const along = dir.axis === 'x' ? x : z;
@@ -49,7 +54,7 @@ function robotaxiAt(api, x, z, dirName, lane) {
   const px = dir.axis === 'z' ? roadCoord(k) + off.x : x;
   const pz = dir.axis === 'x' ? roadCoord(m) + off.z : z;
   const heading = Math.atan2(dir.x, dir.z);
-  const car = sim.fleet.spawn('robotaxi', px, pz, heading);
+  const car = sim.fleet.spawn(type, px, pz, heading);
   attachDriver(car, { x: px, z: pz, heading, dir, lane, run }, sim.traffic.rng);
   sim.traffic.drivers.push(car);
   return car;
@@ -146,30 +151,31 @@ const SHOTS = {
       if (i === 30) say(state.dialogue, [['DITBURYOS', 'CITIZEN, PLEASE HOLD STILL FOR YOUR COMPLIMENTARY ARREST.']]);
     });
   },
-  // GHOST CAR on the Sunpier beach boulevard in the last of the sun: Andrei runs the prototype
-  // east with the sun at his back at five stars: DPD Air One low ahead with its light on him, a
-  // roadblock across the next crossing, DitburyOS drones, cruisers alongside and behind, the
-  // hotels on his left, the boardwalk, the pier and the bay on his right, people scattering.
+  // GHOST CAR on the Sunpier beach boulevard at sunset, seen from the game's standard chase camera:
+  // Andrei runs HYPERFLOP's black prototype west into the low sun at five stars. The boulevard is a
+  // long vista ahead, the boardwalk and the bay on his left, the neon hotels on his right; DPD Air
+  // One small and low over the road ahead with its light on him, a roadblock and its spike strip at
+  // the next crossing, drones sweeping in, a cruiser on each side, people running off the pavements.
   boulevardChase(api) {
     const { sim } = api;
     const { state } = sim;
     const p = state.player;
-    // shown the way a player can set it up: CINEMA car camera, HUD SIZE large
-    api.useSettings({ camera: 'cinema', hudSize: 'large' });
-    state.hour = 17.55;
+    // the settings a new player starts with: STANDARD car camera, HUD SIZE normal
+    api.useSettings({ camera: 'standard', hudSize: 'normal' });
+    state.hour = 17.95;
     state.story.done = ['final-shift', 'cold-start', 'paint-job'];
     state.money = 4150;
     const yard = sim.world.city.landmarks.towYard;
     Object.assign(p, { x: yard.gate.x + 5, z: yard.gate.z + 7 });
     run(api, 2);
-    // dispatch has already blocked the next crossing east (set up while he was still far off)
-    placeRoadblock(sim, { node: { x: 384, z: 480 }, sx: 1, sz: 0 });
+    // dispatch blocked the next crossing west while he was still far off
+    placeRoadblock(sim, { node: { x: 384, z: 480 }, sx: -1, sz: 0 });
     const job = state.story.active;
     const ghost = job.vars.ghost;
     sim.traffic.drivers.splice(sim.traffic.drivers.indexOf(ghost), 1);
     ghost.ai = null;
     sim.fleet.remove(ghost);
-    const car = putInCar(api, 'ghost', 314, 481.75, Math.PI / 2, 30, '#1b1f26');
+    const car = putInCar(api, 'ghost', 454, 478.25, -Math.PI / 2, 30, '#1b1f26');
     job.vars.ghost = car;
     job.vars.taken = true;
     job.cars.push(car);
@@ -178,70 +184,96 @@ const SHOTS = {
     addWantedStar(state, 0, 'Stole the HYPERFLOP Ghost prototype', car.x, car.z, 3);
     addWantedStar(state, 1, 'Shot down a DitburyOS drone', car.x, car.z);
     addWantedStar(state, 1, 'Running the lockdown', car.x, car.z);
-    // five stars now: the roadblock's crew rolls out its spike strip
+    // at five stars the roadblock's crew lays its spike strip
     for (const b of sim.roadblocks.list) b.strip = layStrip(b, state.wanted.stars);
     state.story.card = null;
     state.phone.call = null;
     state.dialogue.queue.length = 0;
     state.dialogue.line = null;
     sim.populate(26, 12);
+    // a clear road ahead, so the vista runs to the sun: only Glide robotaxis keep going
     for (const c of sim.traffic.drivers.slice()) {
-      if (c.type !== 'robotaxi' && c.z > 468 && c.z < 492 && c.x > 250 && c.x < 450) { c.driver = null; sim.fleet.remove(c); }
+      if (c.type !== 'robotaxi' && c.z > 468 && c.z < 492 && c.x > 300 && c.x < 500) { c.driver = null; sim.fleet.remove(c); }
     }
-    // oncoming traffic in the westbound lanes: Glide robotaxis doing what Glide robotaxis do
-    robotaxiAt(api, 362, 480, 'west', 0);
-    robotaxiAt(api, 392, 480, 'west', 1);
-    // people on the boardwalk and the hotel side, scattering from the noise; the nearest ones
-    // just ahead of the camera on both pavements
-    for (const [x, z, run] of [[349, 490.5, 1], [353, 492, 0], [358, 489.2, 1], [362, 493.4, 0], [367, 490.8, 1], [372, 492.6, 0], [346, 471.2, 1], [355, 470.4, 0], [364, 471.6, 1], [376, 470.8, 0],
-      [344, 494.6, 0], [351, 495.2, 1], [356, 494.1, 0], [361, 489.6, 0], [369, 494.8, 1], [375, 489.8, 0], [380, 493.2, 0], [384, 490.6, 1],
-      [348, 472.4, 1], [351, 471.6, 1], [350, 489.4, 1]]) {
-      const ped = addPersonAt(sim.crowd, x, z, z > 480 ? 0.4 : Math.PI - 0.4, run ? 'flee' : 'walk');
-      ped.threat = { x: x - 6, z: 480 };
+    robotaxiAt(api, 352, 480, 'east', 0);
+    robotaxiAt(api, 330, 480, 'west', 0);
+    // people on the boardwalk and the hotel pavement up ahead, running from the sirens
+    for (const [x, z, flee] of [[402, 490.2, 1], [409, 491.6, 0], [416, 489.4, 1], [396, 493.8, 1], [421, 492.4, 0],
+      [405, 470.6, 1], [412, 471.4, 0], [419, 470.2, 1], [398, 471.8, 0]]) {
+      const ped = addPersonAt(sim.crowd, x, z, z > 480 ? 0.6 : Math.PI - 0.6, flee ? 'flee' : 'walk');
+      ped.threat = { x: x + 8, z: 480 };
       ped.timer = 4;
     }
-    // he has the Bayline 9 from his flat and the Wasp from the yard, the Wasp in his lap
-    giveWeapon(p.arsenal, 'pistol', 36);
-    giveWeapon(p.arsenal, 'smg', 96);
-    selectWeapon(p.arsenal, 'smg');
-    // five stars: a DPD roadblock with its spike strip across the next crossing west, Air One low
-    // over the boulevard with its searchlight on the Ghost, the lead cruiser lining up a PIT on
-    // his right rear, two more boxing him in, drones strung out over the road ahead
-    sim.helicopter.list.push({ id: 0, x: 380, y: 22, z: 470, vx: 0, vy: 0, vz: 0, heading: -Math.PI / 2, tilt: 0.1, bank: 0.15, rotor: 0, health: 220, mode: 'hunt', sees: true, fireTimer: 0.5, spinRate: 0, flinch: 0 });
-    const cruisers = [policeAt(api, 305, 485.1, Math.PI / 2, 31.5), policeAt(api, 310, 478.2, Math.PI / 2, 30.5), policeAt(api, 297, 481.6, Math.PI / 2, 31)];
-    // one that did not make it: a cruiser cutting through the oncoming lanes meets a Glide robotaxi
-    // head on and goes up in flames
-    const wreckHeading = Math.PI / 2 + 0.06;
-    const wreck = sim.fleet.spawn('police', 348, 477.6, wreckHeading);
-    wreck.health = 1.5;
-    droneAt(api, 370, 478, 1);
-    droneAt(api, 378, 486, 2);
-    droneAt(api, 386, 481, 3);
+    // Air One over the boardwalk with its searchlight on the Ghost, a cruiser alongside on the
+    // hotel side, one on his bumper, drones coming in over the road and the beach
+    sim.helicopter.list.push({ id: 0, x: 334, y: 22, z: 490, vx: 0, vy: 0, vz: 0, heading: Math.PI / 2, tilt: 0.1, bank: 0.15, rotor: 0, health: 220, mode: 'hunt', sees: true, fireTimer: 0.5, spinRate: 0, flinch: 0 });
+    policeAt(api, 444, 474.75, -Math.PI / 2, 33);
+    policeAt(api, 472, 478.25, -Math.PI / 2, 31);
+    droneAt(api, 376, 482, 1);
+    droneAt(api, 362, 488, 2);
     run(api, 46, (i) => {
-      autopilot(api, car, (c) => ({ x: c.x + 30, z: 481.75 }));
-      if (i === 2) Object.assign(wreck, { vx: Math.sin(wreckHeading) * 16, vz: Math.cos(wreckHeading) * 16, forward: 16 });
-      // effects move only when a frame is drawn: the last stretch is drawn as it is played, so the
-      // fireball has swollen and is fading by the time the shot is taken
-      if (i >= 20) api.render();
+      autopilot(api, car, (c) => ({ x: c.x - 30, z: 478.25 }));
+      if (i === 30) say(state.dialogue, [['AIR ONE', 'THIS IS DPD AIR ONE. STOP THE VEHICLE. OUR FUEL IS NOT CHEAP.']]);
     });
-    // the last moment, set by hand: the lead cruiser at his right rear quarter on the beach side
-    // lining up the PIT, one just ahead in the oncoming lane boxing him in, one closing behind;
-    // then a few steps, so each unit's job and tag come from the DPD's own tactics
+    // Air One comes down low over the road ahead, nose towards him, its light on the Ghost
+    Object.assign(sim.helicopter.list[0], { x: 386, y: 15, z: 477, heading: Math.PI / 2 + 0.5, tilt: 0.14, bank: 0.22, sees: true });
+    // the fifth star came a while ago: its banner and the notice cards have had their moment,
+    // and the sky over the road is clear for Air One
+    state.wanted.raised.at -= 30;
+    api.hud.feed.clear();
+  },
+  // On foot downtown on a sunny afternoon: Andrei carjacks a car waiting at a red light. He is
+  // still standing in its open door as its driver hits the tarmac beside him, people on the
+  // pavement run, the queue of traffic behind waits, and a witness's call brings the first star.
+  streetJack(api) {
+    const { sim } = api;
+    const { state } = sim;
+    const p = state.player;
+    api.useSettings({ camera: 'standard', hudSize: 'large' });
+    state.hour = 15.4;
+    state.story.done = ['final-shift', 'cold-start'];
+    state.money = 2150;
+    Object.assign(p, { mode: 'foot', x: -10, z: 112, heading: Math.PI });
+    p.y = groundHeight(p.x, p.z);
+    sim.populate(32, 16);
+    // ten seconds of an ordinary afternoon: the lights change and queues form at the crossings
+    run(api, 600);
+    // the car he picks: the nearest one standing at a light with somebody at the wheel
+    const waiting = sim.traffic.drivers.filter((c) => c.driver === 'ai' && !c.spec.robot && !c.spec.bike && Math.abs(c.forward) < 1);
+    waiting.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+    const car = waiting[0];
     const fx = Math.sin(car.heading);
     const fz = Math.cos(car.heading);
-    const near = (along, side) => ({ x: car.x + fx * along - fz * side, z: car.z + fz * along + fx * side });
-    [[-0.8, 3.1], [4.5, -3.6], [-10, 0.3]].forEach(([along, side], i) => {
-      Object.assign(cruisers[i], near(along, side), { heading: car.heading, vx: car.vx, vz: car.vz, forward: car.forward, yawRate: 0 });
-    });
-    run(api, 3, () => autopilot(api, car, (c) => ({ x: c.x + 30, z: 481.75 })));
-    // Air One swoops in low over the boulevard ahead, side on with its name showing, light on the Ghost
-    Object.assign(sim.helicopter.list[0], { x: car.x + 17, y: 6.8, z: 481, heading: -Math.PI / 2 - 1.2, tilt: 0.12, bank: -0.22, sees: true });
-    api.hud.feed.clear(); // the WANTED notice card from three stars has had its moment
-    state.wanted.raised.at -= 30; // the fifth star came half a minute ago: its banner is gone
-    // Charles on the car's speakers
-    state.phone.call = { from: 'CHARLES', start: state.time - 4, end: state.time + 8 };
-    state.dialogue.line = { who: 'CHARLES', text: 'Air One has you lit up like a billboard. Spike strip at the next crossing: take the boardwalk!', seconds: 9 };
-    state.dialogue.left = 9;
+    // he walks up to the driver's door (outwards from the driver's side is (fz, -fx))
+    Object.assign(p, { x: car.x + fz * 1.9 + fx * 0.3, z: car.z - fx * 1.9 + fz * 0.3, heading: car.heading - Math.PI / 2 });
+    p.y = groundHeight(p.x, p.z);
+    // people on the pavement beside him, about their afternoon
+    for (const [along, out] of [[-6, 6.5], [-2.5, 7.2], [3, 6.8], [7, 7.4], [10, 6.4], [-9, 7.6], [5, 8.4]]) {
+      addPersonAt(sim.crowd, car.x + fx * along + fz * out, car.z + fz * along - fx * out, car.heading + (along > 0 ? Math.PI : 0), 'walk');
+    }
+    // the cross street has the green: cars rolling through the junction he is waiting at
+    const node = { x: roadCoord(Math.round((car.x + CITY_HALF) / PITCH)), z: roadCoord(Math.round((car.z + CITY_HALF) / PITCH)) };
+    const cross = car.ai.dir.axis === 'z' ? ['east', 'west'] : ['south', 'north'];
+    for (const [dirName, before, lane, type] of [[cross[0], 9, 0, 'taxi'], [cross[0], 26, 1, 'van'], [cross[1], 4, 0, 'sedan'], [cross[1], 19, 1, 'hatch'], [cross[1], 34, 0, 'robotaxi']]) {
+      const d = DIRS.find((q) => q.name === dirName);
+      trafficCarAt(api, type, node.x - d.x * before, node.z - d.z * before, dirName, lane);
+    }
+    // the camera behind his shoulder, looking across the car's roof and on past its bonnet
+    api.cam.yaw = car.heading - Math.PI / 2 + 0.55;
+    api.cam.pitch = 0.1;
+    run(api, 20);
+    api.input.script = { 'tap:enterExit': 1 };
+    run(api, 1);
+    api.input.script = null;
+    // the pull: halfway through it the driver comes out
+    for (let i = 0; i < 90 && !car.pulledOut; i++) run(api, 1);
+    // the witness on the pavement gets straight through to the DPD (in play the call takes a few
+    // seconds); if the dice said nobody rang, the shot makes the call itself
+    const calls = state.wanted.calls;
+    if (calls.length) for (const c of calls) c.at = state.time;
+    else addWantedStar(state, 1, 'Vehicle theft', car.x, car.z);
+    // a quarter of a second on: the driver down on the tarmac, Andrei still in the door
+    run(api, 15);
   },
   // Shot 2: PAINT JOB passed in Charles's yard: the job card with the pay and the story count,
   // Charles's texts on the phone, the resprayed Velora behind Andrei.
@@ -275,6 +307,7 @@ const SHOTS = {
     const { sim } = api;
     const { state } = sim;
     const p = state.player;
+    api.useSettings({ hudSize: 'large' });
     state.hour = 19.35;
     state.money = 6650;
     startJobAtYard(api, ['final-shift', 'cold-start', 'paint-job', 'ghost-car']);
@@ -300,16 +333,19 @@ const SHOTS = {
     };
     run(api, 110, hipFire);
     // in close: two guards still fighting have fallen back to the crowd barrier in front of the
-    // stage, Andrei is ten metres off in the emptied audience with a fresh clip in the Wasp, so
-    // the LED wall and the stage lights are behind the men he is shooting at
+    // stage, Andrei is five metres off in the emptied audience with a fresh clip in the Wasp, so
+    // both men fill the frame with the LED wall and the stage lights behind them
     const fighting = sim.security.guards.filter((g) => g.mode === 'gunfight');
-    const spots = [{ x: LAUNCH.x - 7, z: LAUNCH.barrierZ + 1.4 }, { x: LAUNCH.x + 3, z: LAUNCH.barrierZ + 1.8 }];
-    fighting.slice(0, 2).forEach((g, i) => Object.assign(g, spots[i], { vx: 0, vz: 0 }));
+    const spots = [{ x: LAUNCH.x - 0.8, z: LAUNCH.barrierZ + 1.2 }, { x: LAUNCH.x - 3.2, z: LAUNCH.barrierZ + 1.5 }];
+    // they hold their ground at the barrier (in play they strafe along it)
+    const holdBarrier = () => fighting.slice(0, 2).forEach((g, i) => Object.assign(g, spots[i], { vx: 0, vz: 0 }));
+    holdBarrier();
     const target = fighting[0];
-    Object.assign(p, { x: LAUNCH.x - 3, z: LAUNCH.barrierZ - 6 });
+    Object.assign(p, { x: LAUNCH.x - 2.6, z: LAUNCH.barrierZ - 3.6 });
     p.y = groundHeight(p.x, p.z);
     p.arsenal.clip.smg = 32;
     const onTarget = (i) => {
+      holdBarrier();
       if (target) {
         api.cam.yaw = Math.atan2(target.x - p.x, target.z - p.z) - 0.06;
         p.heading = api.cam.yaw;
@@ -553,6 +589,8 @@ const posters = (n) => Array.from({ length: n }, (_, i) => (i * 7) % 24);
 const SHOT_RECORDS = {
   // GHOST CAR: 3 jobs (450) + 6 fares (360) + a race won (300) + 3 exports (450) + 7 posters (280)
   boulevardChase: { rep: 1840, fares: 6, bestStreak: 3, faresEarned: 520, racesWon: ['harbor-loop'], exported: ['hatch', 'van', 'taxi'], posters: posters(7) },
+  // between COLD START and PAINT JOB: 2 jobs (250) + 2 fares (120) + an export (150) + 3 posters (120)
+  streetJack: { rep: 640, fares: 2, bestStreak: 1, faresEarned: 150, racesWon: [], exported: ['hatch'], posters: posters(3) },
   // LIVE FIRE: 4 jobs (825) + 9 fares + 2 races won and one lost + 4 exports + 11 posters
   liveFire: { rep: 3095, fares: 9, bestStreak: 4, faresEarned: 790, racesWon: ['harbor-loop', 'sunpier-sprint'], exported: ['hatch', 'van', 'taxi', 'sedan'], posters: posters(11) },
   // the map after LIVE FIRE: 5 jobs (1325) + 11 fares + 2 races + 5 exports + 13 posters, two upgrades

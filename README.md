@@ -55,7 +55,7 @@ Then Radio Ditbury reads the news about Preston, Andrei and Charles open Human T
 ## The city and its systems
 
 - **Five districts:** Old Ditbury (low-rise, the safehouse), Harborside (docks, cranes, Charles's yard), Downtown (glass towers, HYPERFLOP Tower), Sunpier Beach (neon hotels, boardwalk, pier, marina) and Palm Heights (hillside villas).
-- **Streets:** lane-following traffic with signals, Glide robotaxis that glitch, pedestrians who flee, carjacking, motorbikes and speedboats.
+- **Streets:** lane-following traffic with signals, Glide robotaxis that glitch, pedestrians who flee, motorbikes and speedboats. Carjacking is F at a car waiting in traffic: Andrei yanks the door, the driver hits the tarmac beside him while he is still standing in it, and he drops into the seat; a witness may phone it in.
 - **Heat:** one to five stars. DPD cruisers chase and ram, officers shoot back and cuff you; DitburyOS drones join at three stars, roadblocks at four, the DPD Air One helicopter at five. A response list under the stars shows every unit and what it is doing, and the heat line says who has eyes on you (IN SIGHT) or how the search is going. Lose them, or respray at SprayDay.
 - **DPD tactics:** the lead cruiser rams from three stars; from four, two more box you in, one on each side; at five the lead lines up a PIT manoeuvre on a straight (it clips your rear quarter and the car spins out) and every roadblock lays a spike strip that bursts the tyres that cross it (TYRES 2/4 on the car panel, less grip and pace until a respray or Charles's repair).
 - **Heat memory:** at three stars the DPD puts a WANTED notice for your car (colour, model, plate, reward) on every third billboard. It stays up after the stars are gone; a respray takes it down.
@@ -69,7 +69,7 @@ Then Radio Ditbury reads the news about Preston, Andrei and Charles open Human T
 
 The HUD shows the job (JOB 4/8, the stage bar, what comes NEXT), the weapon slots, the car panel (speed, gear, condition, tyres), a GPS line to the objective on the radar and the city map, and whoever is talking in a dialogue box with their portrait. The city map (M) numbers the eight jobs where they happen and shows how much of Ditbury is done; the pause menu is a STATS page; a passed job lists its own numbers (time, accuracy, takedowns, heat, best combo, REP).
 
-Settings has four car cameras: STANDARD (behind and above, pulling back with speed), NEAR, FAR and CINEMA, which rides low behind the bumper on a longer lens so the car fills the frame (the cover screenshot uses it). HUD SIZE LARGE scales every panel up by a quarter and keeps only the essentials, for a small window or a screen across the room.
+Settings has four car cameras: STANDARD (behind and above, pulling back with speed; the cover screenshot uses it), NEAR, FAR and CINEMA, which rides low behind the bumper on a longer lens so the car fills the frame. HUD SIZE LARGE scales every panel up by a quarter and keeps only the essentials, for a small window or a screen across the room (the carjacking and LIVE FIRE screenshots use it).
 
 ## Side activities and STREET REP
 

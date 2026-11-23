@@ -20,7 +20,7 @@ import {
 import { lapsAround } from '../ai/route-planner.js';
 import { createRespray, stepRespray } from '../systems/respray.js';
 import { markHot, stepHotCars } from '../systems/hot-cars.js';
-import { canCarjack, startCarjack, finishCarjack } from '../vehicles/carjack.js';
+import { canCarjack, startCarjack, pullDriverOut, finishCarjack } from '../vehicles/carjack.js';
 import { stepPlayerCombat } from '../combat/player-combat.js';
 import { stepPoliceGunfire } from '../combat/police-gunfire.js';
 import { stepReactions } from '../combat/hit-reactions.js';
@@ -197,6 +197,9 @@ function handleConsequences(sim) {
         if (e.jacked) finishCarjack(state, e.car, crowd);
         if (e.car.type === 'police') reportCrime(state, 'stealPoliceCar', e.car.x, e.car.z, true, sim.rng);
         if (markHot(e.car, state.time, e.jacked) && !e.jacked) state.stats.carsStolen++; // carjacks count in carjack.js
+        break;
+      case 'driverPulled':
+        pullDriverOut(state, e.car, crowd);
         break;
       case 'hijack':
         reportCrime(state, 'hijackRobotaxi', e.x, e.z, true, sim.rng);

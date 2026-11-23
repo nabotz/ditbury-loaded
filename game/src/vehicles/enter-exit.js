@@ -52,6 +52,11 @@ export function stepEnterExit(state, input, fleet, world, dt) {
     p.heading = car.heading;
     p.gait = 0.6;
     p.phase += dt * 6;
+    // a carjack: halfway through, the driver comes out while Andrei is still standing in the door
+    if (p.jacking && !car.pulledOut && p.enterTimer >= p.enterDuration * 0.5) {
+      car.pulledOut = true;
+      emit(state, 'driverPulled', { car });
+    }
     if (p.enterTimer >= p.enterDuration) {
       p.mode = 'car';
       p.car = car;

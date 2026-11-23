@@ -18,13 +18,20 @@ export async function run(t) {
   t.check('streets: traffic drives (moving cars, few stuck)', busy.traffic > 10 && busy.avgKmh > 5 && busy.stuck <= Math.ceil(busy.traffic * 0.15), busy);
   t.check('streets: pedestrians walk the pavements', busy.peds > 10, { peds: busy.peds, modes: busy.pedModes });
   const jack = await t.eval(`(() => { const g = __ditbury; const p = g.state.player;
-    const car = g.sim.traffic.drivers.filter((c) => Math.abs(c.forward) < 1).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+    const car = g.sim.traffic.drivers.filter((c) => Math.abs(c.forward) < 1 && !c.spec.robot).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
     if (!car) return null; const fx = Math.sin(car.heading), fz = Math.cos(car.heading);
     p.x = car.x + fz * 2.2; p.z = car.z - fx * 2.2; g.cam.yaw = car.heading + 1.2; return { type: car.spec.name, id: car.id }; })()`);
   t.log('target', jack);
   await t.hold({ 'tap:enterExit': 1 }, 20);
   await t.shot('p5-jack-pull.jpg');
-  await t.hold({}, 60);
+  // just past half of the pull: the driver is out on the tarmac and Andrei is still in the door
+  await t.hold({}, 12);
+  const pull = await t.eval(`(() => { const g = __ditbury; const p = g.state.player; const car = p.enterCar;
+    const out = car ? g.sim.crowd.peds.filter((q) => ['knocked', 'down'].includes(q.mode) && Math.hypot(q.x - car.x, q.z - car.z) < 5).length : 0;
+    return { mode: p.mode, pulledOut: !!car?.pulledOut, out }; })()`);
+  t.log('mid pull', pull);
+  t.check('carjacking: the driver lands on the tarmac while Andrei still stands in the door', pull.mode === 'entering' && pull.pulledOut && pull.out >= 1, pull);
+  await t.hold({}, 48);
   const jacked = await t.eval(`(() => { const g = __ditbury; const p = g.state.player; return { mode: p.mode, car: p.car && p.car.spec.name, stolen: g.state.stats.carsStolen, victims: g.sim.crowd.peds.filter((q) => ['knocked', 'down', 'getup', 'flee'].includes(q.mode)).length }; })()`);
   t.log('after jack', jacked);
   t.check('carjacking: F pulls the driver out and Andrei takes the car', jacked.mode === 'car' && jacked.stolen >= 1, jacked);
