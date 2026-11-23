@@ -12,6 +12,9 @@ import { emit } from '../core/game-state.js';
 import { ditburyOffline } from '../systems/ditburyos.js';
 import { startJobStats, stepJobStats, jobStatsRows } from '../systems/job-stats.js';
 
+// Distances in metres, times in seconds. A start ring only re-arms once Andrei is `rearm` m away,
+// so standing in it after a fail never restarts the job by itself; a car at or under `wreck`
+// health counts as wrecked for every job, so "the car is gone" means the same thing everywhere.
 export const RUNNER = { ringRadius: 3.2, rearm: 7, retryWindow: 10, cardSeconds: 4.5, passedSeconds: 7, wreck: 8 };
 
 // What a job's stages see: the world, its own scratch space, and verbs for the story.
