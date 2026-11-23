@@ -4,6 +4,7 @@
 // waiting in the shallows for his exit. The city plan adds its colliders; world/launch-stage.js
 // draws it; missions/live-fire.js fills it with people.
 
+// All in world metres; +z runs from the boulevard (the crowd) out past the stage to the sea.
 export const LAUNCH = {
   x: 412, z: 530,                  // centre of the stage deck
   deck: { w: 24, d: 10, top: 1.25 },

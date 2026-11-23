@@ -10,6 +10,7 @@ import { drawMaddox } from './billboards.js';
 import { groundHeight } from './ground.js';
 import { LAUNCH } from './launch-plan.js';
 
+// The LED wall before anything goes wrong: Preston's face on the right, name and slogan on the left.
 function launchWall() {
   return canvasTexture(1024, 440, (ctx, w, h) => {
     const g = ctx.createLinearGradient(0, 0, w, h);

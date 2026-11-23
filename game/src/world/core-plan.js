@@ -10,6 +10,7 @@ export function planCore(tower) {
   const z0 = tower.z - 22;
   const z1 = tower.z + 22;
   const racks = [];
+  // six racks in two banks, leaving the aisle from the gate to the console clear
   for (const dz of [-18, -13, -8, 8, 13, 18]) racks.push({ x: x0 + 5, z: tower.z + dz, w: 5.5, d: 1, h: 2.2 });
   return {
     cage: { x0, x1, z0, z1, fence: 2.8 },

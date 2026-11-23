@@ -8,6 +8,7 @@ import { canvasTexture } from '../render/canvas-textures.js';
 import { createLightPools } from '../render/light-pools.js';
 import { CURB_HEIGHT } from './road-network.js';
 
+// The sign over the gate: the name in magenta, the house joke under it in white.
 function gateSign() {
   return canvasTexture(1024, 256, (ctx, w, h) => {
     ctx.fillStyle = '#0d0f16';

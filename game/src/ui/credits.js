@@ -3,7 +3,7 @@
 // goes on underneath.
 import { CREDITS } from '../story/ending.js';
 
-const ROLL_SPEED = 46; // pixels a second
+const ROLL_SPEED = 46; // pixels a second, slow enough to read each line as it passes
 
 export function createCredits(root) {
   const el = document.createElement('div');

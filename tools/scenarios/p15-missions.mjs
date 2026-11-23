@@ -10,6 +10,7 @@
 //   P15_PART=tie|kill|both SEED=n node tools/playtest.mjs tools/scenarios/p15-missions.mjs
 import { AUTOPILOT_SOURCE } from '../autopilot.mjs';
 
+// test mode, seeded by SEED (default 1), so a failing run can be replayed exactly
 export const query = `?test&seed=${process.env.SEED ?? 1}`;
 const PART = process.env.P15_PART ?? 'both';
 
