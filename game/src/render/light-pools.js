@@ -21,7 +21,7 @@ void main() {
   #include <fog_vertex>
 }`;
 
-// SHAPE 0: a round pool, bright in the middle. 1: a headlight fan, widening and fading ahead.
+// SHAPE picks the falloff. 0: a round pool, brightest in the middle. 1: a headlight fan, widening and fading ahead.
 // 2: a cone of haze, brightest under the lamp and at the cone's middle, gone at its edges.
 const GLOW_FRAG = `uniform vec3 uColour; uniform float uStrength;
 varying vec2 vUv; varying vec3 vNormalView; varying vec3 vViewDir;

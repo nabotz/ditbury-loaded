@@ -5,6 +5,8 @@
 // them, with a bump and a scrape of speed.
 import { SEA_LEVEL, deepWater } from '../world/ground.js';
 
+// float: how high the hull sits above the sea; rudderSpeed: how fast the boat must go before its
+// rudder bites fully.
 export const BOAT = { float: 0.12, rudderSpeed: 12, turnRate: 2.2, coastDrag: 0.35, bounce: 0.35 };
 export const BOAT_WATERLINE = SEA_LEVEL + BOAT.float;
 

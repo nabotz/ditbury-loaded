@@ -19,7 +19,7 @@ const STEER_TO = (tx, tz, steps, throttle = 1) => `(() => { const g = __ditbury;
     g.input.script = { forward: ${throttle}, left: d > 0.06, right: d < -0.06 }; g.cam.yaw = c.heading; g.steps(1, false); }
   g.input.script = null; g.render(); return true; })()`;
 
-// Walks Andrei towards (tx, tz) on foot.
+// Sprints Andrei towards (tx, tz) on foot, stopping within 0.8 m or after `steps` steps.
 const WALK_TO = (tx, tz, steps) => `(() => { const g = __ditbury; const p = g.state.player;
   for (let i = 0; i < ${steps} && Math.hypot(${tx} - p.x, ${tz} - p.z) > 0.8; i++) { g.cam.yaw = Math.atan2(${tx} - p.x, ${tz} - p.z); g.input.script = { forward: 1, sprint: 1 }; g.steps(1, false); }
   g.input.script = null; g.render(); return true; })()`;

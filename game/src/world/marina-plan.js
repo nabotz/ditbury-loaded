@@ -9,6 +9,7 @@ export const MARINA_WALK = { x0: 378, x1: 566, z: 618, width: 3.2 };
 const FINGERS = [392, 416, 440, 464, 488, 512, 536, 560];
 const FINGER_LENGTH = 18;
 
+// an axis-aligned footprint centred on (x, z), w across in x and d deep in z: what boats bump into
 const box = (x, z, w, d) => ({ minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2 });
 
 export function planMarina() {

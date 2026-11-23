@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { SEA_LEVEL, BEACH, DOCK, EAST_SHORE } from '../world/ground.js';
 
-// where the beach slope dips under the sea level: the waterline the surf runs along
+// the z where the beach slope dips under sea level: the waterline the surf foam runs along
 export const WATERLINE_Z = BEACH.z0 + (BEACH.z1 - BEACH.z0) * ((BEACH.y0 - SEA_LEVEL) / (BEACH.y0 - BEACH.y1));
 
 const SEA_VERT = `varying vec3 vWorld;

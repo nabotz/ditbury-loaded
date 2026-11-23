@@ -10,7 +10,8 @@ const BLOOM_LEVELS = 6;
 const FULLSCREEN_VERT = `varying vec2 vUv;
 void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
-// Keeps only light brighter than the threshold, with a soft knee so the cut does not band.
+// The bright pass: keeps only light above the threshold, eased in over a soft knee so the edge of
+// the cut does not band.
 const BRIGHT_PASS_FRAG = `uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uThreshold; uniform float uKnee;
 varying vec2 vUv;
 vec3 bright(vec2 uv) {

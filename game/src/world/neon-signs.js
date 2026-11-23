@@ -24,7 +24,8 @@ export const HOTEL_SIGNS = [
 const TUBES = [['#ff3fa4', '#22e3ff'], ['#22e3ff', '#ffcc33'], ['#ffcc33', '#ff3fa4'], ['#b45cff', '#3dffb0'], ['#3dffb0', '#ff6a3d'], ['#ff6a3d', '#22e3ff']];
 const MIN_HEIGHT = 18;
 
-// Tube lettering on a clear background: a coloured glow, the tube itself, and a hot white core.
+// Tube lettering on a clear background, drawn in three layers: a coloured glow, the tube itself,
+// and a hot white core down its middle.
 function neonLetters(sign, [main, second]) {
   return canvasTexture(1024, 256, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);

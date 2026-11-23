@@ -9,6 +9,7 @@ import { createLightPools } from '../render/light-pools.js';
 import { SEA_LEVEL, YACHT_DECK } from './ground.js';
 import { MARINA_WALK } from './marina-plan.js';
 
+// the pontoon decks ride a little under half a metre above the water
 const DECK_Y = SEA_LEVEL + 0.45;
 
 function nameBoard(text, sub, colour) {

@@ -15,7 +15,8 @@ const STATUS = `(() => { const g = __ditbury; const s = g.state; const p = s.pla
     panel: [...document.querySelectorAll('.hud-units .unit')].map((u) => u.textContent).slice(0, 5),
     foot: document.querySelector('.units-foot')?.textContent ?? '' }; })()`;
 
-// Drives the car south along x = -1.75 (a lane of the avenue), holding the lane by steering.
+// Drives the car south along x = -1.75 (one lane of the avenue), steering back towards that line
+// whenever it drifts, one fixed step at a time.
 const DRIVE = (steps) => `(() => { const g = __ditbury; const car = g.state.player.car;
   for (let i = 0; i < ${steps}; i++) {
     const e = (car.x + 1.75) * 0.2 + Math.sin(car.heading) * 2;

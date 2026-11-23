@@ -7,7 +7,8 @@ import { emit } from '../core/game-state.js';
 import { castShot, spreadDirection, logShot } from '../combat/ballistics.js';
 import { hurtPlayer, damageCar } from '../combat/hit-reactions.js';
 
-// It circles close over a car, but wider and lower over a man on foot, where his gun can reach.
+// Its orbit: a tight ring over a car; over a man on foot, who can shoot back, a wider ring flown
+// a few metres lower.
 export const HELICOPTER = {
   stars: 5, altitude: 34, orbit: 28, footAltitude: 30, footOrbit: 46, speed: 34, accel: 1.4, sight: 150, health: 220, spawnDist: 330,
   shotEvery: [1.7, 2.6], damage: 9, range: 160, aimError: { base: 0.7, perSpeed: 0.08, inCar: 0.6 },
