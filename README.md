@@ -1,20 +1,61 @@
-# Ditbury Loaded
+<div align="center">
 
-An open-world crime comedy in the browser. Ditbury is a sunny tropical bay city that has handed itself over to an AI: robotaxis, police drones and a coin, all run by DitburyOS. Andrei was the best rideshare driver in town (rated 4.99) until a push notification fired him. His old friend Charles, a laid-off HYPERFLOP engineer who now runs a tow yard and chop shop, knows exactly where the system is weak.
+# 🌴 Ditbury Loaded
 
-Everything in the game was made for it: the city, the people, the cars and boats, the textures, the HUD, the story, the radio songs and the sound effects. It is plain JavaScript on three.js, with no build step. Ditbury, its companies and its people are invented; any likeness to real ones is satire of a type, not of anyone.
+**An open-world crime comedy that runs in your browser.**<br>
+A sunny bay city has handed itself over to an AI. Its best rideshare driver just got fired by a push notification.
 
-## Running it
+### [▶ Play it in your browser](https://nabotz.github.io/ditbury-loaded/)
 
-You need Node 22 or newer and a desktop browser with WebGL 2 (Chrome is what it was built and tested on).
+<sub>Desktop Chrome · keyboard and mouse · no install, no sign-up, no network after load</sub>
 
-```sh
-node serve.ts --port 8123
-```
+[![MIT licence](https://img.shields.io/badge/licence-MIT-1fd6a6)](LICENSE)
+[![three.js](https://img.shields.io/badge/engine-three.js-ff5fd2)](https://threejs.org)
+[![No build step](https://img.shields.io/badge/build-none-ffcc00)](#run-it-yourself)
+[![make.fun](https://img.shields.io/badge/make.fun%20GTA%206%20bounty-17th%20of%2011%2C798-ff7a1a)](https://make.fun/s/01a207fb-58cd-70ed-9df7-99fb4e09a7f0)
 
-Open <http://localhost:8123>. Browsers keep sound off until you do something, so the radio and the effects start with your first key press or click.
+<img src="screenshots/1-ghost-chase.jpg" width="100%" alt="Five-star chase west along the Sunpier beach boulevard at sunset: the black HYPERFLOP Ghost, a DPD cruiser alongside, Air One overhead, the job box, the police response list, the radio and the minimap">
 
-`serve.ts` is a tiny static server for `game/`, with no dependencies. Any static server works, as long as it serves `.ogg` and `.mp3` files with audio MIME types.
+<sub><i>GHOST CAR, five stars at sunset: Air One has its light on you, a roadblock with a spike strip waits at the next crossing, and the radio is still playing.</i></sub>
+
+</div>
+
+---
+
+## The pitch
+
+Ditbury runs on **DitburyOS**: the robotaxis, the police drones, even the coin. Andrei was the best rideshare driver in town (rated 4.99) until the Glide app fired him mid-ride. His old friend **Charles**, a laid-off HYPERFLOP engineer who now runs a tow yard and chop shop, knows exactly where the system is weak.
+
+Eight jobs later, one of them will have pulled the plug on the first AI-run city. Humans optional.
+
+## What's in it
+
+| | |
+| --- | --- |
+| 🏙️ **A whole city** | Five districts, from the docks and cranes of Harborside to the glass towers of Downtown, the neon hotels and pier of Sunpier Beach and the villas of Palm Heights. Traffic that stops at lights, people who walk, gawk and run. |
+| 🚓 **Five stars of heat** | DPD cruisers ram and box you in, officers shoot back, DitburyOS drones join at three stars, roadblocks with spike strips at four, the **Air One** helicopter at five. A live response list shows every unit and what it is doing. |
+| 🚗 **Steal anything** | Carjack a driver at a red light, hijack a Glide robotaxi (it reports itself), take a DPD cruiser, a courier bike or a speedboat. Respray at SprayDay to shake the heat. |
+| 🎬 **Eight story jobs** | Cold titles, a hot city: FINAL SHIFT, COLD START, PAINT JOB, GHOST CAR, LIVE FIRE, OPEN SOURCE, BLACK TIE, KILL SWITCH. Then an ending, credits and free roam. |
+| 🔫 **Combat** | Fists, the Bayline 9, the Wasp SMG, the Breaker 12 and a Kevlite vest, with cover, flanking and headshots. No blood. |
+| 📻 **Three radio stations** | Nine original songs with lyrics, hosts, links and ads for Ditbury's businesses, on the game clock, so tuning in lands mid-song. |
+| 🏁 **Things to do** | Street races, Human Taxi fares, Charles's export list, 24 Preston posters to tear down, a gun shop, car upgrades and six STREET REP levels from NOBODY to KING OF DITBURY. |
+| 🌅 **Golden hour, every day** | A full day–night cycle, bloom and neon after dark, and a sea that reflects it. |
+| 🧩 **Made in code** | Every building, car, boat, person, face, haircut and texture is built procedurally in JavaScript: no model files, no texture packs. |
+
+## A look around
+
+<table>
+  <tr>
+    <td width="33%"><img src="screenshots/2-street-jack.jpg" alt="Carjacking a car at a red light downtown in the afternoon, the driver on the tarmac, the first wanted star"></td>
+    <td width="33%"><img src="screenshots/3-live-fire.jpg" alt="LIVE FIRE: a gunfight with MADDOX SECURE guards in front of the DitburyOS launch LED wall at night"></td>
+    <td width="33%"><img src="screenshots/4-city-map.jpg" alt="The city map with the five districts, the eight story jobs and the GPS route"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Carjacked.</b> The driver hits the tarmac while Andrei is still in the door, and a witness is already on the phone.</sub></td>
+    <td><sub><b>LIVE FIRE.</b> Crashing the DitburyOS launch on Sunpier Beach. MADDOX SECURE shoot back.</sub></td>
+    <td><sub><b>The map.</b> Five districts, eight jobs where they happen, the posters left and how much of Ditbury is done.</sub></td>
+  </tr>
+</table>
 
 ## Controls
 
@@ -35,7 +76,7 @@ Open <http://localhost:8123>. Browsers keep sound off until you do something, so
 | M | city map | city map |
 | Esc | pause, settings (mouse, field of view, volume, car camera, HUD size), save | |
 
-The game saves itself as you play (localStorage), and you can also save at the safehouse door in Old Ditbury.
+The game saves itself as you play (in your browser's localStorage), and you can also save at the safehouse door in Old Ditbury. Browsers keep sound off until you press a key or click, so the radio starts then.
 
 ## The story
 
@@ -52,7 +93,8 @@ Charles calls with eight jobs. The titles are cold; the city is not.
 
 Then Radio Ditbury reads the news about Preston, Andrei and Charles open Human Taxi, the credits roll, and free roam carries on.
 
-## The city and its systems
+<details>
+<summary><b>The city and its systems, in detail</b></summary>
 
 - **Five districts:** Old Ditbury (low-rise, the safehouse), Harborside (docks, cranes, Charles's yard), Downtown (glass towers, HYPERFLOP Tower), Sunpier Beach (neon hotels, boardwalk, pier, marina) and Palm Heights (hillside villas).
 - **Streets:** lane-following traffic with signals, Glide robotaxis that glitch, pedestrians who flee, motorbikes and speedboats. Carjacking is F at a car waiting in traffic: Andrei yanks the door, the driver hits the tarmac beside him while he is still standing in it, and he drops into the seat; a witness may phone it in.
@@ -62,28 +104,22 @@ Then Radio Ditbury reads the news about Preston, Andrei and Charles open Human T
 - **Driving combos:** near misses (more for a cruiser), stretches in the oncoming lane, held drifts, big hits and takedowns on the DPD chain together, the multiplier climbs to x5, and the chain banks as cash and STREET REP unless you crash.
 - **Charles's favours** on the phone: TOW TRUCK (a clean car dropped at the kerb), DITBURYOS BLIND SPOT (every drone loses you for ten seconds), SPRAY VOUCHER (your next respray is on him).
 - **City events:** between jobs, a Glide pile-up, a $DITCOIN crash crowd or (after dark) street racers happen a block or two away, with an orange ! on the radar.
-- **Combat:** fists, the Bayline 9 pistol, the Wasp SMG, the Breaker 12 shotgun and a Kevlite vest; cover, flanking and headshots. No blood.
-- **Day and night:** a full day–night cycle with golden hour, neon and bloom at night, and a sea that reflects it.
-- **People, shaped in code:** every person is one skinned mesh of smooth pieces on an eleven-bone rig: a torso wider at the chest than the waist, limbs that taper and bend at elbow and knee (the joints are shared between two bones, so they bend instead of breaking), hands with a thumb, trainers with white soles, a face with eyes, brows, nose, lips and ears. Hair comes in seven styles (Andrei's curls, Preston's silver swoop, buzz cuts, bobs, long hair, buns), with beards, stubble, ball caps and the DPD's peaked cap; clothes in shirts, tees, open jackets with lapels and ties, bombers with ribbed cuffs, fleece vests, the DPD's badge and duty belt, shorts, skirts and gowns. A passer-by's figure, hair and clothes are read off the numbers that already place them, so a seeded street keeps its crowd.
-- **Vehicles, shaped in code:** each car is a side profile with real wheel arches, extruded with rounded edges and then bent (the cabin leans in towards the roof, the corners round off, the bonnet and roof are crowned), in clear-coated paint; inset windows with black seals and body-coloured pillars, a grille with chrome bars, wrap-round headlights with projectors, tail lights, indicators, mirrors, door shut lines and handles, exhausts, number plates in the city's DTB format (the car Andrei drives wears the plate the DPD's notices print), and five-spoke rims with brake discs. DPD Interceptors are white with navy doors, a push bar and a light bar that floods red and blue; HYPERFLOP's Ghost is matte black with cyan light strips and a cyan glow on the road under it; Air One is white over navy with a gold pinstripe and a bubble canopy; the Zipline 600 and the Riptide 24 (a deep-V hull with a sheer line, a cockpit and a bow rail) are built the same way.
+- **The HUD** shows the job (JOB 4/8, the stage bar, what comes NEXT), the weapon slots, the car panel (speed, gear, condition, tyres), a GPS line to the objective on the radar and the city map, and whoever is talking in a dialogue box with their portrait. The pause menu is a STATS page; a passed job lists its own numbers (time, accuracy, takedowns, heat, best combo, REP).
+- **Settings** has four car cameras (STANDARD, NEAR, FAR and CINEMA, which rides low behind the bumper on a longer lens) and HUD SIZE LARGE, which scales every panel up by a quarter and keeps only the essentials.
 
-The HUD shows the job (JOB 4/8, the stage bar, what comes NEXT), the weapon slots, the car panel (speed, gear, condition, tyres), a GPS line to the objective on the radar and the city map, and whoever is talking in a dialogue box with their portrait. The city map (M) numbers the eight jobs where they happen and shows how much of Ditbury is done; the pause menu is a STATS page; a passed job lists its own numbers (time, accuracy, takedowns, heat, best combo, REP).
+</details>
 
-Settings has four car cameras: STANDARD (behind and above, pulling back with speed; the cover screenshot uses it), NEAR, FAR and CINEMA, which rides low behind the bumper on a longer lens so the car fills the frame. HUD SIZE LARGE scales every panel up by a quarter and keeps only the essentials, for a small window or a screen across the room (the carjacking and LIVE FIRE screenshots use it).
+<details>
+<summary><b>People and vehicles, shaped in code</b></summary>
 
-## Side activities and STREET REP
+- **People:** every person is one skinned mesh of smooth pieces on an eleven-bone rig: a torso wider at the chest than the waist, limbs that taper and bend at elbow and knee, hands with a thumb, trainers with white soles, a face with eyes, brows, nose, lips and ears. Hair comes in seven styles (Andrei's curls, Preston's silver swoop, buzz cuts, bobs, long hair, buns), with beards, stubble, ball caps and the DPD's peaked cap; clothes in shirts, tees, open jackets with lapels and ties, bombers with ribbed cuffs, fleece vests, the DPD's badge and duty belt, shorts, skirts and gowns. A passer-by's figure, hair and clothes are read off the numbers that already place them, so a seeded street keeps its crowd.
+- **Vehicles:** each car is a side profile with real wheel arches, extruded with rounded edges and then bent (the cabin leans in towards the roof, the corners round off, the bonnet and roof are crowned), in clear-coated paint; inset windows, a grille with chrome bars, wrap-round headlights, tail lights, indicators, mirrors, door lines and handles, exhausts, number plates in the city's DTB format and five-spoke rims with brake discs. DPD Interceptors are white with navy doors, a push bar and a light bar that floods red and blue; HYPERFLOP's Ghost is matte black with cyan light strips and a cyan glow on the road under it; Air One is white over navy with a gold pinstripe and a bubble canopy; the Zipline 600 bike and the Riptide 24 speedboat are built the same way.
 
-- **Human Taxi** fares from the DitCab ranks (any car after the finale), with tips for quick, clean rides.
-- **Street races:** SUNPIER SPRINT, HARBOR LOOP and PALM HEIGHTS CLIMB against LUGNUT LULU, VEX and DJ TORQUE.
-- **Charles's export list:** eight models to steal and deliver without heat.
-- **Preston posters:** 24 to tear down across the city.
-- **Ricochet Rick's** on the docks sells guns, rounds and vests. **Charles's workshop** fits ENGINE TUNE, ARMOUR PLATING and GRIP KIT to whatever you drive.
-
-Every job and activity earns STREET REP. There are six levels, from NOBODY to KING OF DITBURY, and each one comes with a perk.
+</details>
 
 ## Radio and sound
 
-Three stations play in any vehicle, each with a host, links and ads shown as subtitles, and each runs on the game clock, so tuning in lands mid-song:
+Three stations play in any vehicle, each with a host, links and ads shown as subtitles:
 
 - **WAVE 88.1**, Sunpier synthwave, with STARLA NIGHT
 - **RITMO 104.5**, Latin pop and reggaeton, with DJ COCO FUEGO
@@ -91,9 +127,28 @@ Three stations play in any vehicle, each with a host, links and ads shown as sub
 
 **Songs.** The nine songs and their lyrics were written for the game and generated locally with [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT licence) in ComfyUI. They live in `game/audio/radio/`.
 
-**Sound effects.** The guns, punches, crashes, the explosion, doors, footsteps, the horn and the loops (car, motorbike and outboard engines, tyres, the DPD siren, Air One's rotor, the drone whine) were generated for the game with Stable Audio 3 Small SFX, run locally in ComfyUI. They were then trimmed, levelled and made into seamless loops. That model is released under the [Stability AI Community License](https://stability.ai/license), which leaves the generated audio to its maker. Powered by Stability AI. The files are in `game/audio/sfx/`. The game pitches the engine loop with the revs of a five-speed box. The HUD's small stings (cash, checkpoints, the race countdown, phone pings) are synthesised with WebAudio.
+**Sound effects.** The guns, punches, crashes, the explosion, doors, footsteps, the horn and the loops (car, motorbike and outboard engines, tyres, the DPD siren, Air One's rotor, the drone whine) were generated for the game with Stable Audio 3 Small SFX, run locally in ComfyUI, then trimmed, levelled and made into seamless loops. That model is released under the [Stability AI Community License](https://stability.ai/license), which leaves the generated audio to its maker. Powered by Stability AI. The files are in `game/audio/sfx/`. The engine loop is pitched with the revs of a five-speed box, and the HUD's small stings (cash, checkpoints, the race countdown, phone pings) are synthesised with WebAudio.
 
-## Layout
+## Run it yourself
+
+The game is plain static files in `game/`: no build step, no dependencies, no network once it has loaded. You need a desktop browser with WebGL 2 (Chrome is what it was built and tested on).
+
+```sh
+git clone https://github.com/nabotz/ditbury-loaded.git
+cd ditbury-loaded
+node serve.ts --port 8123      # Node 22 or newer
+```
+
+Then open <http://localhost:8123>. `serve.ts` is a tiny static server for `game/` with no dependencies; any static server works, as long as it serves `.ogg` and `.mp3` with audio MIME types. Every push to `main` also deploys `game/` to GitHub Pages (`.github/workflows/pages.yml`).
+
+## How it was made
+
+Ditbury Loaded was built in November 2026 for make.fun's **Make GTA 6** bounty, by an AI coding agent (Claude Code) working from a design brief, in recorded sessions, over 22 phases. Everything in `game/src/` was written for it; the only outside code is three.js, vendored as its minified build.
+
+In the final, judged head to head by an AI judge on screenshots and an outline of the source, it placed **17th of 11,798 entries** ([entry page](https://make.fun/s/01a207fb-58cd-70ed-9df7-99fb4e09a7f0)).
+
+<details>
+<summary><b>Project layout</b></summary>
 
 ```
 game/                 the whole game, served as static files
@@ -121,21 +176,28 @@ game/                 the whole game, served as static files
     audio/            the sound engine, samples, engine, sirens, effects
     ui/               HUD, minimap, map, phone, menus, credits
     dev/              screenshot mode for the store shots
-main.ts               writes the entry's output and dossier (make.fun kit)
+main.ts               writes the bounty entry's output and dossier (make.fun kit)
 serve.ts              local static server
 tools/                headless-Chrome play-tests and the screenshot taker (not part of the game)
 screenshots/          the four store screenshots
 ```
 
-## Tests
+</details>
 
-`tools/playtest.mjs` drives the game in headless Chrome. It presses keys through the game's input script and checks state along the way. Each phase of the build has a scenario in `tools/scenarios/`, and every check prints one verdict line (`PASS: …` or `FAIL: …`); a run ends with a count and exits non-zero on any failure, a page exception or a scenario that checked nothing. `p21-features.mjs` covers the features the earlier phases did not (settings, the phone, each weapon, the police car and robotaxi rides, the heat levels, the respray, the crowd, day and night), and `p21-realtime.mjs` plays the real game with no test mode, on its own frame loop, with real key presses. For example, with the server running:
+<details>
+<summary><b>Tests</b></summary>
+
+`tools/playtest.mjs` drives the game in headless Chrome. It presses keys through the game's input script and checks state along the way. Each phase of the build has a scenario in `tools/scenarios/`, and every check prints one verdict line (`PASS: …` or `FAIL: …`); a run ends with a count and exits non-zero on any failure, a page exception or a scenario that checked nothing. `p21-features.mjs` covers settings, the phone, each weapon, the police car and robotaxi rides, the heat levels, the respray, the crowd, day and night, and `p21-realtime.mjs` plays the real game with no test mode, on its own frame loop, with real key presses. With the server running:
 
 ```sh
 node tools/playtest.mjs tools/scenarios/p10-missions.mjs
 P21_PART=weapons node tools/playtest.mjs tools/scenarios/p21-features.mjs
 ```
 
+</details>
+
 ## Licence
 
-The code is MIT licensed (see `LICENSE`). three.js is MIT licensed by its authors. The songs and sound effects were made for this game with the models named above, under their licences.
+The code is MIT licensed (see [`LICENSE`](LICENSE)). three.js is MIT licensed by its authors. `vendor/makefun-game.ts` is make.fun's MIT-licensed kit library. The songs and sound effects were made for this game with the models named above, under their licences.
+
+Ditbury, its companies and its people are invented; any likeness to real ones is satire of a type, not of anyone. This is a fan-made original game, not affiliated with or endorsed by Rockstar Games or any other publisher.
